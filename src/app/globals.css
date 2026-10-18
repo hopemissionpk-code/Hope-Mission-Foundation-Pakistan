@@ -1,26 +1,43 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/* Palette sampled from the foundation's logo.
+   Red is reserved for action buttons; lime only on dark backgrounds (fails contrast on white). */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-green: #006d36;
+  --color-green-dark: #044f2a;
+  --color-navy: #242e38;
+  --color-red: #b70509;
+  --color-red-bright: #ce0d32;
+  --color-lime: #9acd32;
+  --color-paper: #f6f8f5;
+  --color-mint: #e3efe7;
+  --color-ink: #1c2229;
+  --color-muted: #5a6670;
+  --color-rule: #d9dfdb;
+  --font-sans: var(--font-manrope);
+  --font-urdu: var(--font-nastaliq);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+/* Nastaliq needs tall line boxes or the descenders clip. */
+.font-urdu {
+  line-height: 2.2;
+}
+
+/* Site-wide content width: wide screens get more room, gutters grow with the screen. */
+@utility wrap {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 96rem;
+  padding-inline: 1.25rem;
+  @variant md {
+    padding-inline: 2.5rem;
+  }
+  @variant xl {
+    padding-inline: 4rem;
+  }
 }

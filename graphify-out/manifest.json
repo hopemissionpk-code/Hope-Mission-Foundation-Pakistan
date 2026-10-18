@@ -1,0 +1,86 @@
+{
+  "eslint.config.mjs": {
+    "mtime": 1792284043.4165137,
+    "seen": 1792284804.358489,
+    "ast_hash": "dfa1f5f6a7037bf39dc510f30b180002",
+    "semantic_hash": "dfa1f5f6a7037bf39dc510f30b180002"
+  },
+  "next.config.ts": {
+    "mtime": 1792284043.4215136,
+    "seen": 1792284804.3584952,
+    "ast_hash": "59ace8843cd0f04a4328b2189aead87b",
+    "semantic_hash": "59ace8843cd0f04a4328b2189aead87b"
+  },
+  "package.json": {
+    "mtime": 1792284043.4245136,
+    "seen": 1792284804.3585,
+    "ast_hash": "23a22497807363cb984ec49451a16697",
+    "semantic_hash": "23a22497807363cb984ec49451a16697"
+  },
+  "src/app/layout.tsx": {
+    "mtime": 1792284626.993533,
+    "seen": 1792284804.358505,
+    "ast_hash": "074b1f4063afb3b5d661649fb537958f",
+    "semantic_hash": "074b1f4063afb3b5d661649fb537958f"
+  },
+  "src/app/page.tsx": {
+    "mtime": 1792284664.665534,
+    "seen": 1792284804.3585095,
+    "ast_hash": "977898c250f46fadfa5a46b4c7b54a50",
+    "semantic_hash": "977898c250f46fadfa5a46b4c7b54a50"
+  },
+  "src/components/HeroSlider.tsx": {
+    "mtime": 1792284627.3445327,
+    "seen": 1792284804.3585145,
+    "ast_hash": "27fb9c05bae0d3ef90acc7189e3f7d35",
+    "semantic_hash": "27fb9c05bae0d3ef90acc7189e3f7d35"
+  },
+  "tsconfig.json": {
+    "mtime": 1792284043.4225137,
+    "seen": 1792284804.3585193,
+    "ast_hash": "ee17fd1c97c735e9f3564e3f5251f125",
+    "semantic_hash": "ee17fd1c97c735e9f3564e3f5251f125"
+  },
+  "AGENTS.md": {
+    "mtime": 1792284095.1995153,
+    "seen": 1792284804.358524,
+    "ast_hash": "c98dbebb744eadc1acc4b9f58bfe0f42",
+    "semantic_hash": "c98dbebb744eadc1acc4b9f58bfe0f42"
+  },
+  "README.md": {
+    "mtime": 1792284043.4175136,
+    "seen": 1792284804.358529,
+    "ast_hash": "f15aaa42d5d299d091b1171097ea56ad",
+    "semantic_hash": "f15aaa42d5d299d091b1171097ea56ad"
+  },
+  "public/file.svg": {
+    "mtime": 1792284043.4165137,
+    "seen": 1792284804.3585336,
+    "ast_hash": "d09f95206c3fa0bb9bd9fefabfd0ea71",
+    "semantic_hash": "d09f95206c3fa0bb9bd9fefabfd0ea71"
+  },
+  "public/globe.svg": {
+    "mtime": 1792284043.4185135,
+    "seen": 1792284804.3585384,
+    "ast_hash": "2aaafa6a49b6563925fe440891e32717",
+    "semantic_hash": "2aaafa6a49b6563925fe440891e32717"
+  },
+  "public/next.svg": {
+    "mtime": 1792284043.4185135,
+    "seen": 1792284804.3585436,
+    "ast_hash": "8e061864f388b47f33a1c3780831193e",
+    "semantic_hash": "8e061864f388b47f33a1c3780831193e"
+  },
+  "public/vercel.svg": {
+    "mtime": 1792284043.4185135,
+    "seen": 1792284804.3585484,
+    "ast_hash": "c0af2f507b369b085b35ef4bbe3bcf1e",
+    "semantic_hash": "c0af2f507b369b085b35ef4bbe3bcf1e"
+  },
+  "public/window.svg": {
+    "mtime": 1792284043.4185135,
+    "seen": 1792284804.3585534,
+    "ast_hash": "a2760511c65806022ad20adf74370ff3",
+    "semantic_hash": "a2760511c65806022ad20adf74370ff3"
+  }
+}
