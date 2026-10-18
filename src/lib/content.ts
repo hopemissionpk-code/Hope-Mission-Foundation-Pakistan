@@ -23,6 +23,7 @@ export const socials = [
 ];
 
 export const nav = [
+  { href: "/", label: "Home" },
   { href: "/about", label: "About" },
   { href: "/projects", label: "Projects" },
   { href: "/structure", label: "Our Structure" },
@@ -128,3 +129,20 @@ export const chapter = {
   checklist: ["Core team selected", "Approval from central", "Team social media pages", "First meeting done", "30-day plan ready"],
   monthly: ["1 welfare activity", "1 social media campaign", "1 awareness program", "1 human rights activity"],
 };
+
+// SAMPLE FIGURES for design preview only — replace with verified numbers from the foundation before launch.
+export const impactIsSample = true;
+export const impact = [
+  { icon: "home", value: "12,450", label: "Families Supported" },
+  { icon: "package", value: "8,320", label: "Ration Packs" },
+  { icon: "droplet", value: "3,150", label: "Blood Donors" },
+  { icon: "heart", value: "142", label: "Free Medical Camps" },
+  { icon: "sprout", value: "25,600", label: "Trees Planted" },
+  { icon: "waves", value: "310", label: "Water Taps Installed" },
+  { icon: "book", value: "1,240", label: "Madrasa Students in School" },
+  { icon: "laptop", value: "860", label: "IT Lab Trainees" },
+  { icon: "scissors", value: "420", label: "Sewing Machines Given" },
+  { icon: "store", value: "185", label: "Small Businesses Started" },
+  { icon: "users", value: "2,300", label: "Volunteers" },
+  { icon: "pin", value: "18", label: "City Chapters" },
+] as const;
