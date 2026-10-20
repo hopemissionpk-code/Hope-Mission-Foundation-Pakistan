@@ -1,14 +1,19 @@
+import Image from "next/image";
 import Link from "next/link";
 
-// shortcut: framed placeholder until the foundation supplies real photos (Cloudinary stage).
-export function PhotoSlot({ label, className = "" }: { label: string; className?: string }) {
+// Shows a real photo from public/ when `src` is given (optimized by next/image + sharp); otherwise a framed placeholder.
+export function PhotoSlot({ label, src, className = "", sizes = "(min-width: 768px) 50vw, 100vw", preload }: { label: string; src?: string; className?: string; sizes?: string; preload?: boolean }) {
   return (
     <figure
       className={`relative overflow-hidden rounded-2xl bg-[repeating-linear-gradient(135deg,#eceae2_0_12px,#f4f2ec_12px_24px)] ${className}`}
     >
-      <figcaption className="absolute bottom-3 right-3 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-muted">
-        Photo · {label}
-      </figcaption>
+      {src ? (
+        <Image src={src} alt={label} fill sizes={sizes} preload={preload} className="object-cover" />
+      ) : (
+        <figcaption className="absolute bottom-3 right-3 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-muted">
+          Photo · {label}
+        </figcaption>
+      )}
     </figure>
   );
 }
@@ -23,7 +28,7 @@ export function Eyebrow({ children, light }: { children: React.ReactNode; light?
 }
 
 // Navy banner that opens every inner page, matching the home hero.
-export function PageIntro({ eyebrow, title, photo, children }: { eyebrow: string; title: string; photo: string; children?: React.ReactNode }) {
+export function PageIntro({ eyebrow, title, photo, photoSrc, children }: { eyebrow: string; title: string; photo: string; photoSrc?: string; children?: React.ReactNode }) {
   return (
     <section className="bg-navy text-white">
       <div className="wrap grid items-center gap-10 py-14 md:grid-cols-[1.3fr_1fr] md:py-20">
@@ -37,7 +42,7 @@ export function PageIntro({ eyebrow, title, photo, children }: { eyebrow: string
           <h1 className="mt-5 text-4xl font-extrabold leading-[1.05] tracking-tight md:text-6xl">{title}</h1>
           {children && <div className="mt-6 max-w-2xl text-lg leading-relaxed text-white/75">{children}</div>}
         </div>
-        <PhotoSlot label={photo} className="hidden aspect-[4/3] md:block" />
+        <PhotoSlot label={photo} src={photoSrc} className="hidden aspect-[4/3] md:block" />
       </div>
     </section>
   );

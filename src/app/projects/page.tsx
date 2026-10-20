@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function Projects() {
   return (
     <>
-      <PageIntro eyebrow="Our projects" title={`${projects.length} projects. One promise of dignity.`} photo="Project work on the ground">
+      <PageIntro eyebrow="Our projects" title={`${projects.length} projects. One promise of dignity.`} photo="Project work on the ground" photoSrc="/impact/plantation-ground.jpeg">
         From drinking water in Thar to schooling for madrasa students, each project answers a real need in the community.
       </PageIntro>
 
@@ -18,7 +18,7 @@ export default function Projects() {
         <ol className="space-y-16 md:space-y-24">
           {projects.map((p, i) => (
             <li key={p.slug} id={p.slug} className="grid items-center gap-8 md:grid-cols-2 md:gap-16">
-              <PhotoSlot label={p.title} className={`aspect-[3/2] ${i % 2 ? "md:order-2" : ""}`} />
+              <PhotoSlot label={p.title} src={p.photo} className={`aspect-[3/2] ${i % 2 ? "md:order-2" : ""}`} />
               <div>
                 <span className="text-sm font-bold tabular-nums text-green">{String(i + 1).padStart(2, "0")}</span>
                 <h2 className="mt-3 text-3xl font-extrabold tracking-tight">{p.title}</h2>

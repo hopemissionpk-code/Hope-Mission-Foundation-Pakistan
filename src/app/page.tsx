@@ -1,14 +1,27 @@
+import Image from "next/image";
 import Link from "next/link";
 import HeroCarousel, { type Slide } from "@/components/HeroCarousel";
 import Icon from "@/components/Icon";
 import ProjectSlider from "@/components/ProjectSlider";
 import { Button, Eyebrow } from "@/components/ui";
-import { belief, focusAreas, impact, impactIsSample, mission, org, projects, promise, vision, whoWeAre } from "@/lib/content";
+import { belief, finalVision, focusAreas, impact, impactIsSample, impactPhotos, org, projects, promise, whoWeAre } from "@/lib/content";
 
 // One icon per focus area, in content order.
 const focusIcons = ["home", "heart", "book", "sprout", "megaphone", "message", "flag"];
 
+// House frame colors for the impact photos, cycled from the logo palette.
+const houseColors = ["bg-green", "bg-red", "bg-lime", "bg-navy"];
+
 const project = (slug: string) => projects.find((p) => p.slug === slug)!;
+
+// Hero-only photos where a project's own photo doesn't suit a full-width banner.
+const heroPhotos: Record<string, string> = {
+  palestine: "/impact/palestine-food.jpg",
+  "blood-donation": "/impact/blood-donation.jpeg",
+  "water-taps": "/impact/thar-water.jpg",
+  "madrasa-schooling": "/impact/madrasa-students.jpeg",
+  plantation: "/impact/plant-a-tree.jpeg",
+};
 
 // Each slide is one topic; project text comes straight from content.ts.
 const slides: Slide[] = [
@@ -24,7 +37,22 @@ const slides: Slide[] = [
     ),
     text: belief,
     cta: { href: "/get-involved", label: "Join us" },
-    photo: "Volunteers at a medical camp",
+    photo: "A girl studying on a boat while a man rows",
+    src: "/impact/restoring-hope.jpg",
+  },
+  {
+    eyebrow: "Ramadan · Road Iftar",
+    title: (
+      <>
+        No one breaks
+        <br />
+        <span className="text-lime">their fast alone.</span>
+      </>
+    ),
+    text: "Our volunteers hand out water and dates by the roadside so travellers can open their fast on time.",
+    cta: { href: "/get-involved", label: "Volunteer with us" },
+    photo: "Volunteers handing out iftar by the road",
+    src: "/impact/iftar-roadside.jpeg",
   },
   ...[
     ["palestine", "Stand with", "Palestine."],
@@ -44,6 +72,7 @@ const slides: Slide[] = [
     text: project(slug).text,
     cta: { href: `/projects#${slug}`, label: "See the project" },
     photo: project(slug).title,
+    src: heroPhotos[slug] ?? project(slug).photo,
   })),
 ];
 
@@ -52,7 +81,7 @@ export default function Home() {
   return (
     <>
       <h1 className="sr-only">{org.name}: {org.taglineEn}</h1>
-      <HeroCarousel slides={slides} logoAlt={`${org.name} logo`} />
+      <HeroCarousel slides={slides} />
 
       {/* Who we are */}
       <section className="bg-white">
@@ -60,7 +89,6 @@ export default function Home() {
           <h2 className="text-4xl font-semibold tracking-tight text-navy md:text-5xl">Who We Are</h2>
           <div className="mx-auto mt-10 max-w-5xl space-y-7 text-lg leading-relaxed text-muted">
             <p>{whoWeAre}</p>
-            <p>{belief}</p>
             <p>
               Our work brings together humanitarian service and welfare, health and the protection of life, youth
               development and skills, environment and social reform, a voice for human rights, positive social media, and
@@ -73,16 +101,41 @@ export default function Home() {
 
       {/* Mission & vision */}
       <section className="border-y border-rule bg-paper">
-        <div className="wrap grid gap-12 py-20 text-center md:grid-cols-2 md:gap-0 md:py-24">
-          <div className="md:border-r md:border-rule md:px-12">
-            <h2 className="text-4xl font-semibold tracking-tight text-navy md:text-5xl">Our Mission</h2>
-            <span className="mx-auto mt-5 block h-1 w-14 rounded-full bg-green" aria-hidden />
-            <p className="mx-auto mt-6 max-w-md text-xl leading-relaxed text-muted md:text-2xl">{mission}</p>
+        <div className="wrap py-24 md:py-32">
+          <div className="text-center">
+            <p className="flex items-center justify-center gap-4 text-sm font-bold uppercase tracking-[0.2em] text-green">
+              <span className="h-0.5 w-10 bg-green" aria-hidden />
+              Mission &amp; Vision
+              <span className="h-0.5 w-10 bg-green" aria-hidden />
+            </p>
+            <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-navy md:text-4xl">Why we exist.</h2>
           </div>
-          <div className="md:px-12">
-            <h2 className="text-4xl font-semibold tracking-tight text-navy md:text-5xl">Our Vision</h2>
-            <span className="mx-auto mt-5 block h-1 w-14 rounded-full bg-navy" aria-hidden />
-            <p className="mx-auto mt-6 max-w-md text-xl leading-relaxed text-muted md:text-2xl">{vision}</p>
+
+          {/* Pill photos with upright Mission / Vision tabs between them; the middle photo sits higher. */}
+          <div className="mt-16 flex items-center justify-center gap-2 sm:gap-4 md:mt-24 md:gap-5 lg:gap-6 xl:gap-8" aria-hidden>
+            {[
+              { tab: "Our Mission", color: "bg-green" },
+              { src: "/impact/road-iftar.jpeg" },
+              { src: "/impact/volunteers.jpeg", raised: true },
+              { tab: "Our Vision", color: "bg-navy" },
+              { src: "/impact/ration-delivery.jpeg" },
+            ].map((item, n) =>
+              item.tab ? (
+                <span
+                  key={n}
+                  className={`flex h-28 w-9 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold uppercase tracking-[0.2em] text-white [writing-mode:vertical-rl] sm:h-40 sm:w-16 sm:text-xs md:h-48 md:w-20 md:rounded-xl md:text-sm lg:h-56 lg:w-24 xl:h-64 xl:w-28 ${item.color}`}
+                >
+                  {item.tab}
+                </span>
+              ) : (
+                <div
+                  key={n}
+                  className={`relative h-48 w-[4.5rem] shrink-0 overflow-hidden rounded-full shadow-xl shadow-navy/15 sm:h-72 sm:w-32 md:h-80 md:w-36 lg:h-[30rem] lg:w-52 xl:h-[36rem] xl:w-64 ${item.raised ? "-translate-y-6 md:-translate-y-12" : "translate-y-3 md:translate-y-6"}`}
+                >
+                  <Image src={item.src!} alt="" fill sizes="(min-width: 1280px) 256px, (min-width: 1024px) 208px, 144px" className="object-cover" />
+                </div>
+              ),
+            )}
           </div>
         </div>
       </section>
@@ -104,6 +157,32 @@ export default function Home() {
           <div className="mt-12">
             <ProjectSlider projects={projects} />
           </div>
+        </div>
+      </section>
+
+      {/* Your impact — photo houses */}
+      <section className="border-t border-rule bg-paper py-20 md:py-28">
+        <div className="wrap">
+          <div className="text-center">
+            <p className="flex items-center justify-center gap-4 text-sm font-bold uppercase tracking-[0.2em] text-green">
+              <span className="h-0.5 w-10 bg-green" aria-hidden />
+              Your Impact
+              <span className="h-0.5 w-10 bg-green" aria-hidden />
+            </p>
+            <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-navy md:text-4xl">Your support, on the ground.</h2>
+          </div>
+          <ul className="mt-14 grid grid-cols-2 gap-x-5 gap-y-10 md:gap-x-8 lg:grid-cols-4">
+            {impactPhotos.map((p, i) => (
+              <li key={p.src} className="group text-center">
+                <div className={`aspect-square p-2.5 transition duration-300 [clip-path:polygon(50%_0,100%_32%,100%_100%,0_100%,0_32%)] motion-safe:group-hover:-translate-y-1 md:p-3.5 ${houseColors[i % houseColors.length]}`}>
+                  <div className="relative h-full w-full overflow-hidden [clip-path:polygon(50%_0,100%_32%,100%_100%,0_100%,0_32%)]">
+                    <Image src={p.src} alt={p.title} fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover transition duration-500 motion-safe:group-hover:scale-105" />
+                  </div>
+                </div>
+                <h3 className="mt-4 text-base font-bold text-navy md:text-xl">{p.title}</h3>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
@@ -185,6 +264,14 @@ export default function Home() {
               ),
             )}
           </ol>
+        </div>
+      </section>
+
+      {/* Final vision banner */}
+      <section className="bg-navy text-white">
+        <div className="wrap py-20 text-center md:py-24">
+          <p className="text-sm font-bold uppercase tracking-[0.2em] text-lime">Where we are going</p>
+          <p className="mx-auto mt-6 max-w-4xl text-3xl leading-tight font-extrabold tracking-tight md:text-5xl">{finalVision}</p>
         </div>
       </section>
 

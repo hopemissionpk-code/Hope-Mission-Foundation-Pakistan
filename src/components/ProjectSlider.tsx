@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef } from "react";
 import { PhotoSlot } from "@/components/ui";
 
-type Project = { slug: string; title: string; text: string };
+type Project = { slug: string; title: string; text: string; photo?: string };
 
 export default function ProjectSlider({ projects }: { projects: Project[] }) {
   const track = useRef<HTMLUListElement>(null);
@@ -24,7 +24,7 @@ export default function ProjectSlider({ projects }: { projects: Project[] }) {
         {projects.map((p) => (
           <li key={p.slug} className="w-[85%] shrink-0 snap-start sm:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)] xl:w-[calc(25%-18px)]">
             <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-rule bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
-              <PhotoSlot label={p.title} className="aspect-[16/10] rounded-none" />
+              <PhotoSlot label={p.title} src={p.photo} sizes="(min-width: 1280px) 25vw, (min-width: 640px) 50vw, 85vw" className="aspect-[16/10] rounded-none" />
               <div className="flex flex-1 flex-col p-6">
                 <h3 className="text-xl font-bold leading-snug text-navy">{p.title}</h3>
                 <p className="mt-3 text-sm leading-relaxed text-muted">

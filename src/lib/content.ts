@@ -36,8 +36,10 @@ export const whoWeAre =
 
 export const belief = "We believe every human being has a right to dignity, safety, opportunity and hope.";
 
-export const mission = "To serve humanity and strengthen Pakistan through service, rights and hope.";
-export const vision = "A society where every person can live safe, respected and hopeful.";
+export const mission = "Practical effort to strengthen humanity and Pakistan through service, rights and hope.";
+export const vision = "A society where every person can live a safe, dignified and hopeful life.";
+export const finalVision =
+  "We want to build a strong movement that stands for humanity, justice and hope, from Pakistan to the whole world.";
 
 export const focusAreas = [
   {
@@ -75,7 +77,7 @@ export const projects = [
   { slug: "madrasa-schooling", title: "School education in madrasas", text: "Giving madrasa students access to schooling." },
   { slug: "it-labs", title: "IT labs and computer courses", text: "Computer training for the same students." },
   { slug: "medical-boxes", title: "Medical boxes", text: "Boxes placed at medical stores so eligible patients can get free medicines." },
-  { slug: "plantation", title: "Tree plantation", text: "Campaigns for a greener environment." },
+  { slug: "plantation", title: "Tree plantation", text: "Campaigns for a greener environment.", photo: "/impact/plantation-school.jpeg" },
   { slug: "blood-donation", title: "Blood donation", text: "A donor network, emergency response and blood camps." },
   { slug: "fee-support", title: "School fee support", text: "Permanent fee support for eligible children." },
   { slug: "sewing", title: "Free sewing training", text: "Sewing machines and training for eligible children." },
@@ -146,3 +148,15 @@ export const impact = [
   { icon: "users", value: "2,300", label: "Volunteers" },
   { icon: "pin", value: "18", label: "City Chapters" },
 ] as const;
+
+// Real photos from the foundation's drives, in public/impact/.
+export const impactPhotos = [
+  { title: "Road Iftar Gifts", src: "/impact/road-iftar.jpeg" },
+  { title: "Ramadan Iftar Dinner", src: "/impact/iftar-dinner.jpeg" },
+  { title: "Tree Plantation Drive", src: "/impact/plantation.jpeg" },
+  { title: "Students Plant Trees", src: "/impact/students-plant.jpeg" },
+  { title: "Young Green Hands", src: "/impact/young-hands.jpeg" },
+  { title: "Community Plantation", src: "/impact/community-plantation.jpeg" },
+  { title: "Our Volunteers", src: "/impact/volunteers.jpeg" },
+  { title: "One Child, One Plant", src: "/impact/one-child-one-plant.jpeg" },
+];

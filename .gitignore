@@ -16,6 +16,7 @@
 # next.js
 /.next/
 /out/
+/public/WhatsApp *
 
 # production
 /build
@@ -39,3 +40,4 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
