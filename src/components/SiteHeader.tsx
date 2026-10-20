@@ -1,25 +1,60 @@
 import Image from "next/image";
 import Link from "next/link";
-import { nav, org } from "@/lib/content";
+import Icon from "@/components/Icon";
+import { socialIcons } from "@/components/SiteFooter";
+import { nav, org, socials } from "@/lib/content";
 
 export default function SiteHeader() {
   return (
-    <header className="border-b border-rule bg-paper/95 backdrop-blur supports-[backdrop-filter]:sticky supports-[backdrop-filter]:top-0 supports-[backdrop-filter]:z-30">
-      <div className="flex wrap items-center justify-between gap-6 py-3">
+    <header className="bg-white shadow-sm supports-[backdrop-filter]:sticky supports-[backdrop-filter]:top-0 supports-[backdrop-filter]:z-30">
+      {/* Top bar: contact, socials and two highlighted actions */}
+      <div className="hidden bg-green text-sm text-white md:block">
+        <div className="wrap flex items-stretch justify-between">
+          <div className="flex items-center gap-8 py-2.5">
+            <a href={`mailto:${org.email}`} className="flex items-center gap-2 hover:text-lime">
+              <Icon name="mail" className="h-[18px] w-[18px]" />
+              {org.email}
+            </a>
+            <a href={`tel:${org.phone.replace("-", "")}`} className="flex items-center gap-2 hover:text-lime">
+              <Icon name="phone" className="h-[18px] w-[18px]" />
+              {org.phone}
+            </a>
+          </div>
+          <div className="flex items-stretch">
+            <ul className="hidden items-center gap-4 pr-6 lg:flex">
+              {socials.map((s) => (
+                <li key={s.name}>
+                  <a href={s.href} aria-label={s.name} title={s.name} className="block hover:text-lime">
+                    <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden>{socialIcons[s.name]}</svg>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <Link href="/get-involved#support" className="flex items-center bg-red px-6 font-bold hover:bg-red-bright">Support a project</Link>
+            <Link href="/chapters" className="flex items-center bg-mint px-6 font-bold text-navy hover:bg-rule">Open a chapter</Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Main bar */}
+      <div className="wrap flex items-center justify-between gap-6 py-3">
         <Link href="/" className="flex items-center gap-3">
-          <Image src="/logo.png" alt="" width={72} height={72} priority className="h-14 w-14 md:h-[72px] md:w-[72px]" />
+          <Image src="/logo.png" alt="" width={72} height={72} priority className="h-14 w-14 md:h-16 md:w-16" />
           <span className="leading-tight">
             <span className="block text-lg font-extrabold text-green md:text-xl">Hope Mission</span>
             <span className="block text-sm font-bold tracking-wide text-navy">Foundation Pakistan</span>
           </span>
         </Link>
 
-        <nav aria-label="Main" className="hidden items-center gap-7 text-sm font-semibold lg:flex">
+        <nav aria-label="Main" className="hidden items-center gap-7 text-[15px] font-bold text-navy lg:flex">
           {nav.map((n) => (
             <Link key={n.href} href={n.href} className="hover:text-green">{n.label}</Link>
           ))}
-          <Link href="/get-involved" className="rounded-full bg-red px-5 py-2.5 text-white hover:bg-red-bright">Get involved</Link>
         </nav>
+
+        <Link href="/get-involved" className="hidden items-center gap-2 rounded-md bg-red px-5 py-3 font-bold text-white shadow-sm hover:bg-red-bright lg:flex">
+          Get involved <span aria-hidden>→</span>
+        </Link>
 
         {/* No-JS mobile menu */}
         <details className="relative lg:hidden">

@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Fragment } from "react";
+import CountUp from "@/components/CountUp";
 import HeroCarousel, { type Slide } from "@/components/HeroCarousel";
 import Icon from "@/components/Icon";
 import ProjectSlider from "@/components/ProjectSlider";
@@ -11,6 +13,14 @@ const focusIcons = ["home", "heart", "book", "sprout", "megaphone", "message", "
 
 // House frame colors for the impact photos, cycled from the logo palette.
 const houseColors = ["bg-green", "bg-red", "bg-lime", "bg-navy"];
+
+// Wraps each word so the text slides up line by line as it scrolls in (words on one line share a scroll position).
+const rise = (text: string) =>
+  text.split(" ").map((w, i) => (
+    <Fragment key={i}>
+      <span className="reveal-word inline-block">{w}</span>{" "}
+    </Fragment>
+  ));
 
 const project = (slug: string) => projects.find((p) => p.slug === slug)!;
 
@@ -85,24 +95,24 @@ export default function Home() {
 
       {/* Who we are */}
       <section className="bg-white">
-        <div className="wrap py-20 text-center md:py-24">
-          <h2 className="text-4xl font-semibold tracking-tight text-navy md:text-5xl">Who We Are</h2>
-          <div className="mx-auto mt-10 max-w-5xl space-y-7 text-lg leading-relaxed text-muted">
-            <p>{whoWeAre}</p>
+        <div className="section-left wrap py-20 text-center md:py-24">
+          <h2 className="reveal text-4xl font-semibold tracking-tight text-navy md:text-5xl">Who We Are</h2>
+          <div className="mx-auto mt-10 max-w-5xl space-y-7 text-lg font-medium leading-relaxed text-navy/80">
+            <p>{rise(whoWeAre)}</p>
             <p>
-              Our work brings together humanitarian service and welfare, health and the protection of life, youth
-              development and skills, environment and social reform, a voice for human rights, positive social media, and
-              strengthening Pakistan.
+              {rise(
+                "Our work brings together humanitarian service and welfare, health and the protection of life, youth development and skills, environment and social reform, a voice for human rights, positive social media, and strengthening Pakistan.",
+              )}
             </p>
-            <p>{promise}</p>
+            <p>{rise(promise)}</p>
           </div>
         </div>
       </section>
 
       {/* Mission & vision */}
       <section className="border-y border-rule bg-paper">
-        <div className="wrap py-24 md:py-32">
-          <div className="text-center">
+        <div className="section-right wrap py-24 md:py-32">
+          <div className="reveal text-center">
             <p className="flex items-center justify-center gap-4 text-sm font-bold uppercase tracking-[0.2em] text-green">
               <span className="h-0.5 w-10 bg-green" aria-hidden />
               Mission &amp; Vision
@@ -123,14 +133,14 @@ export default function Home() {
               item.tab ? (
                 <span
                   key={n}
-                  className={`flex h-28 w-9 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold uppercase tracking-[0.2em] text-white [writing-mode:vertical-rl] sm:h-40 sm:w-16 sm:text-xs md:h-48 md:w-20 md:rounded-xl md:text-sm lg:h-56 lg:w-24 xl:h-64 xl:w-28 ${item.color}`}
+                  className={`reveal-zoom flex h-28 w-9 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold uppercase tracking-[0.2em] text-white [writing-mode:vertical-rl] sm:h-40 sm:w-16 sm:text-xs md:h-48 md:w-20 md:rounded-xl md:text-sm lg:h-56 lg:w-24 xl:h-64 xl:w-28 ${item.color}`}
                 >
                   {item.tab}
                 </span>
               ) : (
                 <div
                   key={n}
-                  className={`relative h-48 w-[4.5rem] shrink-0 overflow-hidden rounded-full shadow-xl shadow-navy/15 sm:h-72 sm:w-32 md:h-80 md:w-36 lg:h-[30rem] lg:w-52 xl:h-[36rem] xl:w-64 ${item.raised ? "-translate-y-6 md:-translate-y-12" : "translate-y-3 md:translate-y-6"}`}
+                  className={`reveal relative h-48 w-[4.5rem] shrink-0 overflow-hidden rounded-full shadow-xl shadow-navy/15 sm:h-72 sm:w-32 md:h-80 md:w-36 lg:h-[30rem] lg:w-52 xl:h-[36rem] xl:w-64 ${item.raised ? "-translate-y-6 md:-translate-y-12" : "translate-y-3 md:translate-y-6"}`}
                 >
                   <Image src={item.src!} alt="" fill sizes="(min-width: 1280px) 256px, (min-width: 1024px) 208px, 144px" className="object-cover" />
                 </div>
@@ -142,8 +152,8 @@ export default function Home() {
 
       {/* Projects — card slider */}
       <section className="bg-white py-20 md:py-28">
-        <div className="wrap">
-          <div className="text-center">
+        <div className="section-left wrap">
+          <div className="reveal text-center">
             <p className="flex items-center justify-center gap-4 text-sm font-bold uppercase tracking-[0.2em] text-green">
               <span className="h-0.5 w-10 bg-green" aria-hidden />
               Our Projects
@@ -154,7 +164,7 @@ export default function Home() {
               See all {projects.length} projects ›
             </Link>
           </div>
-          <div className="mt-12">
+          <div className="reveal-right mt-12">
             <ProjectSlider projects={projects} />
           </div>
         </div>
@@ -162,8 +172,8 @@ export default function Home() {
 
       {/* Your impact — photo houses */}
       <section className="border-t border-rule bg-paper py-20 md:py-28">
-        <div className="wrap">
-          <div className="text-center">
+        <div className="section-right wrap">
+          <div className="reveal text-center">
             <p className="flex items-center justify-center gap-4 text-sm font-bold uppercase tracking-[0.2em] text-green">
               <span className="h-0.5 w-10 bg-green" aria-hidden />
               Your Impact
@@ -173,7 +183,7 @@ export default function Home() {
           </div>
           <ul className="mt-14 grid grid-cols-2 gap-x-5 gap-y-10 md:gap-x-8 lg:grid-cols-4">
             {impactPhotos.map((p, i) => (
-              <li key={p.src} className="group text-center">
+              <li key={p.src} className={`group text-center ${i % 2 ? "reveal-right" : "reveal-left"}`}>
                 <div className={`aspect-square p-2.5 transition duration-300 [clip-path:polygon(50%_0,100%_32%,100%_100%,0_100%,0_32%)] motion-safe:group-hover:-translate-y-1 md:p-3.5 ${houseColors[i % houseColors.length]}`}>
                   <div className="relative h-full w-full overflow-hidden [clip-path:polygon(50%_0,100%_32%,100%_100%,0_100%,0_32%)]">
                     <Image src={p.src} alt={p.title} fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover transition duration-500 motion-safe:group-hover:scale-105" />
@@ -188,8 +198,8 @@ export default function Home() {
 
       {/* Impact numbers */}
       <section className="bg-navy text-white">
-        <div className="wrap py-20 md:py-24">
-          <div className="text-center">
+        <div className="section-left wrap py-20 md:py-24">
+          <div className="reveal text-center">
             <p className="flex items-center justify-center gap-4 text-sm font-bold uppercase tracking-[0.2em] text-lime">
               <span className="h-0.5 w-10 bg-lime" aria-hidden />
               Our Impact
@@ -202,12 +212,12 @@ export default function Home() {
           </div>
           <ul className="mt-14 grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
             {impact.map((s) => (
-              <li key={s.label} className="group flex cursor-default items-center gap-4 transition-transform duration-300 ease-out motion-safe:hover:-translate-y-1">
+              <li key={s.label} className="reveal group flex cursor-default items-center gap-4 transition-transform duration-300 ease-out motion-safe:hover:-translate-y-1">
                 <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-green text-white shadow-lg shadow-black/0 transition duration-300 ease-out group-hover:bg-lime group-hover:text-navy group-hover:shadow-black/30 motion-safe:group-hover:scale-110">
                   <Icon name={s.icon} className="h-7 w-7 transition-transform duration-300 ease-out motion-safe:group-hover:-rotate-12" />
                 </span>
                 <span className="transition-transform duration-300 ease-out motion-safe:group-hover:translate-x-1">
-                  <span className="block text-3xl font-extrabold tabular-nums text-lime">{s.value}</span>
+                  <span className="block text-3xl font-extrabold tabular-nums text-lime"><CountUp value={s.value} /></span>
                   <span className="block font-semibold text-white/90">{s.label}</span>
                 </span>
               </li>
@@ -221,8 +231,8 @@ export default function Home() {
 
       {/* Focus areas — bento cards */}
       <section id="what-we-do" className="scroll-mt-24 border-y border-rule bg-mint">
-        <div className="wrap py-20 md:py-28">
-          <div className="text-center">
+        <div className="section-right wrap py-20 md:py-28">
+          <div className="reveal text-center">
             <p className="flex items-center justify-center gap-4 text-sm font-bold uppercase tracking-[0.2em] text-green">
               <span className="h-0.5 w-10 bg-green" aria-hidden />
               What We Do
@@ -234,7 +244,7 @@ export default function Home() {
           <ol className="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
             {focusAreas.map((f, i) =>
               i === 0 ? (
-                <li key={f.title} className="group flex flex-col justify-between rounded-3xl bg-navy p-8 text-white transition duration-300 motion-safe:hover:-translate-y-1 hover:shadow-2xl md:col-span-2 lg:row-span-2 lg:p-10">
+                <li key={f.title} className="reveal-left group flex flex-col justify-between rounded-3xl bg-navy p-8 text-white transition duration-300 motion-safe:hover:-translate-y-1 hover:shadow-2xl md:col-span-2 lg:row-span-2 lg:p-10">
                   <div>
                     <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-lime text-navy transition duration-300 motion-safe:group-hover:-rotate-6">
                       <Icon name={focusIcons[i]} className="h-8 w-8" />
@@ -250,7 +260,7 @@ export default function Home() {
               ) : (
                 <li
                   key={f.title}
-                  className={`group rounded-3xl border border-transparent bg-white p-7 transition duration-300 hover:border-green/30 hover:shadow-xl motion-safe:hover:-translate-y-1 ${i >= 5 ? "lg:col-span-2" : ""}`}
+                  className={`reveal group rounded-3xl border border-transparent bg-white p-7 transition duration-300 hover:border-green/30 hover:shadow-xl motion-safe:hover:-translate-y-1 ${i >= 5 ? "lg:col-span-2" : ""}`}
                 >
                   <div className="flex items-start justify-between">
                     <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-mint text-green transition duration-300 group-hover:bg-green group-hover:text-white">
@@ -269,22 +279,22 @@ export default function Home() {
 
       {/* Final vision banner */}
       <section className="bg-navy text-white">
-        <div className="wrap py-20 text-center md:py-24">
+        <div className="section-left wrap py-20 text-center md:py-24">
           <p className="text-sm font-bold uppercase tracking-[0.2em] text-lime">Where we are going</p>
-          <p className="mx-auto mt-6 max-w-4xl text-3xl leading-tight font-extrabold tracking-tight md:text-5xl">{finalVision}</p>
+          <p className="reveal-zoom mx-auto mt-6 max-w-4xl text-3xl leading-tight font-extrabold tracking-tight md:text-5xl">{finalVision}</p>
         </div>
       </section>
 
       {/* Closing CTA */}
       <section className="border-t border-rule bg-mint">
-        <div className="grid wrap gap-10 py-20 md:grid-cols-2 md:py-24">
-          <div>
+        <div className="section-right grid wrap gap-10 py-20 md:grid-cols-2 md:py-24">
+          <div className="reveal-left">
             <Eyebrow>Be part of it</Eyebrow>
             <h2 className="mt-5 text-3xl font-extrabold leading-tight tracking-tight md:text-5xl">
               Young people lead this work. Join them.
             </h2>
           </div>
-          <div className="flex flex-col justify-end gap-8 md:pl-10">
+          <div className="reveal-right flex flex-col justify-end gap-8 md:pl-10">
             <p className="text-lg leading-relaxed text-muted">
               Volunteer with your city team, or bring Hope Mission to your city by opening a chapter with five to seven
               committed people.

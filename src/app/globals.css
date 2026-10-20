@@ -21,6 +21,8 @@
 body {
   background: var(--color-paper);
   color: var(--color-ink);
+  /* Side-sliding reveals must not create a horizontal scrollbar; clip (not hidden) keeps sticky headers working. */
+  overflow-x: clip;
 }
 
 /* Nastaliq needs tall line boxes or the descenders clip. */
@@ -39,5 +41,58 @@ body {
   }
   @variant xl {
     padding-inline: 4rem;
+  }
+}
+
+/* Scroll reveal: tied to the element's own position in the viewport, so it plays forward and back as you scroll.
+   Browsers without scroll timelines (or reduced-motion users) just show the content. */
+@keyframes reveal-up {
+  from { opacity: 0; translate: 0 6rem; scale: 0.9; }
+}
+@keyframes reveal-left {
+  from { opacity: 0; translate: -8rem 0; }
+}
+@keyframes reveal-right {
+  from { opacity: 0; translate: 8rem 0; }
+}
+@keyframes reveal-zoom {
+  from { opacity: 0; scale: 0.85; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal, .reveal-left, .reveal-right, .reveal-zoom {
+      animation: reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 35%;
+    }
+    .reveal-left { animation-name: reveal-left; }
+    .reveal-right { animation-name: reveal-right; }
+    .reveal-zoom { animation-name: reveal-zoom; }
+  }
+}
+
+/* Word-by-word slide up; each word runs on its own view timeline, so a whole line rises together. */
+@keyframes reveal-word {
+  from { opacity: 0.1; translate: 0 1.2em; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal-word {
+      animation: reveal-word ease-out both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+  }
+}
+
+/* Whole sections alternate entering from the left and right. Fixed-length range so tall sections finish quickly. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .section-left, .section-right {
+      animation: reveal-left ease-out both;
+      animation-timeline: view();
+      animation-range: entry 0px entry 450px;
+    }
+    .section-right { animation-name: reveal-right; }
   }
 }
