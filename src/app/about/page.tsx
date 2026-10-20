@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { Eyebrow, PageIntro, PhotoSlot } from "@/components/ui";
 import { belief, focusAreas, howWeWork, mission, promise, values, vision, whoWeAre } from "@/lib/content";
 
-export const metadata: Metadata = { title: "About us", description: whoWeAre };
+export const metadata: Metadata = { title: "About us", description: whoWeAre.replaceAll("*", "") };
 
 export default function About() {
   return (
     <>
       <PageIntro eyebrow="Who we are" title="Service, rights and hope — for every human being." photo="Our volunteers">
-        <p>{whoWeAre}</p>
+        <p>{whoWeAre.replaceAll("*", "")}</p>
         <p className="mt-4">{belief}</p>
       </PageIntro>
 

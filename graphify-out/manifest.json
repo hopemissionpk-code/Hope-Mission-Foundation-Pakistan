@@ -1,86 +1,290 @@
 {
   "eslint.config.mjs": {
-    "mtime": 1792284043.4165137,
-    "seen": 1792284804.358489,
+    "mtime": 1792284043.416513,
+    "seen": 1792498599.7801173,
     "ast_hash": "dfa1f5f6a7037bf39dc510f30b180002",
     "semantic_hash": "dfa1f5f6a7037bf39dc510f30b180002"
   },
   "next.config.ts": {
-    "mtime": 1792284043.4215136,
-    "seen": 1792284804.3584952,
-    "ast_hash": "59ace8843cd0f04a4328b2189aead87b",
-    "semantic_hash": "59ace8843cd0f04a4328b2189aead87b"
+    "mtime": 1792460443.4912949,
+    "seen": 1792498599.7801235,
+    "ast_hash": "9e3d287c008e03be946d7ed4eb2c0527",
+    "semantic_hash": "9e3d287c008e03be946d7ed4eb2c0527"
   },
   "package.json": {
-    "mtime": 1792284043.4245136,
-    "seen": 1792284804.3585,
-    "ast_hash": "23a22497807363cb984ec49451a16697",
-    "semantic_hash": "23a22497807363cb984ec49451a16697"
+    "mtime": 1792460255.473288,
+    "seen": 1792498599.7801282,
+    "ast_hash": "681def7d3f8ef14970e4e0f478f84b89",
+    "semantic_hash": "681def7d3f8ef14970e4e0f478f84b89"
   },
   "src/app/layout.tsx": {
-    "mtime": 1792284626.993533,
-    "seen": 1792284804.358505,
-    "ast_hash": "074b1f4063afb3b5d661649fb537958f",
-    "semantic_hash": "074b1f4063afb3b5d661649fb537958f"
+    "mtime": 1792287097.463613,
+    "seen": 1792498599.7801518,
+    "ast_hash": "a7e2270746c01115ed77266bd132a90b",
+    "semantic_hash": "a7e2270746c01115ed77266bd132a90b"
   },
   "src/app/page.tsx": {
-    "mtime": 1792284664.665534,
-    "seen": 1792284804.3585095,
-    "ast_hash": "977898c250f46fadfa5a46b4c7b54a50",
-    "semantic_hash": "977898c250f46fadfa5a46b4c7b54a50"
-  },
-  "src/components/HeroSlider.tsx": {
-    "mtime": 1792284627.3445327,
-    "seen": 1792284804.3585145,
-    "ast_hash": "27fb9c05bae0d3ef90acc7189e3f7d35",
-    "semantic_hash": "27fb9c05bae0d3ef90acc7189e3f7d35"
+    "mtime": 1792472078.6493955,
+    "seen": 1792498599.7801566,
+    "ast_hash": "067a52b3e52b2a1174f904ab2524be33",
+    "semantic_hash": "067a52b3e52b2a1174f904ab2524be33"
   },
   "tsconfig.json": {
-    "mtime": 1792284043.4225137,
-    "seen": 1792284804.3585193,
+    "mtime": 1792284043.422513,
+    "seen": 1792498599.7802072,
     "ast_hash": "ee17fd1c97c735e9f3564e3f5251f125",
     "semantic_hash": "ee17fd1c97c735e9f3564e3f5251f125"
   },
   "AGENTS.md": {
-    "mtime": 1792284095.1995153,
-    "seen": 1792284804.358524,
+    "mtime": 1792284095.199515,
+    "seen": 1792498599.7802117,
     "ast_hash": "c98dbebb744eadc1acc4b9f58bfe0f42",
     "semantic_hash": "c98dbebb744eadc1acc4b9f58bfe0f42"
   },
   "README.md": {
-    "mtime": 1792284043.4175136,
-    "seen": 1792284804.358529,
+    "mtime": 1792333868.557737,
+    "seen": 1792498599.7802162,
     "ast_hash": "f15aaa42d5d299d091b1171097ea56ad",
     "semantic_hash": "f15aaa42d5d299d091b1171097ea56ad"
   },
-  "public/file.svg": {
-    "mtime": 1792284043.4165137,
-    "seen": 1792284804.3585336,
-    "ast_hash": "d09f95206c3fa0bb9bd9fefabfd0ea71",
-    "semantic_hash": "d09f95206c3fa0bb9bd9fefabfd0ea71"
+  "src/app/about/page.tsx": {
+    "mtime": 1792333868.562737,
+    "seen": 1792498599.780133,
+    "ast_hash": "7feb664c10eb10708621146487e205ef",
+    "semantic_hash": "7feb664c10eb10708621146487e205ef"
   },
-  "public/globe.svg": {
-    "mtime": 1792284043.4185135,
-    "seen": 1792284804.3585384,
-    "ast_hash": "2aaafa6a49b6563925fe440891e32717",
-    "semantic_hash": "2aaafa6a49b6563925fe440891e32717"
+  "src/app/chapters/page.tsx": {
+    "mtime": 1792333868.562737,
+    "seen": 1792498599.7801378,
+    "ast_hash": "2ca7fe5da14141c7cdb7228fad2d948c",
+    "semantic_hash": "2ca7fe5da14141c7cdb7228fad2d948c"
   },
-  "public/next.svg": {
-    "mtime": 1792284043.4185135,
-    "seen": 1792284804.3585436,
-    "ast_hash": "8e061864f388b47f33a1c3780831193e",
-    "semantic_hash": "8e061864f388b47f33a1c3780831193e"
+  "src/app/contact/page.tsx": {
+    "mtime": 1792333868.563737,
+    "seen": 1792498599.7801423,
+    "ast_hash": "d69a8b9dfef86766dcad40ad94ce97dc",
+    "semantic_hash": "d69a8b9dfef86766dcad40ad94ce97dc"
   },
-  "public/vercel.svg": {
-    "mtime": 1792284043.4185135,
-    "seen": 1792284804.3585484,
-    "ast_hash": "c0af2f507b369b085b35ef4bbe3bcf1e",
-    "semantic_hash": "c0af2f507b369b085b35ef4bbe3bcf1e"
+  "src/app/get-involved/page.tsx": {
+    "mtime": 1792333868.563737,
+    "seen": 1792498599.7801468,
+    "ast_hash": "e529275b8d90b200d697ef924916f94e",
+    "semantic_hash": "e529275b8d90b200d697ef924916f94e"
   },
-  "public/window.svg": {
-    "mtime": 1792284043.4185135,
-    "seen": 1792284804.3585534,
-    "ast_hash": "a2760511c65806022ad20adf74370ff3",
-    "semantic_hash": "a2760511c65806022ad20adf74370ff3"
+  "src/app/projects/page.tsx": {
+    "mtime": 1792461529.261334,
+    "seen": 1792498599.7801611,
+    "ast_hash": "38f1787350d90c878b24465933a00ec2",
+    "semantic_hash": "38f1787350d90c878b24465933a00ec2"
+  },
+  "src/app/structure/page.tsx": {
+    "mtime": 1792287893.05064,
+    "seen": 1792498599.7801657,
+    "ast_hash": "539b3ba3d1cd16732988fb2f427a6b5e",
+    "semantic_hash": "539b3ba3d1cd16732988fb2f427a6b5e"
+  },
+  "src/components/CountUp.tsx": {
+    "mtime": 1792470108.8373249,
+    "seen": 1792498599.78017,
+    "ast_hash": "00396a24d106950242f30cd8f9279e34",
+    "semantic_hash": "00396a24d106950242f30cd8f9279e34"
+  },
+  "src/components/HeroCarousel.tsx": {
+    "mtime": 1792471881.9633884,
+    "seen": 1792498599.7801745,
+    "ast_hash": "2d0865340f4a8f46ba50be58c39acac9",
+    "semantic_hash": "2d0865340f4a8f46ba50be58c39acac9"
+  },
+  "src/components/Icon.tsx": {
+    "mtime": 1792470961.6213553,
+    "seen": 1792498599.7801793,
+    "ast_hash": "becd97df9dc9e803e0dbb10bf4ca285f",
+    "semantic_hash": "becd97df9dc9e803e0dbb10bf4ca285f"
+  },
+  "src/components/ProjectSlider.tsx": {
+    "mtime": 1792469848.5813153,
+    "seen": 1792498599.7801836,
+    "ast_hash": "33be0879d0e5008e0fdcf886028ed177",
+    "semantic_hash": "33be0879d0e5008e0fdcf886028ed177"
+  },
+  "src/components/SiteFooter.tsx": {
+    "mtime": 1792471030.7113578,
+    "seen": 1792498599.7801878,
+    "ast_hash": "1623a72d87737a21ebecc14f243d2e09",
+    "semantic_hash": "1623a72d87737a21ebecc14f243d2e09"
+  },
+  "src/components/SiteHeader.tsx": {
+    "mtime": 1792470974.004356,
+    "seen": 1792498599.7801926,
+    "ast_hash": "0486e3ce7f8acdb21d1f389439929543",
+    "semantic_hash": "0486e3ce7f8acdb21d1f389439929543"
+  },
+  "src/components/ui.tsx": {
+    "mtime": 1792466626.5541995,
+    "seen": 1792498599.780197,
+    "ast_hash": "bbd4cb47d5be4ab2d0dfcb9e103af854",
+    "semantic_hash": "bbd4cb47d5be4ab2d0dfcb9e103af854"
+  },
+  "src/lib/content.ts": {
+    "mtime": 1792461529.2563338,
+    "seen": 1792498599.7802012,
+    "ast_hash": "8c16baa4c2057ba7fd427dfb130f1ece",
+    "semantic_hash": "8c16baa4c2057ba7fd427dfb130f1ece"
+  },
+  "public/blood_donation.jpeg": {
+    "mtime": 1792467821.631242,
+    "seen": 1792498599.780221,
+    "ast_hash": "7edd71310ef994fbc8d411aa4a69c99e",
+    "semantic_hash": "7edd71310ef994fbc8d411aa4a69c99e"
+  },
+  "public/image1.png": {
+    "mtime": 1792467436.107228,
+    "seen": 1792498599.7802253,
+    "ast_hash": "646f10b772e5c61b6634447dfb3c941d",
+    "semantic_hash": "646f10b772e5c61b6634447dfb3c941d"
+  },
+  "public/impact/blood-donation.jpeg": {
+    "mtime": 1792467856.645244,
+    "seen": 1792498599.7802296,
+    "ast_hash": "7edd71310ef994fbc8d411aa4a69c99e",
+    "semantic_hash": "7edd71310ef994fbc8d411aa4a69c99e"
+  },
+  "public/impact/community-plantation.jpeg": {
+    "mtime": 1792461177.1743212,
+    "seen": 1792498599.780234,
+    "ast_hash": "4f3d9d0501e54aee1b1159f0d2a5608c",
+    "semantic_hash": "4f3d9d0501e54aee1b1159f0d2a5608c"
+  },
+  "public/impact/iftar-dinner.jpeg": {
+    "mtime": 1792461177.165321,
+    "seen": 1792498599.7802386,
+    "ast_hash": "a3f25c857860f4f4e37a1e74731fb269",
+    "semantic_hash": "a3f25c857860f4f4e37a1e74731fb269"
+  },
+  "public/impact/iftar-roadside.jpeg": {
+    "mtime": 1792461520.2263336,
+    "seen": 1792498599.780243,
+    "ast_hash": "f909f8668754751d0d8d278c279abff1",
+    "semantic_hash": "f909f8668754751d0d8d278c279abff1"
+  },
+  "public/impact/madrasa-students.jpeg": {
+    "mtime": 1792467942.0072467,
+    "seen": 1792498599.7802474,
+    "ast_hash": "35045a29bd492b8e0b63f642f312397b",
+    "semantic_hash": "35045a29bd492b8e0b63f642f312397b"
+  },
+  "public/impact/one-child-one-plant.jpeg": {
+    "mtime": 1792461177.1783211,
+    "seen": 1792498599.780252,
+    "ast_hash": "af30aa8c60d58e183f83560116331468",
+    "semantic_hash": "af30aa8c60d58e183f83560116331468"
+  },
+  "public/impact/palestine-food.jpg": {
+    "mtime": 1792467731.6642392,
+    "seen": 1792498599.7802577,
+    "ast_hash": "d9ce8c4839c2a81a03fb66fb81d1aa9f",
+    "semantic_hash": "d9ce8c4839c2a81a03fb66fb81d1aa9f"
+  },
+  "public/impact/plant-a-tree.jpeg": {
+    "mtime": 1792468217.7542567,
+    "seen": 1792498599.780261,
+    "ast_hash": "f732aceba266866cc57c9bf2483621ef",
+    "semantic_hash": "f732aceba266866cc57c9bf2483621ef"
+  },
+  "public/impact/plantation-ground.jpeg": {
+    "mtime": 1792461520.2323337,
+    "seen": 1792498599.7802649,
+    "ast_hash": "fb4ffa70f90875730905617ec53bf13f",
+    "semantic_hash": "fb4ffa70f90875730905617ec53bf13f"
+  },
+  "public/impact/plantation-school.jpeg": {
+    "mtime": 1792461520.2303336,
+    "seen": 1792498599.7802706,
+    "ast_hash": "a104fdb97dd42c9509202f434fd468f3",
+    "semantic_hash": "a104fdb97dd42c9509202f434fd468f3"
+  },
+  "public/impact/plantation-team.jpeg": {
+    "mtime": 1792461520.2283335,
+    "seen": 1792498599.780276,
+    "ast_hash": "abc697887de83e243f253a3557c027ec",
+    "semantic_hash": "abc697887de83e243f253a3557c027ec"
+  },
+  "public/impact/plantation.jpeg": {
+    "mtime": 1792461177.1673212,
+    "seen": 1792498599.7802794,
+    "ast_hash": "cf2ed1c7472239b985b93d99f8af21ef",
+    "semantic_hash": "cf2ed1c7472239b985b93d99f8af21ef"
+  },
+  "public/impact/ration-delivery.jpeg": {
+    "mtime": 1792469241.4612935,
+    "seen": 1792498599.7802823,
+    "ast_hash": "bd50269265a708af06ae4e4a91fb194e",
+    "semantic_hash": "bd50269265a708af06ae4e4a91fb194e"
+  },
+  "public/impact/restoring-hope.jpg": {
+    "mtime": 1792468354.4032617,
+    "seen": 1792498599.7802866,
+    "ast_hash": "7a682b6556fc0a87ef35ef83bdc345f6",
+    "semantic_hash": "7a682b6556fc0a87ef35ef83bdc345f6"
+  },
+  "public/impact/road-iftar.jpeg": {
+    "mtime": 1792461177.1633213,
+    "seen": 1792498599.78029,
+    "ast_hash": "c73d768db6d53dcc803bed35867e4c5e",
+    "semantic_hash": "c73d768db6d53dcc803bed35867e4c5e"
+  },
+  "public/impact/students-plant.jpeg": {
+    "mtime": 1792461186.5463216,
+    "seen": 1792498599.7802997,
+    "ast_hash": "2cd7b963a060a73ab17cd19dfda085db",
+    "semantic_hash": "2cd7b963a060a73ab17cd19dfda085db"
+  },
+  "public/impact/team-road-iftar.jpeg": {
+    "mtime": 1792461520.2243335,
+    "seen": 1792498599.7803059,
+    "ast_hash": "ec48e9c21f649617418ab6b15e0f4333",
+    "semantic_hash": "ec48e9c21f649617418ab6b15e0f4333"
+  },
+  "public/impact/thar-water.jpg": {
+    "mtime": 1792468029.21625,
+    "seen": 1792498599.7803094,
+    "ast_hash": "b9fdc83637d7a339384fc6ebb8778626",
+    "semantic_hash": "b9fdc83637d7a339384fc6ebb8778626"
+  },
+  "public/impact/volunteers.jpeg": {
+    "mtime": 1792461177.1763213,
+    "seen": 1792498599.7803142,
+    "ast_hash": "107bad87ed606386b56f5cc68a39f38c",
+    "semantic_hash": "107bad87ed606386b56f5cc68a39f38c"
+  },
+  "public/impact/young-hands.jpeg": {
+    "mtime": 1792461186.5493217,
+    "seen": 1792498599.7803204,
+    "ast_hash": "4be5da708d65aacf4d532f5d7e4cc81c",
+    "semantic_hash": "4be5da708d65aacf4d532f5d7e4cc81c"
+  },
+  "public/logo.png": {
+    "mtime": 1792333868.562737,
+    "seen": 1792498599.780326,
+    "ast_hash": "0947e801034dac918ced2ad3b96d988c",
+    "semantic_hash": "0947e801034dac918ced2ad3b96d988c"
+  },
+  "public/mudrasa.jpeg": {
+    "mtime": 1792467895.001245,
+    "seen": 1792498599.7803302,
+    "ast_hash": "35045a29bd492b8e0b63f642f312397b",
+    "semantic_hash": "35045a29bd492b8e0b63f642f312397b"
+  },
+  "public/standwithplastine.jpg": {
+    "mtime": 1792467688.646237,
+    "seen": 1792498599.780335,
+    "ast_hash": "d9ce8c4839c2a81a03fb66fb81d1aa9f",
+    "semantic_hash": "d9ce8c4839c2a81a03fb66fb81d1aa9f"
+  },
+  "public/thar.jpg": {
+    "mtime": 1792467998.722248,
+    "seen": 1792498599.7803392,
+    "ast_hash": "b9fdc83637d7a339384fc6ebb8778626",
+    "semantic_hash": "b9fdc83637d7a339384fc6ebb8778626"
   }
 }

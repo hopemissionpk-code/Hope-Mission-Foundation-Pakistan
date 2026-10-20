@@ -32,7 +32,7 @@ export const nav = [
 ];
 
 export const whoWeAre =
-  "Hope Mission Foundation Pakistan is a welfare, social, non-political and non-profit organization. We support the weaker sections of society, protect human rights, train young people, and work to build a dignified and stable Pakistan.";
+  "Hope Mission Foundation Pakistan is a *welfare, social, non-political and non-profit organization.* We support the weaker sections of society, protect human rights, train young people, and work to build a *dignified and stable Pakistan.*";
 
 export const belief = "We believe every human being has a right to dignity, safety, opportunity and hope.";
 
@@ -73,17 +73,17 @@ export const focusAreas = [
 ];
 
 export const projects = [
-  { slug: "palestine", title: "Palestine projects", text: "Relief work through documented partners, plus fundraising campaigns and awareness for Al-Aqsa, Gaza and Kashmir." },
-  { slug: "madrasa-schooling", title: "School education in madrasas", text: "Giving madrasa students access to schooling." },
-  { slug: "it-labs", title: "IT labs and computer courses", text: "Computer training for the same students." },
-  { slug: "medical-boxes", title: "Medical boxes", text: "Boxes placed at medical stores so eligible patients can get free medicines." },
+  { slug: "palestine", title: "Palestine projects", text: "Relief work through documented partners, plus fundraising campaigns and awareness for Al-Aqsa, Gaza and Kashmir.", photo: "/impact/palestine-food.jpg" },
+  { slug: "madrasa-schooling", title: "School education in madrasas", text: "Giving madrasa students access to schooling.", photo: "/impact/madrasa-students.jpeg" },
+  { slug: "it-labs", title: "IT labs and computer courses", text: "Computer training for the same students.", photo: "/impact/it-lab.jpeg" },
+  { slug: "medical-boxes", title: "Medical boxes", text: "Boxes placed at medical stores so eligible patients can get free medicines.", photo: "/impact/helping-mother.jpeg" },
   { slug: "plantation", title: "Tree plantation", text: "Campaigns for a greener environment.", photo: "/impact/plantation-school.jpeg" },
-  { slug: "blood-donation", title: "Blood donation", text: "A donor network, emergency response and blood camps." },
-  { slug: "fee-support", title: "School fee support", text: "Permanent fee support for eligible children." },
-  { slug: "sewing", title: "Free sewing training", text: "Sewing machines and training for eligible children." },
-  { slug: "water-taps", title: "Water taps", text: "Drinking-water taps in Thar and other areas that need them." },
-  { slug: "small-business", title: "Small businesses", text: "Helping unemployed people start small businesses." },
-  { slug: "jahez", title: "Dowry (jahez) packages", text: "Gifting a needed item to families who cannot afford it." },
+  { slug: "blood-donation", title: "Blood donation", text: "A donor network, emergency response and blood camps.", photo: "/impact/blood-donation.jpeg" },
+  { slug: "fee-support", title: "School fee support", text: "Permanent fee support for eligible children.", photo: "/impact/school-girls.jpeg" },
+  { slug: "sewing", title: "Free sewing training", text: "Sewing machines and training for eligible children.", photo: "/impact/sewing.jpeg" },
+  { slug: "water-taps", title: "Water taps", text: "Drinking-water taps in Thar and other areas that need them.", photo: "/impact/thar-water.jpg" },
+  { slug: "small-business", title: "Small businesses", text: "Helping unemployed people start small businesses.", photo: "/impact/handing-over.jpeg" },
+  { slug: "jahez", title: "Dowry (jahez) packages", text: "Gifting a needed item to families who cannot afford it.", photo: "/impact/team-gifts.jpeg" },
 ];
 
 export const howWeWork = [
@@ -154,9 +154,9 @@ export const impactPhotos = [
   { title: "Road Iftar Gifts", src: "/impact/road-iftar.jpeg" },
   { title: "Ramadan Iftar Dinner", src: "/impact/iftar-dinner.jpeg" },
   { title: "Tree Plantation Drive", src: "/impact/plantation.jpeg" },
-  { title: "Students Plant Trees", src: "/impact/students-plant.jpeg" },
-  { title: "Young Green Hands", src: "/impact/young-hands.jpeg" },
+  { title: "Students Plant Trees", src: "/impact/school-students.jpeg" },
+  { title: "Young Green Hands", src: "/impact/school-girls.jpeg" },
   { title: "Community Plantation", src: "/impact/community-plantation.jpeg" },
-  { title: "Our Volunteers", src: "/impact/volunteers.jpeg" },
+  { title: "Our Volunteers", src: "/impact/helping-mother.jpeg" },
   { title: "One Child, One Plant", src: "/impact/one-child-one-plant.jpeg" },
 ];

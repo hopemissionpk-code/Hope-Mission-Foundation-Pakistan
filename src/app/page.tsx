@@ -15,12 +15,21 @@ const focusIcons = ["home", "heart", "book", "sprout", "megaphone", "message", "
 const houseColors = ["bg-green", "bg-red", "bg-lime", "bg-navy"];
 
 // Wraps each word so the text slides up line by line as it scrolls in (words on one line share a scroll position).
-const rise = (text: string) =>
-  text.split(" ").map((w, i) => (
-    <Fragment key={i}>
-      <span className="reveal-word inline-block">{w}</span>{" "}
-    </Fragment>
-  ));
+// Words between *stars* are highlighted, e.g. "we *protect human rights* daily".
+const rise = (text: string) => {
+  let on = false;
+  return text.split(" ").map((w, i) => {
+    const start = w.startsWith("*");
+    if (start) on = true;
+    const hl = on;
+    if (w.includes("*", start ? 1 : 0)) on = false;
+    return (
+      <Fragment key={i}>
+        <span className={`reveal-word inline-block${hl ? " font-semibold text-green" : ""}`}>{w.replaceAll("*", "")}</span>{" "}
+      </Fragment>
+    );
+  });
+};
 
 const project = (slug: string) => projects.find((p) => p.slug === slug)!;
 
@@ -97,21 +106,21 @@ export default function Home() {
       <section className="bg-white">
         <div className="section-left wrap py-20 text-center md:py-24">
           <h2 className="reveal text-4xl font-semibold tracking-tight text-navy md:text-5xl">Who We Are</h2>
-          <div className="mt-10 space-y-8 text-base leading-[1.75] text-muted md:text-[17px]">
+          <div className="mt-10 space-y-8 text-base leading-[1.75] text-ink md:text-[17px]">
             <p>{rise(whoWeAre)}</p>
             <p>
               {rise(
-                "Our work brings together humanitarian service and welfare, health and the protection of life, youth development and skills, environment and social reform, a voice for human rights, positive social media, and strengthening Pakistan.",
+                "Our work brings together *humanitarian service and welfare*, health and the protection of life, youth development and skills, environment and social reform, *a voice for human rights*, positive social media, and strengthening Pakistan.",
               )}
             </p>
             <p>
               {rise(
-                "We are a network of committed volunteers, donors, young people, well-wishers and partners who work together to make a real difference in the lives of people and communities across Pakistan.",
+                "We are a network of *committed volunteers, donors, young people,* well-wishers and partners who work together to make a *real difference* in the lives of people and communities across Pakistan.",
               )}
             </p>
             <p>
               {rise(
-                "In emergencies and disasters we reach out quickly with relief, and we stay with affected families as they rebuild their lives and livelihoods, so they are stronger and better prepared for the future.",
+                "In emergencies and disasters we *reach out quickly with relief,* and we stay with affected families as they rebuild their lives and livelihoods, so they are *stronger and better prepared* for the future.",
               )}
             </p>
             <p>{rise(promise)}</p>
@@ -135,10 +144,10 @@ export default function Home() {
           <div className="mt-16 flex items-center justify-center gap-2 sm:gap-4 md:mt-24 md:gap-5 lg:gap-6 xl:gap-8" aria-hidden>
             {[
               { tab: "Our Mission", color: "bg-green" },
-              { src: "/impact/road-iftar.jpeg" },
-              { src: "/impact/volunteers.jpeg", raised: true },
+              { src: "/impact/sewing.jpeg" },
+              { src: "/impact/it-lab.jpeg", raised: true },
               { tab: "Our Vision", color: "bg-navy" },
-              { src: "/impact/ration-delivery.jpeg" },
+              { src: "/impact/help.jpeg" },
             ].map((item, n) =>
               item.tab ? (
                 <span
@@ -152,7 +161,7 @@ export default function Home() {
                   key={n}
                   className={`reveal relative h-48 w-[4.5rem] shrink-0 overflow-hidden rounded-full shadow-xl shadow-navy/15 sm:h-72 sm:w-32 md:h-80 md:w-36 lg:h-[30rem] lg:w-52 xl:h-[36rem] xl:w-64 ${item.raised ? "-translate-y-6 md:-translate-y-12" : "translate-y-3 md:translate-y-6"}`}
                 >
-                  <Image src={item.src!} alt="" fill sizes="(min-width: 1280px) 256px, (min-width: 1024px) 208px, 144px" className="object-cover" />
+                  <Image src={item.src!} alt="" fill sizes="(min-width: 1024px) 1080px, 640px" className="object-cover" />
                 </div>
               ),
             )}
@@ -251,10 +260,10 @@ export default function Home() {
             <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-navy md:text-4xl">Seven ways we serve.</h2>
           </div>
 
-          <ol className="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+          <ol className="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {focusAreas.map((f, i) =>
               i === 0 ? (
-                <li key={f.title} className="reveal-left group flex flex-col justify-between rounded-3xl bg-navy p-8 text-white transition duration-300 motion-safe:hover:-translate-y-1 hover:shadow-2xl md:col-span-2 lg:row-span-2 lg:p-10">
+                <li key={f.title} className="reveal-left group flex flex-col justify-between rounded-3xl bg-navy p-8 text-white transition duration-300 motion-safe:hover:-translate-y-1 hover:shadow-2xl md:col-span-2 lg:col-span-1 lg:row-span-3 lg:p-10">
                   <div>
                     <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-lime text-navy transition duration-300 motion-safe:group-hover:-rotate-6">
                       <Icon name={focusIcons[i]} className="h-8 w-8" />
@@ -270,7 +279,7 @@ export default function Home() {
               ) : (
                 <li
                   key={f.title}
-                  className={`reveal group rounded-3xl border border-transparent bg-white p-7 transition duration-300 hover:border-green/30 hover:shadow-xl motion-safe:hover:-translate-y-1 ${i >= 5 ? "lg:col-span-2" : ""}`}
+                  className={`reveal group rounded-3xl border border-transparent bg-white p-7 transition duration-300 hover:border-green/30 hover:shadow-xl motion-safe:hover:-translate-y-1`}
                 >
                   <div className="flex items-start justify-between">
                     <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-mint text-green transition duration-300 group-hover:bg-green group-hover:text-white">
