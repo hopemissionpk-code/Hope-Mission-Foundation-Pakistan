@@ -97,11 +97,21 @@ export default function Home() {
       <section className="bg-white">
         <div className="section-left wrap py-20 text-center md:py-24">
           <h2 className="reveal text-4xl font-semibold tracking-tight text-navy md:text-5xl">Who We Are</h2>
-          <div className="mx-auto mt-10 max-w-5xl space-y-7 text-lg font-medium leading-relaxed text-navy/80">
+          <div className="mt-10 space-y-8 text-base leading-[1.75] text-muted md:text-[17px]">
             <p>{rise(whoWeAre)}</p>
             <p>
               {rise(
                 "Our work brings together humanitarian service and welfare, health and the protection of life, youth development and skills, environment and social reform, a voice for human rights, positive social media, and strengthening Pakistan.",
+              )}
+            </p>
+            <p>
+              {rise(
+                "We are a network of committed volunteers, donors, young people, well-wishers and partners who work together to make a real difference in the lives of people and communities across Pakistan.",
+              )}
+            </p>
+            <p>
+              {rise(
+                "In emergencies and disasters we reach out quickly with relief, and we stay with affected families as they rebuild their lives and livelihoods, so they are stronger and better prepared for the future.",
               )}
             </p>
             <p>{rise(promise)}</p>

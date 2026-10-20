@@ -77,21 +77,8 @@ export default function HeroCarousel({ slides }: { slides: Slide[] }) {
         </div>
       </div>
 
-      <div className="absolute inset-x-0 bottom-6 flex wrap items-center gap-4">
-        <button onClick={() => go(i - 1)} aria-label="Previous slide" className="flex h-9 w-9 items-center justify-center rounded-full border border-white/30 hover:border-white">‹</button>
-        <div className="flex gap-2">
-          {slides.map((_, n) => (
-            <button
-              key={n}
-              onClick={() => go(n)}
-              aria-label={`Show slide ${n + 1}`}
-              aria-current={n === i}
-              className={`h-1.5 rounded-full transition-all ${n === i ? "w-10 bg-lime" : "w-4 bg-white/35 hover:bg-white/60"}`}
-            />
-          ))}
-        </div>
-        <button onClick={() => go(i + 1)} aria-label="Next slide" className="flex h-9 w-9 items-center justify-center rounded-full border border-white/30 hover:border-white">›</button>
-      </div>
+      <button onClick={() => go(i - 1)} aria-label="Previous slide" className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-navy/30 text-xl hover:border-white md:left-6">‹</button>
+      <button onClick={() => go(i + 1)} aria-label="Next slide" className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-navy/30 text-xl hover:border-white md:right-6">›</button>
     </section>
   );
 }
