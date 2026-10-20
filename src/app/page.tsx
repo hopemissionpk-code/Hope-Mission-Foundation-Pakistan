@@ -4,12 +4,14 @@ import { Fragment } from "react";
 import CountUp from "@/components/CountUp";
 import HeroCarousel, { type Slide } from "@/components/HeroCarousel";
 import Icon from "@/components/Icon";
+import InView from "@/components/InView";
 import ProjectSlider from "@/components/ProjectSlider";
 import { Button, Eyebrow } from "@/components/ui";
-import { belief, finalVision, focusAreas, impact, impactIsSample, impactPhotos, org, projects, promise, whoWeAre } from "@/lib/content";
+import { belief, donateOptions, finalVision, focusAreas, impact, impactIsSample, impactPhotos, org, projectAmountsAreSample, projects, promise, whoWeAre } from "@/lib/content";
 
 // One icon per focus area, in content order.
 const focusIcons = ["home", "heart", "book", "sprout", "megaphone", "message", "flag"];
+const focusPhotos = ["/impact/help.jpeg", "/impact/blood-donation.jpeg", "/impact/it-lab.jpeg", "/impact/plantation-team.jpeg", "/impact/palestine-food.jpg", "/impact/volunteers.jpeg", "/impact/young-hands.jpeg"];
 
 // House frame colors for the impact photos, cycled from the logo palette.
 const houseColors = ["bg-green", "bg-red", "bg-lime", "bg-navy"];
@@ -58,6 +60,8 @@ const slides: Slide[] = [
     cta: { href: "/get-involved", label: "Join us" },
     photo: "A girl studying on a boat while a man rows",
     src: "/impact/restoring-hope.jpg",
+    cause: "General Welfare",
+    options: donateOptions.general,
   },
   {
     eyebrow: "Ramadan · Road Iftar",
@@ -72,6 +76,8 @@ const slides: Slide[] = [
     cta: { href: "/get-involved", label: "Volunteer with us" },
     photo: "Volunteers handing out iftar by the road",
     src: "/impact/iftar-roadside.jpeg",
+    cause: "Road Iftar",
+    options: donateOptions.iftar,
   },
   ...[
     ["palestine", "Stand with", "Palestine."],
@@ -92,6 +98,8 @@ const slides: Slide[] = [
     cta: { href: `/projects#${slug}`, label: "See the project" },
     photo: project(slug).title,
     src: heroPhotos[slug] ?? project(slug).photo,
+    cause: project(slug).title,
+    options: donateOptions[slug],
   })),
 ];
 
@@ -185,6 +193,9 @@ export default function Home() {
           </div>
           <div className="reveal-right mt-12">
             <ProjectSlider projects={projects} />
+            {projectAmountsAreSample && (
+              <p className="mt-4 text-center text-xs text-muted">Sample amounts shown for preview; to be updated with verified figures.</p>
+            )}
           </div>
         </div>
       </section>
@@ -260,39 +271,27 @@ export default function Home() {
             <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-navy md:text-4xl">Seven ways we serve.</h2>
           </div>
 
-          <ol className="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {focusAreas.map((f, i) =>
-              i === 0 ? (
-                <li key={f.title} className="reveal-left group flex flex-col justify-between rounded-3xl bg-navy p-8 text-white transition duration-300 motion-safe:hover:-translate-y-1 hover:shadow-2xl md:col-span-2 lg:col-span-1 lg:row-span-3 lg:p-10">
-                  <div>
-                    <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-lime text-navy transition duration-300 motion-safe:group-hover:-rotate-6">
-                      <Icon name={focusIcons[i]} className="h-8 w-8" />
-                    </span>
-                    <p className="mt-8 text-sm font-bold tabular-nums text-lime">01</p>
-                    <h3 className="mt-2 text-3xl font-extrabold leading-tight md:text-4xl">{f.title}</h3>
-                    <p className="mt-5 max-w-lg text-lg leading-relaxed text-white/75">{f.text}</p>
-                  </div>
-                  <Link href="/get-involved" className="mt-10 inline-flex items-center gap-2 self-start font-bold text-lime">
-                    Join this work <span className="transition-transform group-hover:translate-x-1" aria-hidden>→</span>
-                  </Link>
-                </li>
-              ) : (
-                <li
-                  key={f.title}
-                  className={`reveal group rounded-3xl border border-transparent bg-white p-7 transition duration-300 hover:border-green/30 hover:shadow-xl motion-safe:hover:-translate-y-1`}
-                >
-                  <div className="flex items-start justify-between">
-                    <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-mint text-green transition duration-300 group-hover:bg-green group-hover:text-white">
-                      <Icon name={focusIcons[i]} />
-                    </span>
-                    <span className="text-sm font-bold tabular-nums text-rule transition group-hover:text-green">{String(i + 1).padStart(2, "0")}</span>
-                  </div>
-                  <h3 className="mt-6 text-xl font-bold text-navy">{f.title}</h3>
-                  <p className="mt-3 text-sm leading-relaxed text-muted">{f.text}</p>
-                </li>
-              ),
-            )}
-          </ol>
+          <InView className="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {focusAreas.map((f, i) => (
+              <li
+                key={f.title}
+                className={`reveal group relative isolate flex min-h-80 flex-col justify-end overflow-hidden rounded-3xl bg-navy p-7 text-white shadow-lg transition duration-300 hover:shadow-2xl motion-safe:hover:-translate-y-1 ${i === 0 ? "md:col-span-2 lg:col-span-1 lg:row-span-3 lg:p-10" : ""}`}
+              >
+                <Image src={focusPhotos[i]} alt="" fill sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw" className="-z-10 object-cover transition duration-700 motion-safe:group-hover:scale-105" />
+                {/* Fade from the bottom keeps the white text readable on any photo. */}
+                <div className="absolute inset-0 -z-10 bg-gradient-to-t from-navy via-navy/75 to-navy/10" aria-hidden />
+                <div className="absolute left-7 top-7 flex h-12 w-12 items-center justify-center rounded-xl bg-lime text-navy lg:left-auto lg:right-7">
+                  <Icon name={focusIcons[i]} />
+                </div>
+                <p className="text-sm font-bold tabular-nums text-lime">{String(i + 1).padStart(2, "0")}</p>
+                <h3 className={`mt-2 font-extrabold leading-tight ${i === 0 ? "text-3xl md:text-4xl" : "text-xl"}`}>{f.title}</h3>
+                <p className={`mt-3 leading-relaxed text-white/80 ${i === 0 ? "text-lg" : "text-sm"}`}>{f.text}</p>
+                <Link href="/get-involved#support" className="donate-cta mt-5 inline-flex items-center gap-2 self-start rounded-full bg-red-600 px-5 py-2 text-sm font-bold text-white transition hover:bg-red-700">
+                  People need your help · Donate now <span className="transition-transform group-hover:translate-x-1" aria-hidden>→</span>
+                </Link>
+              </li>
+            ))}
+          </InView>
         </div>
       </section>
 
@@ -300,7 +299,21 @@ export default function Home() {
       <section className="bg-navy text-white">
         <div className="section-left wrap py-20 text-center md:py-24">
           <p className="text-sm font-bold uppercase tracking-[0.2em] text-lime">Where we are going</p>
-          <p className="reveal-zoom mx-auto mt-6 max-w-4xl text-3xl leading-tight font-extrabold tracking-tight md:text-5xl">{finalVision}</p>
+          <figure className="reveal-zoom mx-auto mt-6 max-w-4xl">
+            <span className="block font-serif text-8xl leading-none text-lime md:text-9xl" aria-hidden>“</span>
+            <blockquote className="-mt-6 text-3xl leading-tight font-extrabold tracking-tight md:-mt-10 md:text-5xl">
+              <p>{finalVision}</p>
+            </blockquote>
+            <figcaption className="mt-8 flex items-center justify-center gap-4 text-white/80">
+              <span className="h-0.5 w-10 bg-lime" aria-hidden />
+              <span>
+                {/* shortcut: role only, add the founder's name here once confirmed. */}
+                <span className="block font-bold text-white">Founder</span>
+                <span className="block text-sm">{org.name}</span>
+              </span>
+              <span className="h-0.5 w-10 bg-lime" aria-hidden />
+            </figcaption>
+          </figure>
         </div>
       </section>
 
@@ -322,6 +335,18 @@ export default function Home() {
               <Button href="/get-involved">Become a volunteer</Button>
               <Button href="/chapters" variant="outline">Open a chapter</Button>
             </div>
+            <Link
+              href="/get-involved#support"
+              className="group flex items-center justify-between gap-6 rounded-2xl bg-navy p-5 text-white transition hover:shadow-xl motion-safe:hover:-translate-y-0.5"
+            >
+              <span>
+                <span className="block text-lg font-extrabold">Your gift today is someone’s hope tomorrow.</span>
+                <span className="mt-1 block text-sm text-white/70">Every rupee reaches a family in need.</span>
+              </span>
+              <span className="flex shrink-0 items-center gap-2 rounded-full bg-red px-5 py-3 text-sm font-bold transition group-hover:bg-red-bright">
+                Donate now <span className="transition-transform group-hover:translate-x-1" aria-hidden>→</span>
+              </span>
+            </Link>
           </div>
         </div>
       </section>

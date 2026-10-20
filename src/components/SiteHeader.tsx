@@ -8,9 +8,9 @@ export default function SiteHeader() {
   return (
     <header className="bg-white shadow-sm supports-[backdrop-filter]:sticky supports-[backdrop-filter]:top-0 supports-[backdrop-filter]:z-30">
       {/* Top bar: contact, socials and two highlighted actions */}
-      <div className="hidden bg-green text-sm text-white md:block">
+      <div className="hidden bg-green text-[15px] text-white md:block">
         <div className="wrap flex items-stretch justify-between">
-          <div className="flex items-center gap-8 py-2.5">
+          <div className="flex items-center gap-8 py-3.5">
             <a href={`mailto:${org.email}`} className="flex items-center gap-2 hover:text-lime">
               <Icon name="mail" className="h-[18px] w-[18px]" />
               {org.email}
@@ -30,8 +30,8 @@ export default function SiteHeader() {
                 </li>
               ))}
             </ul>
-            <Link href="/get-involved#support" className="flex items-center bg-red px-6 font-bold hover:bg-red-bright">Support a project</Link>
-            <Link href="/chapters" className="flex items-center bg-mint px-6 font-bold text-navy hover:bg-rule">Open a chapter</Link>
+            <Link href="/get-involved#support" className="flex items-center bg-red px-8 font-bold hover:bg-red-bright">Support a project</Link>
+            <Link href="/chapters" className="flex items-center bg-mint px-8 font-bold text-navy hover:bg-rule">Open a chapter</Link>
           </div>
         </div>
       </div>
@@ -52,8 +52,8 @@ export default function SiteHeader() {
           ))}
         </nav>
 
-        <Link href="/get-involved" className="hidden items-center gap-2 rounded-md bg-red px-5 py-3 font-bold text-white shadow-sm hover:bg-red-bright lg:flex">
-          Get involved <span aria-hidden>→</span>
+        <Link href="/get-involved#support" className="hidden items-center gap-2 rounded-md bg-red px-5 py-3 font-bold text-white shadow-sm hover:bg-red-bright lg:flex">
+          Donate now <span aria-hidden>→</span>
         </Link>
 
         {/* No-JS mobile menu */}
@@ -63,7 +63,7 @@ export default function SiteHeader() {
             {nav.map((n) => (
               <Link key={n.href} href={n.href} className="rounded-lg px-3 py-2.5 hover:bg-paper">{n.label}</Link>
             ))}
-            <Link href="/get-involved" className="mt-1 rounded-lg bg-red px-3 py-2.5 text-white">Get involved</Link>
+            <Link href="/get-involved#support" className="mt-1 rounded-lg bg-red px-3 py-2.5 text-white">Donate now</Link>
           </nav>
         </details>
       </div>

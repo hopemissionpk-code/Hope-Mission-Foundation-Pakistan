@@ -22,7 +22,18 @@ export default function Projects() {
               <div>
                 <span className="text-sm font-bold tabular-nums text-green">{String(i + 1).padStart(2, "0")}</span>
                 <h2 className="mt-3 text-3xl font-extrabold tracking-tight">{p.title}</h2>
-                <p className="mt-4 text-lg leading-relaxed text-muted">{p.text}</p>
+                <p className="mt-4 text-lg font-semibold leading-relaxed text-ink">{p.text}</p>
+                {p.details.slice(0, 2).map((d) => <p key={d} className="mt-4 leading-relaxed text-muted">{d}</p>)}
+                <details className="group mt-4 leading-relaxed text-muted">
+                  <summary className="inline-block cursor-pointer list-none font-semibold text-red hover:underline [&::-webkit-details-marker]:hidden">
+                    <span className="group-open:hidden">Read more</span>
+                    <span className="hidden group-open:inline">Read less</span>
+                  </summary>
+                  {p.details.slice(2).map((d) => <p key={d} className="mt-4">{d}</p>)}
+                </details>
+                <div className="mt-6">
+                  <Button href="/get-involved#support">People need you – Donate now →</Button>
+                </div>
               </div>
             </li>
           ))}

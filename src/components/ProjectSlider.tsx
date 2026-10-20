@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { PhotoSlot } from "@/components/ui";
 
-type Project = { slug: string; title: string; text: string; photo?: string };
+type Project = { slug: string; title: string; text: string; photo?: string; goal: number; raised: number };
+
+const pkr = (n: number) => `Rs ${n.toLocaleString("en-PK")}`;
 
 export default function ProjectSlider({ projects }: { projects: Project[] }) {
   const track = useRef<HTMLUListElement>(null);
@@ -60,12 +62,15 @@ export default function ProjectSlider({ projects }: { projects: Project[] }) {
                   </Link>
                 </p>
 
-                {/* shortcut: placeholder figures until the admin stage stores verified goal/raised amounts */}
                 <div className="mt-auto pt-6">
-                  <div className="h-1.5 rounded-full bg-mint" aria-hidden>
-                    <div className="h-full w-0 rounded-full bg-green" />
+                  <div className="flex items-baseline justify-between text-sm">
+                    <span className="font-bold text-navy">{pkr(p.raised)} <span className="font-normal text-muted">raised</span></span>
+                    <span className="font-bold text-green">{Math.round((p.raised / p.goal) * 100)}%</span>
                   </div>
-                  <p className="mt-3 text-xs text-muted">Goal: [GOAL] · Raised: [RAISED]</p>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-mint" role="progressbar" aria-valuemin={0} aria-valuemax={p.goal} aria-valuenow={p.raised} aria-label={`${p.title} funding`}>
+                    <div className="h-full rounded-full bg-green" style={{ width: `${Math.min(100, (p.raised / p.goal) * 100)}%` }} />
+                  </div>
+                  <p className="mt-2 text-xs text-muted">Goal: {pkr(p.goal)}</p>
                   <Link
                     href="/get-involved#support"
                     className="mt-5 block rounded-full bg-red px-5 py-3 text-center text-sm font-bold text-white transition hover:bg-red-bright"

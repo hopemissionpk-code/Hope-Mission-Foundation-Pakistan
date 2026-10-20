@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui";
-import { nav, org, socials } from "@/lib/content";
+import { donationTypes, nav, org, socials } from "@/lib/content";
 
 const involve = [
   { href: "/get-involved", label: "Become a volunteer" },
@@ -44,13 +44,13 @@ export default function SiteFooter() {
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Button href="/get-involved#support">Support our work</Button>
+            <Button href="/get-involved#support">Donate now →</Button>
             <Button href="/get-involved" variant="outline-light">Volunteer</Button>
           </div>
         </div>
       </div>
 
-      <div className="grid wrap gap-12 py-16 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.2fr]">
+      <div className="grid wrap gap-12 py-16 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr_1.2fr]">
         <div>
           <div className="flex items-center gap-4">
             <Image src="/logo.png" alt="" width={64} height={64} className="rounded-full" />
@@ -65,25 +65,34 @@ export default function SiteFooter() {
 
         <div>
           <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-lime">Explore</h2>
-          <ul className="mt-5 space-y-3 text-sm">
+          <ul className="mt-5 space-y-1 text-sm">
             {nav.map((n) => (
-              <li key={n.href}><Link href={n.href} className="transition hover:text-white">{n.label}</Link></li>
+              <li key={n.href}><Link href={n.href} className="-mx-2 inline-block rounded-md px-2 py-1 transition hover:bg-white/10 hover:text-white">{n.label}</Link></li>
             ))}
           </ul>
         </div>
 
         <div>
           <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-lime">Get involved</h2>
-          <ul className="mt-5 space-y-3 text-sm">
+          <ul className="mt-5 space-y-1 text-sm">
             {involve.map((n) => (
-              <li key={n.label}><Link href={n.href} className="transition hover:text-white">{n.label}</Link></li>
+              <li key={n.label}><Link href={n.href} className="-mx-2 inline-block rounded-md px-2 py-1 transition hover:bg-white/10 hover:text-white">{n.label}</Link></li>
+            ))}
+          </ul>
+        </div>
+
+        <div>
+          <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-lime">Donate</h2>
+          <ul className="mt-5 space-y-1 text-sm">
+            {donationTypes.map((d) => (
+              <li key={d}><Link href={`/get-involved?cause=${encodeURIComponent(d)}#support`} className="-mx-2 inline-block rounded-md px-2 py-1 transition hover:bg-white/10 hover:text-white">{d}</Link></li>
             ))}
           </ul>
         </div>
 
         <div>
           <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-lime">Reach us</h2>
-          <ul className="mt-5 space-y-3 text-sm">
+          <ul className="mt-5 space-y-1 text-sm">
             <li><a href={`tel:${org.phone.replace("-", "")}`} className="transition hover:text-white">{org.phone}</a></li>
             <li><a href={`mailto:${org.email}`} className="break-all transition hover:text-white">{org.email}</a></li>
           </ul>

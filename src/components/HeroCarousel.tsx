@@ -10,6 +10,10 @@ export type Slide = {
   cta: { href: string; label: string };
   photo: string;
   src?: string;
+  /** Project name shown on the donation card for this slide. */
+  cause: string;
+  /** Ways to give for this cause. */
+  options: string[];
 };
 
 const INTERVAL = 4000;
@@ -17,7 +21,14 @@ const INTERVAL = 4000;
 export default function HeroCarousel({ slides }: { slides: Slide[] }) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [cause, setCause] = useState(slides[0].cause);
+  const [option, setOption] = useState(slides[0].options[0]);
   const go = (n: number) => setI((n + slides.length) % slides.length);
+
+  // The card follows the slide on screen.
+  useEffect(() => setCause(slides[i].cause), [i, slides]);
+  const options = slides.find((s) => s.cause === cause)!.options;
+  useEffect(() => setOption(options[0]), [options]);
 
   useEffect(() => {
     // No auto-advance for people who ask the OS for reduced motion.
@@ -52,7 +63,7 @@ export default function HeroCarousel({ slides }: { slides: Slide[] }) {
         <div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/75 to-navy/30 md:bg-gradient-to-r md:from-navy/95 md:via-navy/70 md:to-navy/10" />
       </div>
 
-      <div className="relative wrap flex min-h-[600px] items-center pb-24 pt-16 md:min-h-[85svh] md:pb-28 md:pt-24">
+      <div className="relative wrap flex min-h-[600px] items-center justify-between gap-10 pb-24 pt-16 md:min-h-[85svh] md:pb-28 md:pt-24">
         {/* All slides share one grid cell, so the height never jumps between slides. */}
         <div className="grid max-w-3xl">
           {slides.map((s, n) => (
@@ -75,6 +86,43 @@ export default function HeroCarousel({ slides }: { slides: Slide[] }) {
             </div>
           ))}
         </div>
+
+        <form
+          action="/get-involved#support"
+          className="hidden w-80 shrink-0 rounded-2xl bg-white p-6 text-navy shadow-2xl lg:block"
+          aria-label="Quick donation"
+        >
+          <h3 className="text-center text-3xl font-extrabold">Donate</h3>
+          <label className="mt-5 block text-sm text-muted">
+            Select the project
+            <select
+              name="cause"
+              value={cause}
+              onChange={(e) => setCause(e.target.value)}
+              className="mt-2 w-full rounded-lg border border-rule bg-white px-3 py-3 text-navy"
+            >
+              {[...new Set(slides.map((s) => s.cause))].map((c) => <option key={c}>{c}</option>)}
+            </select>
+          </label>
+          <fieldset className="mt-4">
+            <legend className="text-sm text-muted">Choose a way to give</legend>
+            <div className="mt-2 grid grid-cols-3 gap-2">
+              {options.map((o) => (
+                <label key={o} className={`flex cursor-pointer items-center justify-center rounded-lg border px-2 py-2.5 text-center text-xs font-semibold leading-tight transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-green ${option === o ? "border-green bg-green text-white" : "border-rule hover:border-green"}`}>
+                  <input type="radio" name="option" value={o} checked={option === o} onChange={() => setOption(o)} className="sr-only" />
+                  {o}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <label className="mt-4 block text-sm text-muted">
+            Donation amount (PKR)
+            <input type="number" name="amount" min={1} required placeholder="Enter your amount" className="mt-2 w-full rounded-lg border border-rule px-3 py-3 text-navy" />
+          </label>
+          <button type="submit" className="mt-6 w-full rounded-lg bg-red-600 py-3 font-bold text-white transition hover:bg-red-700">
+            Donate Now
+          </button>
+        </form>
       </div>
 
       <button onClick={() => go(i - 1)} aria-label="Previous slide" className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-navy/30 text-xl hover:border-white md:left-6">‹</button>

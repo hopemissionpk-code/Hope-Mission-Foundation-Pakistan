@@ -72,18 +72,21 @@ export const focusAreas = [
   },
 ];
 
+// Goal and raised are in PKR. shortcut: sample figures, replace with verified amounts (see projectAmountsAreSample).
+export const projectAmountsAreSample = true;
+
 export const projects = [
-  { slug: "palestine", title: "Palestine projects", text: "Relief work through documented partners, plus fundraising campaigns and awareness for Al-Aqsa, Gaza and Kashmir.", photo: "/impact/palestine-food.jpg" },
-  { slug: "madrasa-schooling", title: "School education in madrasas", text: "Giving madrasa students access to schooling.", photo: "/impact/madrasa-students.jpeg" },
-  { slug: "it-labs", title: "IT labs and computer courses", text: "Computer training for the same students.", photo: "/impact/it-lab.jpeg" },
-  { slug: "medical-boxes", title: "Medical boxes", text: "Boxes placed at medical stores so eligible patients can get free medicines.", photo: "/impact/helping-mother.jpeg" },
-  { slug: "plantation", title: "Tree plantation", text: "Campaigns for a greener environment.", photo: "/impact/plantation-school.jpeg" },
-  { slug: "blood-donation", title: "Blood donation", text: "A donor network, emergency response and blood camps.", photo: "/impact/blood-donation.jpeg" },
-  { slug: "fee-support", title: "School fee support", text: "Permanent fee support for eligible children.", photo: "/impact/school-girls.jpeg" },
-  { slug: "sewing", title: "Free sewing training", text: "Sewing machines and training for eligible children.", photo: "/impact/sewing.jpeg" },
-  { slug: "water-taps", title: "Water taps", text: "Drinking-water taps in Thar and other areas that need them.", photo: "/impact/thar-water.jpg" },
-  { slug: "small-business", title: "Small businesses", text: "Helping unemployed people start small businesses.", photo: "/impact/handing-over.jpeg" },
-  { slug: "jahez", title: "Dowry (jahez) packages", text: "Gifting a needed item to families who cannot afford it.", photo: "/impact/team-gifts.jpeg" },
+  { slug: "palestine", title: "Palestine projects", text: "Relief work through documented partners, plus fundraising campaigns and awareness for Al-Aqsa, Gaza and Kashmir.", goal: 5000000, raised: 3200000, photo: "/impact/palestine-food.jpg", details: ["We stand with the people of Palestine, Gaza and Kashmir who are living through war, displacement and loss. Our role is to raise funds and channel relief only through documented, trusted partners who can deliver food, medicine and essentials to those in need.", "Alongside relief, we run awareness campaigns about Al-Aqsa and the human rights of affected communities, so that more people understand the crisis and are moved to help.", "You can help by donating to our relief appeals, sharing our awareness campaigns, and joining our events. Every contribution is passed on only through partners we have verified."] },
+  { slug: "madrasa-schooling", title: "School education in madrasas", text: "Giving madrasa students access to schooling.", goal: 1500000, raised: 640000, photo: "/impact/madrasa-students.jpeg", details: ["Many madrasa students never get the chance to study regular school subjects. This project brings formal schooling into madrasas, so students can learn subjects such as English, mathematics and science alongside their religious education.", "By opening this path, we hope to give these children more choices for further study and future work, and help them take a fuller part in society.", "Your support can cover teachers, books and classroom supplies. Volunteers who can teach a subject for a few hours a week are also warmly welcome."] },
+  { slug: "it-labs", title: "IT labs and computer courses", text: "Computer training for the same students.", goal: 2500000, raised: 1100000, photo: "/impact/it-lab.jpeg", details: ["Building on the schooling project, we aim to set up IT labs where the same students can learn basic computer skills, from typing and office software to using the internet safely.", "Digital skills open doors to higher education and modern jobs. Our goal is to make sure students from modest backgrounds are not left behind in a digital world.", "Donations of computers, furniture or internet costs help us set up and run each lab. If you have IT skills, you can also volunteer as a trainer."] },
+  { slug: "medical-boxes", title: "Medical boxes", text: "Boxes placed at medical stores so eligible patients can get free medicines.", goal: 800000, raised: 520000, photo: "/impact/helping-mother.jpeg", details: ["Many patients cannot afford the medicines their doctors prescribe. We place medical boxes at partner medical stores, so that eligible patients can collect the medicines they need free of charge.", "Each case is verified before support is given, and the boxes are restocked through donations, so help reaches the people who need it most.", "A single donation can help keep a box stocked for many patients. Medical stores and pharmacists who want to host a box are welcome to contact us."] },
+  { slug: "plantation", title: "Tree plantation", text: "Campaigns for a greener environment.", goal: 300000, raised: 210000, photo: "/impact/plantation-school.jpeg", details: ["Pakistan faces rising heat, pollution and climate change. Our tree plantation campaigns bring students, volunteers and local communities together to plant trees in schools, streets and public spaces.", "Beyond planting, we encourage people to care for each tree and spread awareness about protecting the environment for future generations.", "You can sponsor saplings, join a plantation drive, or invite us to plant trees at your school, college or neighbourhood."] },
+  { slug: "blood-donation", title: "Blood donation", text: "A donor network, emergency response and blood camps.", goal: 400000, raised: 150000, photo: "/impact/blood-donation.jpeg", details: ["Patients with thalassemia, accident victims and mothers in childbirth often need blood urgently. We are building a network of volunteer donors who can respond quickly in an emergency.", "We also organise blood donation camps and awareness drives to encourage more people to become regular, voluntary donors.", "Register as a donor, host a blood camp at your institution, or help us spread the word. One donation can save more than one life."] },
+  { slug: "fee-support", title: "School fee support", text: "Permanent fee support for eligible children.", goal: 1200000, raised: 780000, photo: "/impact/school-girls.jpeg", details: ["Some children are forced to leave school simply because their families cannot pay the fees. This project provides ongoing fee support for eligible children, so their education is not interrupted.", "Every case is verified, and support continues as long as the need remains, giving children the stability to finish their studies.", "Sponsoring one child's fees for a year is one of the most direct ways to change a life. You can also contribute any amount towards the shared fee fund."] },
+  { slug: "sewing", title: "Free sewing training", text: "Sewing machines and training for eligible children.", goal: 900000, raised: 430000, photo: "/impact/sewing.jpeg", details: ["Sewing is a practical skill that can become a steady source of income. We provide sewing machines and free training, so learners can make and mend clothes for their families and others.", "The project focuses especially on young women and deserving families, helping them build independence and contribute to their household income.", "Your donation can buy a sewing machine or fund a training course. Skilled tailors can also volunteer to teach."] },
+  { slug: "water-taps", title: "Water taps", text: "Drinking-water taps in Thar and other areas that need them.", goal: 2000000, raised: 1350000, photo: "/impact/thar-water.jpg", details: ["In Thar and other dry areas, families often walk long distances for drinking water. We aim to install water taps close to where people live, so clean water is within reach.", "Easier access to water saves time, improves health and lets children, especially girls, spend more time in school.", "Each donation goes towards installing and maintaining taps. You can fund a full tap or contribute towards one with others."] },
+  { slug: "small-business", title: "Small businesses", text: "Helping unemployed people start small businesses.", goal: 1500000, raised: 500000, photo: "/impact/handing-over.jpeg", details: ["Many people want to work but lack the money to get started. This project helps unemployed people set up small businesses, such as a stall, a cart or a home-based trade.", "Alongside the initial support, we offer guidance so each business can grow and become a lasting source of dignified income.", "You can fund a start-up kit for a family, or volunteer as a mentor to share business know-how."] },
+  { slug: "jahez", title: "Dowry (jahez) packages", text: "Gifting a needed item to families who cannot afford it.", goal: 1000000, raised: 620000, photo: "/impact/team-gifts.jpeg", details: ["For many families, the cost of wedding essentials becomes a heavy burden. We gift a needed household item to deserving families who cannot afford it, so a daughter's wedding can go ahead with dignity.", "Support is given quietly and respectfully, after verifying each family's need.", "You can gift a specific item, such as a bed, cupboard or kitchen set, or contribute towards a package for a family in need."] },
 ];
 
 export const howWeWork = [
@@ -159,4 +162,24 @@ export const impactPhotos = [
   { title: "Community Plantation", src: "/impact/community-plantation.jpeg" },
   { title: "Our Volunteers", src: "/impact/helping-mother.jpeg" },
   { title: "One Child, One Plant", src: "/impact/one-child-one-plant.jpeg" },
+];
+
+// Ways to give for each cause, shown as choices on the hero donation card.
+export const donateOptions: Record<string, string[]> = {
+  general: ["Zakat", "Sadaqah", "Ration pack"],
+  iftar: ["Iftar for one family", "Road iftar stall", "Water and dates"],
+  palestine: ["Food pack", "Medical aid", "Emergency relief"],
+  "blood-donation": ["Blood camp", "Donor screening", "Thalassemia support"],
+  "water-taps": ["Water tap", "Hand pump", "Water tank"],
+  "madrasa-schooling": ["School books", "Student fees", "Uniform"],
+  plantation: ["Plant a tree", "Tree drive", "Saplings"],
+};
+
+// Every cause people can give to, as listed in the footer and the hero donation card.
+export const donationTypes = [
+  "General Welfare",
+  "Road Iftar",
+  ...["palestine", "blood-donation", "water-taps", "madrasa-schooling", "plantation"].map(
+    (slug) => projects.find((p) => p.slug === slug)!.title,
+  ),
 ];

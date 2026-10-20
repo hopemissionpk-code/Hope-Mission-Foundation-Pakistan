@@ -71,6 +71,15 @@ body {
   }
 }
 
+/* Page-load entrance for the banner at the top of inner pages (already in view, so scroll timelines can't drive it). */
+@media (prefers-reduced-motion: no-preference) {
+  .intro-up, .intro-left, .intro-right {
+    animation: reveal-up 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .intro-left { animation-name: reveal-left; }
+  .intro-right { animation-name: reveal-right; }
+}
+
 /* Word-by-word slide up; each word runs on its own view timeline, so a whole line rises together. */
 @keyframes reveal-word {
   from { opacity: 0.1; translate: 0 1.2em; }
@@ -96,3 +105,10 @@ body {
     .section-right { animation-name: reveal-right; }
   }
 }
+
+/* Donate links on the focus cards appear a moment after the cards scroll in. */
+@keyframes donate-in {
+  from { opacity: 0; translate: 0 0.75rem; }
+}
+.donate-cta { opacity: 0; }
+[data-seen] .donate-cta { opacity: 1; animation: donate-in 0.6s ease-out 2.5s both; }

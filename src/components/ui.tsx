@@ -27,22 +27,36 @@ export function Eyebrow({ children, light }: { children: React.ReactNode; light?
   );
 }
 
-// Navy banner that opens every inner page, matching the home hero.
+// Banner that opens every inner page. With a photo: full-bleed image fading into white behind the text; without: navy with a placeholder.
 export function PageIntro({ eyebrow, title, photo, photoSrc, children }: { eyebrow: string; title: string; photo: string; photoSrc?: string; children?: React.ReactNode }) {
+  const text = (
+    <>
+      <div className="intro-left"><Eyebrow light={!photoSrc}>{eyebrow}</Eyebrow></div>
+      <h1 className={`intro-up mt-10 text-4xl font-extrabold leading-[1.4] [animation-delay:150ms] md:text-6xl ${photoSrc ? "text-green" : ""}`}>{title}</h1>
+      {children && <div className={`intro-up mt-6 max-w-2xl text-lg leading-relaxed [animation-delay:300ms] ${photoSrc ? "text-ink" : "text-white/75"}`}>{children}</div>}
+    </>
+  );
+
+  if (photoSrc) {
+    return (
+      <section className="relative overflow-hidden bg-white">
+        <div className="intro-right absolute inset-y-0 right-0 w-full md:w-[70%]">
+          <Image src={photoSrc} alt={photo} fill preload sizes="(min-width: 768px) 70vw, 100vw" className="object-cover" />
+        </div>
+        {/* White wash from the left so the text stays readable over the photo. */}
+        <div className="absolute inset-0 bg-gradient-to-r from-white from-35% via-white/85 via-47% to-transparent to-62%" aria-hidden />
+        <div className="wrap relative py-24 md:py-36">
+          <div className="max-w-xl">{text}</div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="bg-navy text-white">
       <div className="wrap grid items-center gap-10 py-14 md:grid-cols-[1.3fr_1fr] md:py-20">
-        <div>
-          <nav aria-label="Breadcrumb" className="mb-6 text-sm text-white/60">
-            <Link href="/" className="hover:text-white">Home</Link>
-            <span className="mx-2" aria-hidden>/</span>
-            <span aria-current="page" className="text-white/90">{eyebrow}</span>
-          </nav>
-          <Eyebrow light>{eyebrow}</Eyebrow>
-          <h1 className="mt-5 text-4xl font-extrabold leading-[1.05] tracking-tight md:text-6xl">{title}</h1>
-          {children && <div className="mt-6 max-w-2xl text-lg leading-relaxed text-white/75">{children}</div>}
-        </div>
-        <PhotoSlot label={photo} src={photoSrc} className="hidden aspect-[4/3] md:block" />
+        <div>{text}</div>
+        <PhotoSlot label={photo} src={photoSrc} className="intro-right hidden aspect-[4/3] [animation-delay:200ms] md:block" />
       </div>
     </section>
   );
