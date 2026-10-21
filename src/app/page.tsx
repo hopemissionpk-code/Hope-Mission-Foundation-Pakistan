@@ -53,7 +53,6 @@ const slides: Slide[] = [
         Protecting Rights,
         <br />
         <span className="text-lime">Restoring Hope.</span>
-        <span className="mt-4 block font-urdu text-2xl font-normal tracking-normal text-lime md:text-3xl" lang="ur">{org.taglineUr}</span>
       </>
     ),
     text: belief,
@@ -332,7 +331,8 @@ export default function Home() {
               committed people.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Button href="/get-involved">Become a volunteer</Button>
+              <Button href={org.membershipForm}>Become a member</Button>
+              <Button href={org.groundTeamForm} variant="outline">Join the ground team</Button>
               <Button href="/chapters" variant="outline">Open a chapter</Button>
             </div>
             <Link

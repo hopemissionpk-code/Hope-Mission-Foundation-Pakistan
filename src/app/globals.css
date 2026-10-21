@@ -71,6 +71,20 @@ body {
   }
 }
 
+/* Slide up without fading, for sections that should never look washed out mid-scroll. */
+@keyframes rise {
+  from { translate: 0 4rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .rise {
+      animation: rise ease-out both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}
+
 /* Page-load entrance for the banner at the top of inner pages (already in view, so scroll timelines can't drive it). */
 @media (prefers-reduced-motion: no-preference) {
   .intro-up, .intro-left, .intro-right {
@@ -112,3 +126,19 @@ body {
 }
 .donate-cta { opacity: 0; }
 [data-seen] .donate-cta { opacity: 1; animation: donate-in 0.6s ease-out 2.5s both; }
+
+/* Timeline entrance (chapters 30-day plan): line draws, then each step pops in turn once the list is seen. */
+@keyframes draw-x { from { scale: 0 1; } }
+@keyframes draw-y { from { scale: 1 0; } }
+@keyframes pop { from { opacity: 0; scale: 0.4; } }
+@media (prefers-reduced-motion: no-preference) {
+  .timeline:not([data-seen]) .timeline-line,
+  .timeline:not([data-seen]) .timeline-dot,
+  .timeline:not([data-seen]) .timeline-card { opacity: 0; }
+  .timeline[data-seen] .timeline-line { transform-origin: top; animation: draw-y 1.2s ease-out both; }
+  @media (min-width: 768px) {
+    .timeline[data-seen] .timeline-line { transform-origin: left; animation-name: draw-x; }
+  }
+  .timeline[data-seen] .timeline-dot { animation: pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; animation-delay: calc(var(--i) * 300ms); }
+  .timeline[data-seen] .timeline-card { animation: reveal-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i) * 300ms + 150ms); }
+}

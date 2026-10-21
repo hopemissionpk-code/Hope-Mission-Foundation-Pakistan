@@ -5,21 +5,23 @@ export const org = {
   name: "Hope Mission Foundation Pakistan",
   short: "Hope Mission",
   taglineEn: "Protecting Rights, Restoring Hope",
-  taglineUr: "تحفظِ انسانیت ... سفرِ امید",
+  taglineUr: "تحفظِ انسانیت ۔۔۔ سفرِ امید",
   phone: "0318-0749367",
   email: "hopemissionpk@gmail.com",
   handle: "HopeMissionPK",
   whatsapp: "[WHATSAPP LINK]",
+  membershipForm: "https://forms.gle/jdCDtvxNMTW2n8vE9",
+  groundTeamForm: "https://forms.gle/vzkPJZt6DGh6yagVA",
+  socialMediaForm: "https://forms.gle/CaHDzGNQSbLAbqU57",
   bank: "[BANK DETAILS]",
 };
 
 export const socials = [
-  { name: "Facebook", href: "https://facebook.com/HopeMissionPK" },
+  { name: "Facebook", href: "https://www.facebook.com/share/1BCTioQRgF/" },
+  { name: "Instagram", href: "https://www.instagram.com/hopemissionpk" },
   { name: "X", href: "https://x.com/HopeMissionPK" },
-  { name: "Instagram", href: "https://instagram.com/HopeMissionPK" },
-  { name: "YouTube", href: "https://youtube.com/@HopeMissionPK" },
-  { name: "LinkedIn", href: "https://linkedin.com/company/HopeMissionPK" },
-  { name: "Threads", href: "https://threads.net/@HopeMissionPK" },
+  { name: "YouTube", href: "https://youtube.com/@hopemissionfoundationoffical" },
+  { name: "TikTok", href: "https://www.tiktok.com/@hopemissionpak" },
 ];
 
 export const nav = [
@@ -28,6 +30,7 @@ export const nav = [
   { href: "/projects", label: "Projects" },
   { href: "/structure", label: "Our Structure" },
   { href: "/chapters", label: "City Chapters" },
+  { href: "/get-involved", label: "Get Involved" },
   { href: "/contact", label: "Contact" },
 ];
 
@@ -102,39 +105,39 @@ export const values = ["Sincerity", "Transparency", "Unity", "Positive social me
 export const promise =
   "We serve people without any political, linguistic, religious or national discrimination. We see serving humanity as a way to earn Allah’s pleasure and a moral duty, and we will keep working for a dignified and welfare-minded society, God willing.";
 
-// Photos live in public/team/<slug>.jpeg
+// Photos live in public/team/<slug>.jpeg; tier is the row in the team hierarchy (1 = top).
 export const team = [
-  { name: "Ayesha Tufail", role: "Founder & President", photo: "/team/ayesha-tufail.jpeg" },
-  { name: "Hafiz Rooman Khalid", role: "Vice President", photo: "/team/hafiz-rooman-khalid.jpeg" },
-  { name: "Hafiz Talha Abubakar", role: "Co-Founder & General Secretary", photo: "/team/hafiz-talha-abubakar.jpeg" },
-  { name: "Huzaifa Iqbal", role: "Joint Secretary", photo: "/team/huzaifa-iqbal.jpeg" },
-  { name: "Esha Fatima", role: "Finance Secretary", photo: "/team/esha-fatima.jpeg" },
-  { name: "Hanan Ahmed", role: "Information Secretary & Social Media Head", photo: "/team/hanan-ahmed.jpeg" },
-  { name: "Roheena Shehbaz", role: "Activity Head", photo: "/team/roheena-shehbaz.jpeg" },
-  { name: "Abdullah Tufail", role: "Office Crises Manager", photo: "/team/abdullah-tufail.jpeg" },
-  { name: "Ubaid Ur Rehman", role: "Media Advisor", photo: "/team/ubaid-ur-rehman.jpeg" },
+  { tier: 1, name: "Ayesha Tufail", role: "Founder & President", photo: "/team/ayesha-tufail.jpeg", message: "Leading Hope Mission with one belief: every person deserves dignity, opportunity and hope." },
+  { tier: 2, name: "Hafiz Rooman Khalid", role: "Vice President", photo: "/team/hafiz-rooman-khalid.jpeg", message: "Supporting our leadership and teams so every plan turns into real help for people in need." },
+  { tier: 1, name: "Hafiz Talha Abubakar", role: "Co-Founder & General Secretary", photo: "/team/hafiz-talha-abubakar.jpeg", message: "Keeping our work organized, our records clear and every chapter connected to the mission." },
+  { tier: 3, name: "Huzaifa Iqbal", role: "Joint Secretary", photo: "/team/huzaifa-iqbal.jpeg", message: "Coordinating meetings, documentation and follow-ups so nothing we promise is left undone." },
+  { tier: 3, name: "Esha Fatima", role: "Finance Secretary", photo: "/team/esha-fatima.jpeg", message: "Every rupee is a trust. I make sure donations are recorded honestly and reach the people they are meant for." },
+  { tier: 3, name: "Hanan Ahmed", role: "Information Secretary & Social Media Head", photo: "/team/hanan-ahmed.jpeg", message: "Sharing our work truthfully and using social media as a voice for kindness and the oppressed." },
+  { tier: 4, name: "Roheena Shehbaz", role: "Activity Head", photo: "/team/roheena-shehbaz.jpeg", message: "Planning and running our welfare, medical, blood donation and plantation activities on the ground." },
+  { tier: 4, name: "Abdullah Tufail", role: "Office Crises Manager", photo: "/team/abdullah-tufail.jpeg", message: "Ready to respond when a crisis hits, so families get help quickly and in an organized way." },
+  { tier: 4, name: "Ubaid Ur Rehman", role: "Media Advisor", photo: "/team/ubaid-ur-rehman.jpeg", message: "Guiding how we tell our story, so our message reaches more hearts and inspires more volunteers." },
 ];
 
 export const structure = {
-  founding: [
-    { role: "Founder", note: "Vision setter" },
-    { role: "Co-Founder", note: "Strategic support" },
+  decisionFlow: [
+    { title: "Proposal", text: "A member or chapter puts forward an idea or a need.", icon: "message" },
+    { title: "Department Review", text: "The relevant department checks the need, cost and plan.", icon: "users" },
+    { title: "President Approval", text: "The President reviews and approves the plan.", icon: "flag" },
+    { title: "BoD Approval", text: "Major cases go to the Board of Directors.", icon: "book" },
+    { title: "Shura Consultation", text: "The Central Shura Council is consulted if required.", icon: "heart" },
   ],
-  policy: ["Board of Directors", "Central Shura Council"],
-  executive: [
-    { role: "President", note: "COO" },
-    { role: "General Secretary", note: "" },
-  ],
-  core: [
-    { name: "Finance", items: [] as string[] },
-    { name: "Activities", items: ["Welfare", "Free Medical Camps", "Blood Donation", "Plantation", "Skills & Education"] },
-  ],
-  specialized: ["Human Rights", "Palestine, Gaza & Kashmir Support", "Social Media", "Women"],
-  decisionFlow: ["Proposal", "Department Review", "President Approval", "BoD Approval (major cases)", "Shura consultation if required"],
   reporting: ["Weekly meetings", "Monthly reports", "Quarterly review", "Annual impact report"],
 };
 
 export const chapter = {
+  whatIs: "Suppose you want to build a Hope Mission Foundation team in Peshawar. That team becomes the Peshawar Chapter. It carries out welfare activities, fundraising and human rights awareness in its own city.",
+  steps: [
+    { title: "Build your team", text: "Select at least 5–7 responsible people for roles like President, General Secretary, Finance Head, Activities Head, Social Media Head and Women Head.", icon: "users" },
+    { title: "Get central approval", text: "Send your city's name, team members and work plan to the central team. Launch the official chapter only after approval.", icon: "flag" },
+    { title: "Recruit volunteers", text: "Bring people in through a Google Form or WhatsApp, and divide them into different departments.", icon: "megaphone" },
+    { title: "Hold the first meeting", text: "Brief everyone on the foundation's vision, mission, responsibilities and the plan for the first 30 days.", icon: "message" },
+    { title: "Start welfare work", text: "In the first month, run a ration drive, blood donation, tree plantation or another welfare activity. Prepare photos, videos and a report.", icon: "heart" },
+  ],
   team: ["President", "General Secretary", "Finance Head", "Activities Head", "Social Media Head", "Women Head"],
   teamSize: "5–7 core team members",
   departments: ["Activities Department", "Finance Team", "Women Wing", "Social Media Team", "Human Rights Team"],
@@ -145,7 +148,13 @@ export const chapter = {
     { week: "Week 4", title: "Review & Growth", items: ["Prepare the report", "Collect team feedback", "Plan the next month"] },
   ],
   checklist: ["Core team selected", "Approval from central", "Team social media pages", "First meeting done", "30-day plan ready"],
-  monthly: ["1 welfare activity", "1 social media campaign", "1 awareness program", "1 human rights activity"],
+  monthly: ["1 welfare activity", "1 social media campaign", "1 awareness program", "1 human rights activity", "A monthly report to the central team"],
+  quotes: [
+    { text: "One city. A few committed hearts. That is all it takes to light hope for hundreds of families.", by: "Hope Mission Foundation" },
+    { text: "Somewhere in your city, a child is waiting for a book, a mother for a meal, a patient for a drop of blood. Be the one who answers.", by: "Hope Mission Foundation" },
+    { text: "Whoever saves one life, it is as if he has saved all of mankind.", by: "Qur’an 5:32" },
+  ],
+  reportNote: "The report covers your activities, volunteers, funds and results. Every chapter also spreads awareness about human rights issues in Palestine, Gaza and Kashmir.",
 };
 
 // SAMPLE FIGURES for design preview only — replace with verified numbers from the foundation before launch.

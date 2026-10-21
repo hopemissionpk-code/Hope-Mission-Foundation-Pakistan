@@ -18,8 +18,9 @@ export default function Projects() {
         <ol className="space-y-16 md:space-y-24">
           {projects.map((p, i) => (
             <li key={p.slug} id={p.slug} className="grid items-center gap-8 md:grid-cols-2 md:gap-16">
-              <PhotoSlot label={p.title} src={p.photo} className={`aspect-[3/2] ${i % 2 ? "md:order-2" : ""}`} />
-              <div>
+              <PhotoSlot label={p.title} src={p.photo} className={`aspect-[3/2] ${i % 2 ? "reveal-right md:order-2" : "reveal-left"}`} />
+              {/* Text slides in from the side opposite its photo. */}
+              <div className={i % 2 ? "reveal-left" : "reveal-right"}>
                 <span className="text-sm font-bold tabular-nums text-green">{String(i + 1).padStart(2, "0")}</span>
                 <h2 className="mt-3 text-3xl font-extrabold tracking-tight">{p.title}</h2>
                 <p className="mt-4 text-lg font-semibold leading-relaxed text-ink">{p.text}</p>
@@ -42,8 +43,8 @@ export default function Projects() {
 
       <section className="border-t border-rule bg-mint">
         <div className="flex wrap flex-wrap items-center justify-between gap-6 py-14">
-          <p className="text-2xl font-bold">Want to support one of these projects?</p>
-          <Button href="/get-involved#support">Support our work</Button>
+          <p className="reveal-left text-2xl font-bold">Want to support one of these projects?</p>
+          <div className="reveal-right"><Button href="/get-involved#support">Support our work</Button></div>
         </div>
       </section>
     </>

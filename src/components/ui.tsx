@@ -27,8 +27,8 @@ export function Eyebrow({ children, light }: { children: React.ReactNode; light?
   );
 }
 
-// Banner that opens every inner page. With a photo: full-bleed image fading into white behind the text; without: navy with a placeholder.
-export function PageIntro({ eyebrow, title, photo, photoSrc, children }: { eyebrow: string; title: string; photo: string; photoSrc?: string; children?: React.ReactNode }) {
+// Banner that opens every inner page. `contain` shows the whole image uncropped, for logos. With a photo: full-bleed image fading into white behind the text; without: navy with a placeholder.
+export function PageIntro({ eyebrow, title, photo, photoSrc, contain, children }: { eyebrow: string; title: string; photo: string; photoSrc?: string; contain?: boolean; children?: React.ReactNode }) {
   const text = (
     <>
       <div className="intro-left"><Eyebrow light={!photoSrc}>{eyebrow}</Eyebrow></div>
@@ -41,7 +41,7 @@ export function PageIntro({ eyebrow, title, photo, photoSrc, children }: { eyebr
     return (
       <section className="relative overflow-hidden bg-white">
         <div className="intro-right absolute inset-y-0 right-0 w-full md:w-[70%]">
-          <Image src={photoSrc} alt={photo} fill preload sizes="(min-width: 768px) 70vw, 100vw" className="object-cover" />
+          <Image src={photoSrc} alt={photo} fill preload sizes="(min-width: 768px) 70vw, 100vw" className={contain ? "object-contain p-10 md:p-16" : "object-cover"} />
         </div>
         {/* White wash from the left so the text stays readable over the photo. */}
         <div className="absolute inset-0 bg-gradient-to-r from-white from-35% via-white/85 via-47% to-transparent to-62%" aria-hidden />
@@ -64,13 +64,15 @@ export function PageIntro({ eyebrow, title, photo, photoSrc, children }: { eyebr
 
 // primary = red, used only for "act" buttons (join, donate, volunteer, apply).
 export function Button({ href, children, variant = "primary" }: { href: string; children: React.ReactNode; variant?: "primary" | "outline" | "outline-light" }) {
+  // External links (e.g. the membership Google Form) open in a new tab.
+  const ext = href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {};
   const styles = {
     primary: "bg-red text-white hover:bg-red-bright",
     outline: "border-2 border-navy text-navy hover:bg-navy hover:text-white",
     "outline-light": "border-2 border-white/50 text-white hover:border-white hover:bg-white/10",
   }[variant];
   return (
-    <Link href={href} className={`inline-flex items-center rounded-full px-7 py-3.5 text-sm font-bold transition ${styles}`}>
+    <Link href={href} {...ext} className={`inline-flex items-center rounded-full px-7 py-3.5 text-sm font-bold transition ${styles}`}>
       {children}
     </Link>
   );

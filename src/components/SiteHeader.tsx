@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Icon from "@/components/Icon";
-import { socialIcons } from "@/components/SiteFooter";
+import { brandColors, socialIcons } from "@/components/SiteFooter";
 import { nav, org, socials } from "@/lib/content";
 
 export default function SiteHeader() {
@@ -26,11 +26,11 @@ export default function SiteHeader() {
             </a>
           </div>
           <div className="flex items-stretch">
-            <ul className="hidden items-center gap-4 pr-6 lg:flex">
+            <ul className="hidden items-center gap-2 pr-6 lg:flex">
               {socials.map((s) => (
                 <li key={s.name}>
-                  <a href={s.href} aria-label={s.name} title={s.name} className="block hover:text-lime">
-                    <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden>{socialIcons[s.name]}</svg>
+                  <a href={s.href} aria-label={s.name} title={s.name} style={{ color: brandColors[s.name] }} className="flex h-7 w-7 items-center justify-center rounded-full bg-white [--ig:url(#ig-grad)] transition motion-safe:hover:-translate-y-0.5">
+                    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden>{socialIcons[s.name]}</svg>
                   </a>
                 </li>
               ))}
@@ -51,7 +51,7 @@ export default function SiteHeader() {
           </span>
         </Link>
 
-        <nav aria-label="Main" className="hidden items-center gap-7 text-[15px] font-bold text-navy lg:flex">
+        <nav aria-label="Main" className="hidden items-center gap-4 text-sm font-bold text-navy lg:flex xl:gap-6 xl:text-[15px]">
           {nav.map((n) => (
             <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined} className={`border-b-2 py-1 transition hover:text-green ${active(n.href) ? "border-green text-green" : "border-transparent"}`}>{n.label}</Link>
           ))}

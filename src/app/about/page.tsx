@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import { Button, Eyebrow, PageIntro, PhotoSlot } from "@/components/ui";
+import { Button, Eyebrow, PageIntro } from "@/components/ui";
+import PresidentMessage from "@/components/PresidentMessage";
 import StoryCarousel from "@/components/StoryCarousel";
 import Icon from "@/components/Icon";
 import Image from "next/image";
 import Link from "next/link";
+import { org } from "@/lib/content";
 
 const intro =
   "Hope Mission Foundation Pakistan is a welfare-focused initiative dedicated to promoting compassion, social responsibility, human dignity, education, community welfare, and human rights. Our purpose is to support deserving individuals and families, encourage youth participation, and build stronger, more caring communities.";
@@ -127,36 +129,9 @@ export default function About() {
         </div>
       </section>
 
-      {/* President's message: portrait beside the letter */}
-      <section className="bg-paper">
-        <div className="wrap grid items-start gap-10 py-16 md:grid-cols-[1fr_2fr] md:gap-16 md:py-20">
-          <div className="reveal-left md:sticky md:top-28">
-            <PhotoSlot label="Ayesha Tufail" src="/team/ayesha-tufail.jpeg" className="aspect-[4/5]" sizes="(min-width: 768px) 33vw, 100vw" />
-            <p className="mt-5 text-xl font-bold">Ayesha Tufail</p>
-            <p className="text-sm font-semibold text-green">Founder &amp; President</p>
-          </div>
-          <div className="reveal-right text-lg leading-relaxed text-muted">
-            <Eyebrow>President&rsquo;s message</Eyebrow>
-            <p className="mt-6">
-              At Hope Mission Foundation Pakistan, our mission is guided by compassion, humanity, and the belief that every individual deserves dignity, opportunity, and hope. We strive to support deserving families, promote education, improve access to healthcare, empower youth and women, and raise awareness about human rights and social responsibility.
-            </p>
-            <p className="mt-4">
-              Our commitment extends beyond borders, particularly to the people of Gaza and Palestine, who continue to face immense humanitarian challenges. We believe that standing with vulnerable communities, raising awareness, and supporting humanitarian relief through trusted partners are important steps towards building a more just and compassionate world.
-            </p>
-            <p className="mt-4">
-              Through our planned welfare initiatives, educational support programs, medical assistance, blood donation campaigns, environmental activities, and skills development opportunities, we aim to encourage communities to work together for meaningful and lasting change. We believe that even a small act of kindness can bring hope to a family and make a positive difference in someone&rsquo;s life.
-            </p>
-            <p className="mt-4">
-              None of this vision can be pursued alone. The dedication of our volunteers, the support of our community, and the generosity of those who stand with our mission are essential to creating a stronger and more caring society.
-            </p>
-            <p className="mt-4">
-              Together, let us continue working towards a future where human rights are respected, vulnerable families are supported, and every person has the opportunity to live with dignity and hope.
-            </p>
-            <p className="mt-6 border-l-4 border-green pl-4 font-semibold italic text-ink">
-              May Allah (SWT) guide us, strengthen our efforts, and grant us the ability to serve humanity with sincerity, compassion, and integrity. Ameen.
-            </p>
-          </div>
-        </div>
+      {/* President's message */}
+      <section className="bg-white">
+        <PresidentMessage />
       </section>
 
       {/* Mission & vision: centered columns on a tinted band */}
@@ -174,6 +149,16 @@ export default function About() {
               <p className="mt-4 leading-relaxed text-muted">{c.paras[1]}</p>
             </div>
           ))}
+        </div>
+        {/* Join links under mission & vision */}
+        <div className="reveal wrap flex flex-col items-center pb-20 text-center">
+          <span className="h-0.5 w-16 bg-green/30" aria-hidden />
+          <p className="mt-8 text-xl font-bold">Share this mission? Be part of it.</p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Button href={org.membershipForm}>Become a member →</Button>
+            <Button href={org.groundTeamForm} variant="outline">Join the ground team →</Button>
+            <Button href={org.socialMediaForm} variant="outline">Join the social media team →</Button>
+          </div>
         </div>
       </section>
 
@@ -293,8 +278,9 @@ export default function About() {
         </p>
         <p className="mt-10 font-bold">Hope Mission Foundation Pakistan</p>
         <p className="italic text-muted">Protecting Rights, Restoring Hope</p>
-        <div className="mt-10 flex justify-center">
-          <Button href="/get-involved">Get involved</Button>
+        <div className="mt-10 flex flex-wrap justify-center gap-3">
+          <Button href={org.membershipForm}>Become a member</Button>
+          <Button href="/get-involved" variant="outline">Get involved</Button>
         </div>
       </section>
     </>
