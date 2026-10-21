@@ -1,0 +1,76 @@
+import Link from "next/link";
+import type { Document, Filter } from "mongodb";
+import { db } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth/session";
+import { donationCauses } from "@/lib/content";
+import { Badge, escapeRegex, inputClass, listParams, PageHeader, Pagination } from "../ui";
+
+export const instant = false;
+export const metadata = { title: "Donations" };
+const PAGE = 25;
+const donationStatus: Record<string, string> = { pending: "Awaiting confirmation", verified: "Verified", rejected: "Rejected" };
+
+export default async function DonationsPage({ searchParams }: PageProps<"/admin/donations">) {
+  await requireAdmin("donations.view");
+  const sp = await searchParams;
+  const { page, q, status } = listParams(sp);
+  const project = typeof sp.project === "string" ? sp.project : "";
+  const filter: Filter<Document> = {};
+  if (status) filter.status = status;
+  if (project) filter.projectSlug = project;
+  if (q) filter.$or = ["name", "whatsapp", "receiptNo", "reference"].map((f) => ({ [f]: { $regex: escapeRegex(q), $options: "i" } }));
+
+  const col = (await db()).collection("donations");
+  const [rows, total, sums] = await Promise.all([
+    col.find(filter, { projection: { receiptNo: 1, name: 1, projectTitle: 1, amount: 1, method: 1, status: 1, createdAt: 1 } }).sort({ createdAt: -1 }).skip((page - 1) * PAGE).limit(PAGE).toArray(),
+    col.countDocuments(filter),
+    // Totals for the current filter, split by status.
+    col.aggregate<{ _id: string; amount: number; count: number }>([{ $match: filter }, { $group: { _id: "$status", amount: { $sum: "$amount" }, count: { $sum: 1 } } }]).toArray(),
+  ]);
+  const sum = (s: string) => sums.find((x) => x._id === s) ?? { amount: 0, count: 0 };
+  const qs = (n: number) => `/admin/donations?${new URLSearchParams({ q, status, project, page: String(n) })}`;
+
+  return (
+    <div className="grid gap-6">
+      <PageHeader title="Donations" intro="Donations recorded from the website. Confirm each one once the payment reaches the account." />
+      <ul className="grid gap-4 sm:grid-cols-3">
+        {(["verified", "pending", "rejected"] as const).map((s) => (
+          <li key={s} className="rounded-xl border border-rule bg-white p-5">
+            <p className="text-sm font-semibold text-muted">{donationStatus[s]} · {sum(s).count}</p>
+            <p className="mt-2 text-2xl font-extrabold tabular-nums">PKR {sum(s).amount.toLocaleString("en-PK")}</p>
+          </li>
+        ))}
+      </ul>
+      <form className="flex flex-wrap items-center gap-2">
+        <label className="sr-only" htmlFor="q">Search</label>
+        <input id="q" name="q" defaultValue={q} placeholder="Search name, WhatsApp, receipt or transaction ID" className={`${inputClass} max-w-xs`} />
+        <label className="sr-only" htmlFor="status">Status</label>
+        <select id="status" name="status" defaultValue={status} className={`${inputClass} w-auto!`}>
+          <option value="">All statuses</option>
+          {Object.entries(donationStatus).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+        <label className="sr-only" htmlFor="project">Project</label>
+        <select id="project" name="project" defaultValue={project} className={`${inputClass} w-auto!`}>
+          <option value="">All projects</option>
+          {donationCauses.map((c) => <option key={c.slug} value={c.slug}>{c.title}</option>)}
+        </select>
+        <button className="rounded-lg bg-navy px-4 py-2 text-sm font-bold text-white">Apply</button>
+      </form>
+
+      <ul className="divide-y divide-rule overflow-hidden rounded-xl border border-rule bg-white">
+        {rows.length === 0 && <li className="px-4 py-10 text-center text-muted">No donations.</li>}
+        {rows.map((r) => (
+          <li key={String(r._id)}>
+            <Link href={`/admin/donations/${r._id}`} className="grid gap-1 px-4 py-3 hover:bg-paper sm:grid-cols-[8rem_12rem_1fr_auto] sm:items-center sm:gap-4">
+              <span className="font-mono text-sm text-muted">{r.receiptNo}</span>
+              <span className="truncate font-semibold">{r.name}</span>
+              <span className="truncate text-sm text-muted"><span className="font-bold tabular-nums text-ink">PKR {r.amount.toLocaleString("en-PK")}</span> · {r.projectTitle} · {r.method}</span>
+              <span className="flex items-center gap-3 text-xs text-muted"><Badge value={r.status} />{r.createdAt.toLocaleDateString("en-PK")}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <Pagination page={page} pages={Math.max(1, Math.ceil(total / PAGE))} total={total} href={qs} />
+    </div>
+  );
+}

@@ -27,6 +27,7 @@ export function Field({ label, children, wide, hint }: { label: string; children
 
 const tones: Record<string, string> = {
   planned: "bg-paper text-navy", ongoing: "bg-mint text-green", completed: "bg-green text-white", archived: "bg-rule text-muted",
+  verified: "bg-green text-white", rejected: "bg-red/10 text-red",
   active: "bg-mint text-green", inactive: "bg-rule text-muted", published: "bg-green text-white", draft: "bg-paper text-muted",
 };
 export function Badge({ value }: { value: string }) {

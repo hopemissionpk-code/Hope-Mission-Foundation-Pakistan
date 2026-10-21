@@ -16,6 +16,8 @@
   --color-rule: #d9dfdb;
   --font-sans: var(--font-manrope);
   --font-urdu: var(--font-nastaliq);
+  /* Serif for big headlines; loaded only on pages that set --font-fraunces (the home page). */
+  --font-display: var(--font-fraunces), Georgia, serif;
 }
 
 body {
@@ -141,4 +143,22 @@ body {
   }
   .timeline[data-seen] .timeline-dot { animation: pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; animation-delay: calc(var(--i) * 300ms); }
   .timeline[data-seen] .timeline-card { animation: reveal-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i) * 300ms + 150ms); }
+}
+
+/* Home hero: the active slide's photo drifts slowly out, and its progress bar fills over the slide's time. */
+@keyframes hero-fill { from { scale: 0 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-fill { transform-origin: left; animation: hero-fill var(--d) linear both; }
+}
+
+/* Endless ticker (home values band). The list is rendered twice so the loop has no seam. */
+@keyframes marquee { to { translate: -50% 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .marquee { animation: marquee 40s linear infinite; }
+}
+
+/* Faint dot grid for dark premium sections. */
+@utility dots {
+  background-image: radial-gradient(rgb(255 255 255 / 0.08) 1px, transparent 1px);
+  background-size: 22px 22px;
 }

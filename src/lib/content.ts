@@ -211,5 +211,19 @@ export const donationTypes = [
   ),
 ];
 
+// Every cause the donate page accepts, keyed by slug for links like /donate?project=water-taps.
+export const donationCauses = [
+  { slug: "general", title: "General Welfare", photo: "/impact/help.jpeg" },
+  { slug: "road-iftar", title: "Road Iftar", photo: "/impact/iftar-roadside.jpeg" },
+  ...projects.map(({ slug, title, photo }) => ({ slug, title, photo })),
+];
+
+// How a donor can pay; the account details for each are in org.bank and org.wallets.
+export const donationMethods = ["UBL bank transfer", "Easypaisa", "JazzCash", "Cash to our team"] as const;
+
+// Smallest and largest amount (PKR) one receipt can record.
+export const MIN_DONATION = 100;
+export const MAX_DONATION = 10_000_000;
+
 // Departments people can apply to join (public forms and admin filters).
 export const departments = ["Activities Department", "Finance Team", "Women Wing", "Social Media Team", "Human Rights Team"];

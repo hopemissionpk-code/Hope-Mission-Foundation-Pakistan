@@ -8,7 +8,7 @@ const involve = [
   { href: org.groundTeamForm, label: "Join the ground team" },
   { href: org.socialMediaForm, label: "Join the social media team" },
   { href: "/chapters#apply", label: "Open a city chapter" },
-  { href: "/get-involved#support", label: "Support a project" },
+  { href: "/donate", label: "Support a project" },
   { href: "/projects", label: "See our projects" },
 ];
 
@@ -51,7 +51,7 @@ export const socialIcons: Record<string, React.ReactNode> = {
 
 export default function SiteFooter() {
   return (
-    <footer className="bg-green-dark text-white/75">
+    <footer className="bg-green-dark text-white/75 print:hidden">
       {/* Call to action */}
       <div className="border-b border-white/10">
         <div className="wrap flex flex-col items-start justify-between gap-6 py-12 md:flex-row md:items-center md:py-14">
@@ -62,7 +62,7 @@ export default function SiteFooter() {
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Button href="/get-involved#support">Donate now →</Button>
+            <Button href="/donate">Donate now →</Button>
             <Button href={org.membershipForm} variant="outline-light">Become a member</Button>
           </div>
         </div>
@@ -103,7 +103,7 @@ export default function SiteFooter() {
           <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-lime">Donate</h2>
           <ul className="mt-5 space-y-1 text-sm">
             {donationTypes.map((d) => (
-              <li key={d}><Link href={`/get-involved?cause=${encodeURIComponent(d)}#support`} className="-mx-2 inline-block rounded-md px-2 py-1 transition hover:bg-white/10 hover:text-white">{d}</Link></li>
+              <li key={d}><Link href={`/donate?cause=${encodeURIComponent(d)}#donate-form`} className="-mx-2 inline-block rounded-md px-2 py-1 transition hover:bg-white/10 hover:text-white">{d}</Link></li>
             ))}
           </ul>
         </div>

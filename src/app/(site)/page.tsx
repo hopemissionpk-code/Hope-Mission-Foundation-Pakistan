@@ -1,3 +1,4 @@
+import { Fraunces } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
 import { Fragment } from "react";
@@ -6,8 +7,11 @@ import HeroCarousel, { type Slide } from "@/components/HeroCarousel";
 import Icon from "@/components/Icon";
 import InView from "@/components/InView";
 import ProjectSlider from "@/components/ProjectSlider";
-import { Button, Eyebrow } from "@/components/ui";
-import { belief, donateOptions, finalVision, focusAreas, impact, impactIsSample, impactPhotos, org, projectAmountsAreSample, projects, promise, whoWeAre } from "@/lib/content";
+import { Button } from "@/components/ui";
+import { belief, donateOptions, finalVision, focusAreas, impact, impactIsSample, impactPhotos, mission, org, projectAmountsAreSample, projects, promise, values, vision, whoWeAre } from "@/lib/content";
+
+// Serif for headlines; scoped to the home page so other routes don't download it.
+const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], style: ["normal", "italic"] });
 
 // One icon per focus area, in content order.
 const focusIcons = ["home", "heart", "book", "sprout", "megaphone", "message", "flag"];
@@ -58,7 +62,6 @@ const slides: Slide[] = [
     text: belief,
     cta: { href: "/get-involved", label: "Join us" },
     photo: "A girl studying on a boat while a man rows",
-    src: "/impact/restoring-hope.jpg",
     cause: "General Welfare",
     options: donateOptions.general,
   },
@@ -102,19 +105,79 @@ const slides: Slide[] = [
   })),
 ];
 
+// Shared heading for every home section. Words wrapped in <em> in the title get the italic serif accent.
+function Heading({ eyebrow, title, lead, light }: { eyebrow: string; title: React.ReactNode; lead?: string; light?: boolean }) {
+  return (
+    <div className="reveal mx-auto max-w-3xl text-center">
+      <p className={`inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.25em] ${light ? "text-lime" : "text-green"}`}>
+        <span className={`h-px w-8 ${light ? "bg-lime/60" : "bg-green/50"}`} aria-hidden />
+        {eyebrow}
+        <span className={`h-px w-8 ${light ? "bg-lime/60" : "bg-green/50"}`} aria-hidden />
+      </p>
+      <h2 className={`mt-5 font-display text-4xl font-semibold leading-[1.08] tracking-tight md:text-5xl lg:text-6xl [&_em]:font-normal [&_em]:italic ${light ? "text-white [&_em]:text-lime" : "text-navy [&_em]:text-green"}`}>
+        {title}
+      </h2>
+      {lead && <p className={`mx-auto mt-5 max-w-2xl text-base leading-relaxed md:text-lg ${light ? "text-white/70" : "text-muted"}`}>{lead}</p>}
+    </div>
+  );
+}
+
+// Editorial gallery spans: a big opener and a wide panel break up the grid.
+const gallerySpans = ["col-span-2 row-span-2", "", "", "", "", "col-span-2", "", ""];
 
 export default function Home() {
   return (
-    <>
+    <div className={fraunces.variable}>
       <h1 className="sr-only">{org.name}: {org.taglineEn}</h1>
       <HeroCarousel slides={slides} />
 
+      {/* Values ticker */}
+      <div className="overflow-hidden border-y border-green-dark bg-green py-4 text-white" aria-label="Our values">
+        <ul className="marquee flex w-max">
+          {[0, 1].map((copy) =>
+            [...new Set([...values, ...focusAreas.map((f) => f.title)])].map((v) => (
+              <li key={`${copy}-${v}`} aria-hidden={copy === 1} className="flex items-center gap-8 pr-8 font-display text-lg italic md:text-xl">
+                {v}
+                <span className="not-italic text-lime" aria-hidden>✦</span>
+              </li>
+            )),
+          )}
+        </ul>
+      </div>
+
       {/* Who we are */}
       <section className="bg-white">
-        <div className="section-left wrap py-20 text-center md:py-24">
-          <h2 className="reveal text-4xl font-semibold tracking-tight text-navy md:text-5xl">Who We Are</h2>
-          <div className="mt-10 space-y-8 text-base leading-[1.75] text-ink md:text-[17px]">
-            <p>{rise(whoWeAre)}</p>
+        <div className="section-left wrap grid gap-14 py-24 md:py-32 lg:grid-cols-[5fr_6fr] lg:gap-20 xl:gap-28">
+          <div className="lg:sticky lg:top-40 lg:self-start">
+            <div className="reveal">
+              <p className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.25em] text-green">
+                <span className="h-px w-8 bg-green/50" aria-hidden />
+                Who We Are
+              </p>
+              <h2 className="mt-5 font-display text-4xl font-semibold leading-[1.08] tracking-tight text-navy md:text-5xl lg:text-6xl">
+                A movement of <em className="font-normal italic text-green">service, rights</em> and hope.
+              </h2>
+            </div>
+            {/* Photo collage: main photo, an inset photo and a floating badge. */}
+            <div className="reveal relative mr-6 mt-12 md:mr-12">
+              <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] shadow-2xl shadow-navy/20 lg:aspect-[5/4]">
+                <Image src="/impact/volunteers.jpeg" alt="Hope Mission volunteers at a Ramadan iftar programme" fill sizes="(min-width: 1024px) 40vw, 100vw" className="object-cover" />
+              </div>
+              <div className="absolute -bottom-8 -right-6 aspect-square w-[38%] overflow-hidden rounded-3xl shadow-xl ring-8 ring-white md:-right-12">
+                <Image src="/impact/children-meal.jpeg" alt="" fill sizes="(min-width: 1024px) 15vw, 40vw" className="object-cover" />
+              </div>
+              <div className="absolute -left-3 top-6 flex items-center gap-3 rounded-2xl bg-white/95 py-3 pl-3 pr-5 shadow-xl backdrop-blur md:-left-6">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-mint text-green"><Icon name="heart" className="h-5 w-5" /></span>
+                <span className="leading-tight">
+                  <span className="block text-sm font-extrabold text-navy">Non-political</span>
+                  <span className="block text-xs font-semibold text-muted">Non-profit · Welfare</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-7 pt-4 text-base leading-[1.8] text-ink md:text-[17px] lg:pt-2">
+            <p className="font-display text-2xl leading-snug text-navy md:text-[1.75rem]">{rise(whoWeAre)}</p>
             <p>
               {rise(
                 "Our work brings together *humanitarian service and welfare*, health and the protection of life, youth development and skills, environment and social reform, *a voice for human rights*, positive social media, and strengthening Pakistan.",
@@ -130,22 +193,22 @@ export default function Home() {
                 "In emergencies and disasters we *reach out quickly with relief,* and we stay with affected families as they rebuild their lives and livelihoods, so they are *stronger and better prepared* for the future.",
               )}
             </p>
-            <p>{rise(promise)}</p>
+            <blockquote className="rounded-3xl border-l-4 border-green bg-paper p-6 text-muted md:p-8">
+              {rise(promise)}
+            </blockquote>
+            <Link href="/about" className="group inline-flex items-center gap-3 font-bold text-navy">
+              <span className="border-b-2 border-green pb-0.5">Read our story</span>
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-mint text-green transition group-hover:bg-green group-hover:text-white" aria-hidden>→</span>
+            </Link>
           </div>
         </div>
       </section>
 
       {/* Mission & vision */}
-      <section className="border-y border-rule bg-paper">
-        <div className="section-right wrap py-24 md:py-32">
-          <div className="reveal text-center">
-            <p className="flex items-center justify-center gap-4 text-sm font-bold uppercase tracking-[0.2em] text-green">
-              <span className="h-0.5 w-10 bg-green" aria-hidden />
-              Mission &amp; Vision
-              <span className="h-0.5 w-10 bg-green" aria-hidden />
-            </p>
-            <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-navy md:text-4xl">Why we exist.</h2>
-          </div>
+      <section className="relative overflow-hidden bg-paper">
+        <div className="pointer-events-none absolute -top-40 left-1/2 h-96 w-[60rem] -translate-x-1/2 rounded-full bg-mint blur-3xl" aria-hidden />
+        <div className="section-right wrap relative py-24 md:py-32">
+          <Heading eyebrow="Mission & Vision" title={<>Why we <em>exist.</em></>} />
 
           {/* Pill photos with upright Mission / Vision tabs between them; the middle photo sits higher. */}
           <div className="mt-16 flex items-center justify-center gap-2 sm:gap-4 md:mt-24 md:gap-5 lg:gap-6 xl:gap-8" aria-hidden>
@@ -159,66 +222,67 @@ export default function Home() {
               item.tab ? (
                 <span
                   key={n}
-                  className={`reveal-zoom flex h-28 w-9 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold uppercase tracking-[0.2em] text-white [writing-mode:vertical-rl] sm:h-40 sm:w-16 sm:text-xs md:h-48 md:w-20 md:rounded-xl md:text-sm lg:h-56 lg:w-24 xl:h-64 xl:w-28 ${item.color}`}
+                  className={`reveal-zoom flex h-28 w-9 shrink-0 items-center justify-center rounded-full text-[10px] font-bold uppercase tracking-[0.25em] text-white shadow-lg [writing-mode:vertical-rl] sm:h-40 sm:w-14 sm:text-xs md:h-48 md:w-16 md:text-sm lg:h-56 lg:w-20 xl:h-64 xl:w-24 ${item.color}`}
                 >
                   {item.tab}
                 </span>
               ) : (
                 <div
                   key={n}
-                  className={`reveal relative h-48 w-[4.5rem] shrink-0 overflow-hidden rounded-full shadow-xl shadow-navy/15 sm:h-72 sm:w-32 md:h-80 md:w-36 lg:h-[30rem] lg:w-52 xl:h-[36rem] xl:w-64 ${item.raised ? "-translate-y-6 md:-translate-y-12" : "translate-y-3 md:translate-y-6"}`}
+                  className={`reveal relative h-48 w-[4.5rem] shrink-0 overflow-hidden rounded-full shadow-2xl shadow-navy/20 ring-4 ring-white sm:h-72 sm:w-32 md:h-80 md:w-36 md:ring-8 lg:h-[30rem] lg:w-52 xl:h-[36rem] xl:w-64 ${item.raised ? "-translate-y-6 md:-translate-y-12" : "translate-y-3 md:translate-y-6"}`}
                 >
                   <Image src={item.src!} alt="" fill sizes="(min-width: 1024px) 1080px, 640px" className="object-cover" />
                 </div>
               ),
             )}
           </div>
+
+          <div className="mx-auto mt-16 grid max-w-5xl gap-5 md:mt-24 md:grid-cols-2 md:gap-6">
+            {[
+              { label: "Our Mission", text: mission, icon: "flag", tone: "bg-green" },
+              { label: "Our Vision", text: vision, icon: "sprout", tone: "bg-navy" },
+            ].map((c, n) => (
+              <div key={c.label} className={`${n ? "reveal-right" : "reveal-left"} rounded-3xl bg-white p-8 shadow-[0_20px_50px_-20px_rgb(36_46_56/0.2)] ring-1 ring-navy/5 md:p-10`}>
+                <span className={`flex h-12 w-12 items-center justify-center rounded-2xl text-white ${c.tone}`}><Icon name={c.icon} /></span>
+                <p className="mt-6 text-xs font-bold uppercase tracking-[0.25em] text-green">{c.label}</p>
+                <p className="mt-3 font-display text-2xl leading-snug text-navy md:text-[1.75rem]">{c.text}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
       {/* Projects — card slider */}
-      <section className="bg-white py-20 md:py-28">
+      <section className="bg-white py-24 md:py-32">
         <div className="section-left wrap">
-          <div className="reveal text-center">
-            <p className="flex items-center justify-center gap-4 text-sm font-bold uppercase tracking-[0.2em] text-green">
-              <span className="h-0.5 w-10 bg-green" aria-hidden />
-              Our Projects
-              <span className="h-0.5 w-10 bg-green" aria-hidden />
-            </p>
-            <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-navy md:text-4xl">Every project answers a real need.</h2>
-            <Link href="/projects" className="mt-5 inline-block rounded-full bg-mint px-5 py-2 text-sm font-bold text-green hover:bg-green hover:text-white">
-              See all {projects.length} projects ›
+          <Heading eyebrow="Our Projects" title={<>Every project answers a <em>real need.</em></>} lead="Choose a cause close to your heart. Every contribution reaches the people it was meant for." />
+          <div className="reveal mt-6 text-center">
+            <Link href="/projects" className="group inline-flex items-center gap-2 rounded-full border border-green/20 bg-mint px-5 py-2.5 text-sm font-bold text-green transition hover:bg-green hover:text-white">
+              See all {projects.length} projects <span className="transition-transform group-hover:translate-x-1" aria-hidden>→</span>
             </Link>
           </div>
-          <div className="reveal-right mt-12">
+          <div className="reveal-right mt-14">
             <ProjectSlider projects={projects} />
             {projectAmountsAreSample && (
-              <p className="mt-4 text-center text-xs text-muted">Sample amounts shown for preview; to be updated with verified figures.</p>
+              <p className="mt-2 text-center text-xs text-muted">Sample amounts shown for preview; to be updated with verified figures.</p>
             )}
           </div>
         </div>
       </section>
 
-      {/* Your impact — photo houses */}
-      <section className="border-t border-rule bg-paper py-20 md:py-28">
+      {/* Your impact — editorial photo gallery */}
+      <section className="bg-paper py-24 md:py-32">
         <div className="section-right wrap">
-          <div className="reveal text-center">
-            <p className="flex items-center justify-center gap-4 text-sm font-bold uppercase tracking-[0.2em] text-green">
-              <span className="h-0.5 w-10 bg-green" aria-hidden />
-              Your Impact
-              <span className="h-0.5 w-10 bg-green" aria-hidden />
-            </p>
-            <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-navy md:text-4xl">Your support, on the ground.</h2>
-          </div>
-          <ul className="mt-14 grid grid-cols-2 gap-x-5 gap-y-10 md:gap-x-8 lg:grid-cols-4">
+          <Heading eyebrow="Your Impact" title={<>Your support, <em>on the ground.</em></>} />
+          <ul className="mt-14 grid auto-rows-[9.5rem] grid-cols-2 gap-3 sm:auto-rows-[13rem] md:mt-16 md:gap-5 lg:auto-rows-[15rem] lg:grid-cols-4">
             {impactPhotos.map((p, i) => (
-              <li key={p.src} className={`group text-center ${i % 2 ? "reveal-right" : "reveal-left"}`}>
-                <div className={`aspect-square p-2.5 transition duration-300 [clip-path:polygon(50%_0,100%_32%,100%_100%,0_100%,0_32%)] motion-safe:group-hover:-translate-y-1 md:p-3.5 ${houseColors[i % houseColors.length]}`}>
-                  <div className="relative h-full w-full overflow-hidden [clip-path:polygon(50%_0,100%_32%,100%_100%,0_100%,0_32%)]">
-                    <Image src={p.src} alt={p.title} fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover transition duration-500 motion-safe:group-hover:scale-105" />
-                  </div>
-                </div>
-                <h3 className="mt-4 text-base font-bold text-navy md:text-xl">{p.title}</h3>
+              <li key={p.src} className={`group relative overflow-hidden rounded-2xl bg-navy md:rounded-3xl ${gallerySpans[i] ?? ""} ${i % 2 ? "reveal-right" : "reveal-left"}`}>
+                <Image src={p.src} alt={p.title} fill sizes={gallerySpans[i] ? "(min-width: 1024px) 50vw, 100vw" : "(min-width: 1024px) 25vw, 50vw"} className="object-cover transition duration-700 motion-safe:group-hover:scale-105" />
+                <div className="absolute inset-0 bg-gradient-to-t from-navy/85 via-navy/10 to-transparent" aria-hidden />
+                <h3 className={`absolute inset-x-0 bottom-0 flex items-center gap-2.5 p-3.5 font-bold text-white md:p-5 ${i === 0 ? "text-lg md:text-2xl" : "text-sm md:text-base"}`}>
+                  <span className={`h-2 w-2 shrink-0 rounded-full ring-2 ring-white/70 ${houseColors[i % houseColors.length]}`} aria-hidden />
+                  {p.title}
+                </h3>
               </li>
             ))}
           </ul>
@@ -226,130 +290,122 @@ export default function Home() {
       </section>
 
       {/* Impact numbers */}
-      <section className="bg-navy text-white">
-        <div className="section-left wrap py-20 md:py-24">
-          <div className="reveal text-center">
-            <p className="flex items-center justify-center gap-4 text-sm font-bold uppercase tracking-[0.2em] text-lime">
-              <span className="h-0.5 w-10 bg-lime" aria-hidden />
-              Our Impact
-              <span className="h-0.5 w-10 bg-lime" aria-hidden />
-            </p>
-            <h2 className="mt-4 text-3xl font-extrabold tracking-tight md:text-4xl">Hope, counted in lives touched.</h2>
-            <p className="mx-auto mt-4 max-w-2xl text-white/70">
-              Every number below is a family, a student or a neighbour reached through your support.
-            </p>
-          </div>
-          <ul className="mt-14 grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="relative isolate overflow-hidden bg-navy text-white">
+        <div className="dots absolute inset-0 -z-10" aria-hidden />
+        <div className="absolute -left-40 top-0 -z-10 h-[30rem] w-[30rem] rounded-full bg-green/40 blur-[120px]" aria-hidden />
+        <div className="absolute -right-40 bottom-0 -z-10 h-[26rem] w-[26rem] rounded-full bg-lime/15 blur-[120px]" aria-hidden />
+        <div className="section-left wrap py-24 md:py-32">
+          <Heading light eyebrow="Our Impact" title={<>Hope, counted in <em>lives touched.</em></>} lead="Every number below is a family, a student or a neighbour reached through your support." />
+          <ul className="mt-14 grid grid-cols-2 overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-sm md:mt-20 lg:grid-cols-4">
             {impact.map((s) => (
-              <li key={s.label} className="reveal group flex cursor-default items-center gap-4 transition-transform duration-300 ease-out motion-safe:hover:-translate-y-1">
-                <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-green text-white shadow-lg shadow-black/0 transition duration-300 ease-out group-hover:bg-lime group-hover:text-navy group-hover:shadow-black/30 motion-safe:group-hover:scale-110">
-                  <Icon name={s.icon} className="h-7 w-7 transition-transform duration-300 ease-out motion-safe:group-hover:-rotate-12" />
+              <li key={s.label} className="reveal group -mb-px -mr-px cursor-default border-b border-r border-white/10 p-5 transition duration-300 hover:bg-white/[0.06] sm:p-7 lg:p-8">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-lime transition duration-300 group-hover:bg-lime group-hover:text-navy md:h-12 md:w-12">
+                  <Icon name={s.icon} className="h-5 w-5 md:h-6 md:w-6" />
                 </span>
-                <span className="transition-transform duration-300 ease-out motion-safe:group-hover:translate-x-1">
-                  <span className="block text-3xl font-extrabold tabular-nums text-lime"><CountUp value={s.value} /></span>
-                  <span className="block font-semibold text-white/90">{s.label}</span>
-                </span>
+                <span className="mt-5 block font-display text-3xl font-semibold tabular-nums text-white sm:text-4xl lg:text-5xl"><CountUp value={s.value} /></span>
+                <span className="mt-1.5 block text-xs font-semibold leading-snug text-white/60 sm:text-sm">{s.label}</span>
               </li>
             ))}
           </ul>
           {impactIsSample && (
-            <p className="mt-12 text-center text-xs text-white/40">Sample figures shown for preview; to be updated with verified numbers.</p>
+            <p className="mt-8 text-center text-xs text-white/40">Sample figures shown for preview; to be updated with verified numbers.</p>
           )}
         </div>
       </section>
 
-      {/* Focus areas — bento cards */}
-      <section id="what-we-do" className="scroll-mt-24 border-y border-rule bg-mint">
-        <div className="section-right wrap py-20 md:py-28">
-          <div className="reveal text-center">
-            <p className="flex items-center justify-center gap-4 text-sm font-bold uppercase tracking-[0.2em] text-green">
-              <span className="h-0.5 w-10 bg-green" aria-hidden />
-              What We Do
-              <span className="h-0.5 w-10 bg-green" aria-hidden />
-            </p>
-            <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-navy md:text-4xl">Seven ways we serve.</h2>
-          </div>
+      {/* Focus areas — bento cards; a swipeable row on phones */}
+      <section id="what-we-do" className="scroll-mt-24 bg-mint">
+        <div className="section-right wrap py-24 md:py-32">
+          <Heading eyebrow="What We Do" title={<>Seven ways <em>we serve.</em></>} />
 
-          <InView className="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <InView className="-mx-5 mt-14 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-4 [scrollbar-width:none] md:mx-0 md:mt-16 md:grid md:grid-cols-2 md:gap-5 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-3 [&::-webkit-scrollbar]:hidden">
             {focusAreas.map((f, i) => (
               <li
                 key={f.title}
-                className={`reveal group relative isolate flex min-h-80 flex-col justify-end overflow-hidden rounded-3xl bg-navy p-7 text-white shadow-lg transition duration-300 hover:shadow-2xl motion-safe:hover:-translate-y-1 ${i === 0 ? "md:col-span-2 lg:col-span-1 lg:row-span-3 lg:p-10" : ""}`}
+                className={`reveal group relative isolate flex min-h-[28rem] w-[84%] shrink-0 snap-center flex-col justify-end overflow-hidden rounded-3xl bg-navy p-7 text-white shadow-xl shadow-navy/20 transition duration-300 hover:shadow-2xl motion-safe:hover:-translate-y-1 md:min-h-80 md:w-auto ${i === 0 ? "md:col-span-2 lg:col-span-1 lg:row-span-3 lg:p-10" : ""}`}
               >
-                <Image src={focusPhotos[i]} alt="" fill sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw" className="-z-10 object-cover transition duration-700 motion-safe:group-hover:scale-105" />
+                <Image src={focusPhotos[i]} alt="" fill sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 85vw" className="-z-10 object-cover transition duration-700 motion-safe:group-hover:scale-105" />
                 {/* Fade from the bottom keeps the white text readable on any photo. */}
-                <div className="absolute inset-0 -z-10 bg-gradient-to-t from-navy via-navy/75 to-navy/10" aria-hidden />
-                <div className="absolute left-7 top-7 flex h-12 w-12 items-center justify-center rounded-xl bg-lime text-navy lg:left-auto lg:right-7">
+                <div className="absolute inset-0 -z-10 bg-gradient-to-t from-navy via-navy/80 to-navy/5" aria-hidden />
+                <div className="absolute left-7 top-7 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-lime backdrop-blur-md transition group-hover:bg-lime group-hover:text-navy lg:left-auto lg:right-7">
                   <Icon name={focusIcons[i]} />
                 </div>
-                <p className="text-sm font-bold tabular-nums text-lime">{String(i + 1).padStart(2, "0")}</p>
-                <h3 className={`mt-2 font-extrabold leading-tight ${i === 0 ? "text-3xl md:text-4xl" : "text-xl"}`}>{f.title}</h3>
-                <p className={`mt-3 leading-relaxed text-white/80 ${i === 0 ? "text-lg" : "text-sm"}`}>{f.text}</p>
-                <Link href="/get-involved#support" className="donate-cta mt-5 inline-flex items-center gap-2 self-start rounded-full bg-red-600 px-5 py-2 text-sm font-bold text-white transition hover:bg-red-700">
+                <p className="font-display text-sm italic tabular-nums text-lime">{String(i + 1).padStart(2, "0")} / {String(focusAreas.length).padStart(2, "0")}</p>
+                <h3 className={`mt-2 font-display font-semibold leading-tight ${i === 0 ? "text-3xl md:text-4xl" : "text-2xl"}`}>{f.title}</h3>
+                <p className={`mt-3 leading-relaxed text-white/75 ${i === 0 ? "text-lg" : "text-sm"}`}>{f.text}</p>
+                <Link href="/donate" className="donate-cta mt-6 inline-flex items-center gap-2 self-start rounded-full bg-red px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-red/30 transition hover:bg-red-bright">
                   People need your help · Donate now <span className="transition-transform group-hover:translate-x-1" aria-hidden>→</span>
                 </Link>
               </li>
             ))}
           </InView>
+          <p className="mt-4 text-center text-xs font-semibold text-muted md:hidden" aria-hidden>Swipe to see all seven →</p>
         </div>
       </section>
 
       {/* Final vision banner */}
-      <section className="bg-navy text-white">
-        <div className="section-left wrap py-20 text-center md:py-24">
-          <p className="text-sm font-bold uppercase tracking-[0.2em] text-lime">Where we are going</p>
+      <section className="relative isolate overflow-hidden bg-navy text-white">
+        <Image src="/impact/young-hands.jpeg" alt="" fill sizes="100vw" className="-z-20 object-cover" />
+        <div className="absolute inset-0 -z-10 bg-navy/85" aria-hidden />
+        <div className="section-left wrap py-28 text-center md:py-40">
+          <p className="text-xs font-bold uppercase tracking-[0.25em] text-lime">Where we are going</p>
           <figure className="reveal-zoom mx-auto mt-6 max-w-4xl">
-            <span className="block font-serif text-8xl leading-none text-lime md:text-9xl" aria-hidden>“</span>
-            <blockquote className="-mt-6 text-3xl leading-tight font-extrabold tracking-tight md:-mt-10 md:text-5xl">
+            <span className="block font-display text-8xl leading-none text-lime md:text-[10rem]" aria-hidden>“</span>
+            <blockquote className="-mt-8 font-display text-3xl font-medium leading-[1.2] tracking-tight md:-mt-16 md:text-5xl lg:text-6xl">
               <p>{finalVision}</p>
             </blockquote>
-            <figcaption className="mt-8 flex items-center justify-center gap-4 text-white/80">
-              <span className="h-0.5 w-10 bg-lime" aria-hidden />
-              <span>
-                <span className="block font-bold text-white">Ayesha Tufail</span>
-                <span className="block text-sm">Founder &amp; President</span>
-                <span className="block text-sm">{org.name}</span>
+            <figcaption className="mt-10 inline-flex items-center gap-4 rounded-full border border-white/15 bg-white/5 py-2 pl-2 pr-6 text-left backdrop-blur-md">
+              <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full ring-2 ring-lime">
+                <Image src="/team/ayesha-tufail.jpeg" alt="" fill sizes="48px" className="object-cover" />
               </span>
-              <span className="h-0.5 w-10 bg-lime" aria-hidden />
+              <span className="leading-tight">
+                <span className="block font-bold text-white">Ayesha Tufail</span>
+                <span className="block text-sm text-white/70">Founder &amp; President, {org.short}</span>
+              </span>
             </figcaption>
           </figure>
         </div>
       </section>
 
       {/* Closing CTA */}
-      <section className="border-t border-rule bg-mint">
-        <div className="section-right grid wrap gap-10 py-20 md:grid-cols-2 md:py-24">
-          <div className="reveal-left">
-            <Eyebrow>Be part of it</Eyebrow>
-            <h2 className="mt-5 text-3xl font-extrabold leading-tight tracking-tight md:text-5xl">
-              Young people lead this work. Join them.
-            </h2>
-          </div>
-          <div className="reveal-right flex flex-col justify-end gap-8 md:pl-10">
-            <p className="text-lg leading-relaxed text-muted">
-              Volunteer with your city team, or bring Hope Mission to your city by opening a chapter with five to seven
-              committed people.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Button href={org.membershipForm}>Become a member</Button>
-              <Button href={org.groundTeamForm} variant="outline">Join the ground team</Button>
-              <Button href="/chapters" variant="outline">Open a chapter</Button>
+      <section className="bg-paper py-16 md:py-24">
+        <div className="section-right wrap">
+          <div className="relative isolate grid overflow-hidden rounded-[2rem] bg-green text-white shadow-2xl shadow-green/20 md:rounded-[2.5rem] lg:grid-cols-2">
+            <div className="dots absolute inset-0 -z-10" aria-hidden />
+            <div className="p-8 sm:p-12 lg:p-16">
+              <p className="text-xs font-bold uppercase tracking-[0.25em] text-lime">Be part of it</p>
+              <h2 className="mt-5 font-display text-4xl font-semibold leading-[1.08] tracking-tight md:text-5xl">
+                Young people lead this work. <em className="font-normal italic text-lime">Join them.</em>
+              </h2>
+              <p className="mt-6 text-lg leading-relaxed text-white/80">
+                Volunteer with your city team, or bring Hope Mission to your city by opening a chapter with five to seven
+                committed people.
+              </p>
+              <div className="mt-9 flex flex-wrap gap-3">
+                <Button href={org.membershipForm}>Become a member</Button>
+                <Button href={org.groundTeamForm} variant="outline-light">Join the ground team</Button>
+                <Button href="/chapters" variant="outline-light">Open a chapter</Button>
+              </div>
             </div>
-            <Link
-              href="/get-involved#support"
-              className="group flex items-center justify-between gap-6 rounded-2xl bg-navy p-5 text-white transition hover:shadow-xl motion-safe:hover:-translate-y-0.5"
-            >
-              <span>
-                <span className="block text-lg font-extrabold">Your gift today is someone’s hope tomorrow.</span>
-                <span className="mt-1 block text-sm text-white/70">Every rupee reaches a family in need.</span>
-              </span>
-              <span className="flex shrink-0 items-center gap-2 rounded-full bg-red px-5 py-3 text-sm font-bold transition group-hover:bg-red-bright">
-                Donate now <span className="transition-transform group-hover:translate-x-1" aria-hidden>→</span>
-              </span>
-            </Link>
+            <div className="relative min-h-80 lg:min-h-full">
+              <Image src="/impact/team-road-iftar.jpeg" alt="Hope Mission team at a road iftar" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-b from-green via-green/10 to-transparent lg:bg-gradient-to-r lg:via-transparent" aria-hidden />
+              <Link
+                href="/donate"
+                className="group absolute inset-x-5 bottom-5 flex items-center justify-between gap-4 rounded-2xl border border-white/20 bg-navy/80 p-4 text-white backdrop-blur-xl transition hover:bg-navy sm:inset-x-8 sm:bottom-8 sm:p-5"
+              >
+                <span>
+                  <span className="block font-display text-lg font-semibold leading-snug sm:text-xl">Your gift today is someone’s hope tomorrow.</span>
+                  <span className="mt-1 block text-sm text-white/70">Every rupee reaches a family in need.</span>
+                </span>
+                <span className="flex shrink-0 items-center gap-2 rounded-full bg-red px-4 py-3 text-sm font-bold shadow-lg shadow-red/30 transition group-hover:bg-red-bright sm:px-5">
+                  Donate <span className="transition-transform group-hover:translate-x-1" aria-hidden>→</span>
+                </span>
+              </Link>
+            </div>
           </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }

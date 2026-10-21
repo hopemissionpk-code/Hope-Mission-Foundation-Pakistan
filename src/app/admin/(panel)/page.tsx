@@ -21,6 +21,7 @@ const cards = [
   { label: "Active volunteers", collection: "applications", filter: { kind: "volunteer", status: "approved", active: true } },
   { label: "Pending volunteer applications", collection: "applications", filter: { kind: "volunteer", status: { $in: ["pending", "under_review"] } } },
   { label: "Pending chapter requests", collection: "chapterRequests", filter: { status: { $in: ["pending", "under_review"] } } },
+  { label: "Donations awaiting confirmation", collection: "donations", filter: { status: "pending" } },
   { label: "Unread contact messages", collection: "messages", filter: { read: false, status: { $ne: "spam" } } },
 ];
 
@@ -29,10 +30,11 @@ const feeds: { type: string; permission: Permission; collection: string; filter?
   { type: "Membership", permission: "members.manage", collection: "applications", filter: { kind: "member" }, href: "/admin/members", scoped: true },
   { type: "Volunteer", permission: "volunteers.manage", collection: "applications", filter: { kind: "volunteer" }, href: "/admin/volunteers", scoped: true },
   { type: "Chapter request", permission: "chapters.approve", collection: "chapterRequests", href: "/admin/chapter-requests" },
+  { type: "Donation", permission: "donations.view", collection: "donations", href: "/admin/donations" },
   { type: "Contact message", permission: "messages.manage", collection: "messages", href: "/admin/messages" },
 ];
 const FEED = 12;
-const statusText: Record<string, string> = { ...statusLabels, new: "New", in_progress: "In progress", resolved: "Resolved", spam: "Spam" };
+const statusText: Record<string, string> = { ...statusLabels, verified: "Verified", new: "New", in_progress: "In progress", resolved: "Resolved", spam: "Spam" };
 
 export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
   const admin = await requireAdmin();
@@ -43,8 +45,8 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
     can(admin.role, "audit.view") ? d.collection("auditLogs").find().sort({ at: -1 }).limit(8).toArray() : [],
     searchParams.then((s) => s.denied === "1"),
     Promise.all(allowed.map(async (f) => {
-      const rows = await d.collection<{ name: string; city?: string; topic?: string; status: string; createdAt: Date }>(f.collection)
-        .find({ ...f.filter, ...(f.scoped && chapterScope(admin)) }, { projection: { name: 1, city: 1, topic: 1, status: 1, createdAt: 1 } })
+      const rows = await d.collection<{ name: string; city?: string; topic?: string; projectTitle?: string; status: string; createdAt: Date }>(f.collection)
+        .find({ ...f.filter, ...(f.scoped && chapterScope(admin)) }, { projection: { name: 1, city: 1, topic: 1, projectTitle: 1, status: 1, createdAt: 1 } })
         .sort({ createdAt: -1 }).limit(FEED).toArray();
       return rows.map((r) => ({ ...r, type: f.type, href: `${f.href}/${r._id}` }));
     })).then((lists) => lists.flat().sort((a, b) => +b.createdAt - +a.createdAt).slice(0, FEED)),
@@ -81,7 +83,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
                     <span className="flex flex-wrap items-center gap-2">
                       <span className="rounded-full bg-mint px-2.5 py-0.5 text-xs font-bold text-green">{r.type}</span>
                       <span className="font-semibold">{r.name}</span>
-                      <span className="text-muted">{r.city ?? r.topic}</span>
+                      <span className="text-muted">{r.city ?? r.topic ?? r.projectTitle}</span>
                       <Badge value={(statusText[r.status] ?? r.status).toLowerCase()} />
                     </span>
                     <span className="text-muted"><LocalTime iso={r.createdAt.toISOString()} /></span>

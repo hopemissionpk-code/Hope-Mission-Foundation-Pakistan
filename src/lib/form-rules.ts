@@ -6,6 +6,9 @@ export const rules = {
   phone: { pattern: "(\\+92|0)3[0-9]{2}-?[0-9]{7}", message: "Enter a Pakistani mobile number, e.g. 0300-1234567." },
 } as const;
 
+// 0300-1234567 or +923001234567 -> 923001234567 for wa.me links.
+export const waNumber = (phone: string) => phone.replace(/\D/g, "").replace(/^0/, "92");
+
 export const regex = (r: keyof typeof rules) => new RegExp(`^(?:${rules[r].pattern})$`, "u");
 
 // Youngest and oldest allowed applicant, in years.

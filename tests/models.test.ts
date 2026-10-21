@@ -11,6 +11,7 @@ const valid: Record<string, Record<string, unknown>> = {
   applications: { kind: "member", name: "Ali", email: "a@x.pk", phone: "03001234567", city: "Lahore", province: "Punjab", department: "Finance Team", status: "pending", active: false, consentAt: now, createdAt: now },
   chapterRequests: { name: "Ali", email: "a@x.pk", phone: "03001234567", city: "Sukkur", province: "Sindh", teamSize: 8, plan: "Ration drive and blood camp.", status: "pending", consentAt: now, createdAt: now },
   messages: { name: "Ali", email: "a@x.pk", topic: "Donation", message: "Hello there, a question.", status: "new", read: false, createdAt: now },
+  donations: { receiptNo: "HM-2026-00001", token: "t1", projectSlug: "water-taps", projectTitle: "Water taps", name: "Ali", whatsapp: "03001234567", amount: 5000, method: "Easypaisa", status: "pending", createdAt: now },
   pageViews: { at: now, sessionId: "s1", path: "/", device: "Mobile" },
   chapters: { name: "Hope Mission Lahore", city: "Lahore", province: "Punjab", status: "active", leadership: [], published: false, updatedAt: now },
   projects: { title: "Clean water", slug: "clean-water", summary: "Water taps in Thar.", status: "ongoing", published: true, createdAt: now },
@@ -20,7 +21,7 @@ const valid: Record<string, Record<string, unknown>> = {
 
 // One field per model whose value must be from a fixed list.
 const enumField: Record<string, string> = {
-  applications: "status", chapterRequests: "status", messages: "status", chapters: "status", projects: "status", admins: "role",
+  applications: "status", chapterRequests: "status", messages: "status", donations: "status", chapters: "status", projects: "status", admins: "role",
 };
 
 describe("database models", { skip: !uri && "DATABASE_URL not set" }, () => {
@@ -76,6 +77,10 @@ describe("database models", { skip: !uri && "DATABASE_URL not set" }, () => {
       });
     });
   }
+
+  test("donation amount must be at least 1", async () => {
+    await rejected("donations", { ...valid.donations, amount: 0 });
+  });
 
   test("chapter request team size must be at least 1", async () => {
     await rejected("chapterRequests", { ...valid.chapterRequests, teamSize: 0 });

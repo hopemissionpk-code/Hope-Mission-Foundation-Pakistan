@@ -21,6 +21,7 @@ export const models: Record<string, ReturnType<typeof model>> = {
   applications: model({ kind: oneOf(["member", "volunteer"]), name: str, email: str, phone: str, city: str, province: str, department: str, status: reviewStatus, active: bool, consentAt: date, createdAt: date }),
   chapterRequests: model({ name: str, email: str, phone: str, city: str, province: str, teamSize: { bsonType: ["int", "long", "double"], minimum: 1 }, plan: str, status: reviewStatus, consentAt: date, createdAt: date }),
   messages: model({ name: str, email: str, topic: str, message: str, status: oneOf(["new", "in_progress", "resolved", "spam"]), read: bool, createdAt: date }),
+  donations: model({ receiptNo: str, token: str, projectSlug: str, projectTitle: str, name: str, whatsapp: str, amount: { bsonType: ["int", "long", "double"], minimum: 1 }, method: str, status: oneOf(["pending", "verified", "rejected"]), createdAt: date }),
   pageViews: model({ at: date, sessionId: str, path: str, device: str }),
   // Admin portal
   chapters: model({ name: str, city: str, province: str, status: oneOf(["active", "inactive"]), leadership: { bsonType: "array" }, published: bool, updatedAt: date }),

@@ -20,6 +20,7 @@ const nav: (NavItem & { permission: Permission })[] = [
   { href: "/admin/chapter-requests", label: "Chapter requests", group: "Manage", permission: "chapters.approve" },
   { href: "/admin/members", label: "Membership", group: "Manage", permission: "members.manage" },
   { href: "/admin/volunteers", label: "Volunteers", group: "Manage", permission: "volunteers.manage" },
+  { href: "/admin/donations", label: "Donations", group: "Manage", permission: "donations.view" },
   { href: "/admin/messages", label: "Contact messages", group: "Manage", permission: "messages.manage" },
   { href: "/admin/users", label: "Admin users", group: "System", permission: "admins.manage" },
   { href: "/admin/audit", label: "Audit log", group: "System", permission: "audit.view" },

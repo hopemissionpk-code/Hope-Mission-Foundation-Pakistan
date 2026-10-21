@@ -11,7 +11,7 @@ export default function SiteHeader() {
   const path = usePathname();
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   return (
-    <header className="bg-white shadow-sm supports-[backdrop-filter]:sticky supports-[backdrop-filter]:top-0 supports-[backdrop-filter]:z-30">
+    <header className="bg-white shadow-sm print:hidden supports-[backdrop-filter]:sticky supports-[backdrop-filter]:top-0 supports-[backdrop-filter]:z-30">
       {/* Top bar: contact, socials and two highlighted actions */}
       <div className="hidden bg-green text-[15px] text-white md:block">
         <div className="wrap flex items-stretch justify-between">
@@ -35,7 +35,7 @@ export default function SiteHeader() {
                 </li>
               ))}
             </ul>
-            <Link href="/get-involved#support" className="flex items-center bg-red px-8 font-bold hover:bg-red-bright">Support a project</Link>
+            <Link href="/donate" className="flex items-center bg-red px-8 font-bold hover:bg-red-bright">Support a project</Link>
             <Link href="/chapters" className="flex items-center bg-mint px-8 font-bold text-navy hover:bg-rule">Open a chapter</Link>
           </div>
         </div>
@@ -57,7 +57,7 @@ export default function SiteHeader() {
           ))}
         </nav>
 
-        <Link href="/get-involved#support" className="hidden items-center gap-2 rounded-md bg-red px-5 py-3 font-bold text-white shadow-sm hover:bg-red-bright lg:flex">
+        <Link href="/donate" className="hidden items-center gap-2 rounded-md bg-red px-5 py-3 font-bold text-white shadow-sm hover:bg-red-bright lg:flex">
           Donate now <span aria-hidden>→</span>
         </Link>
 
@@ -68,7 +68,7 @@ export default function SiteHeader() {
             {nav.map((n) => (
               <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined} className={`rounded-lg px-3 py-2.5 hover:bg-paper ${active(n.href) ? "bg-mint text-green" : ""}`}>{n.label}</Link>
             ))}
-            <Link href="/get-involved#support" className="mt-1 rounded-lg bg-red px-3 py-2.5 text-white">Donate now</Link>
+            <Link href="/donate" className="mt-1 rounded-lg bg-red px-3 py-2.5 text-white">Donate now</Link>
           </nav>
         </details>
       </div>

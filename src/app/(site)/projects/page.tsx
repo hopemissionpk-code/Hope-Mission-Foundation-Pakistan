@@ -33,7 +33,7 @@ export default function Projects() {
                   {p.details.slice(2).map((d) => <p key={d} className="mt-4">{d}</p>)}
                 </details>
                 <div className="mt-6">
-                  <Button href="/get-involved#support">People need you – Donate now →</Button>
+                  <Button href={`/donate?project=${p.slug}#donate-form`}>People need you – Donate now →</Button>
                 </div>
               </div>
             </li>
@@ -44,7 +44,7 @@ export default function Projects() {
       <section className="border-t border-rule bg-mint">
         <div className="flex wrap flex-wrap items-center justify-between gap-6 py-14">
           <p className="reveal-left text-2xl font-bold">Want to support one of these projects?</p>
-          <div className="reveal-right"><Button href="/get-involved#support">Support our work</Button></div>
+          <div className="reveal-right"><Button href="/donate">Support our work</Button></div>
         </div>
       </section>
     </>

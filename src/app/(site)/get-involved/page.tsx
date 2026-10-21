@@ -89,9 +89,9 @@ export default function GetInvolved() {
                   </div>
                 ))}
               </dl>
-              <p className="mt-4 text-sm text-muted">Please message us after donating so we can confirm receipt.</p>
+              <p className="mt-4 text-sm text-muted">After donating, record it on our donate page to get your receipt.</p>
               <div className="mt-6">
-                <Button href="/projects">Choose a project →</Button>
+                <Button href="/donate">Donate and get a receipt →</Button>
               </div>
             </div>
           </li>

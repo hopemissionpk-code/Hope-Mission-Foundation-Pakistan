@@ -208,7 +208,7 @@ export default function About() {
                 <div className="flex flex-1 flex-col p-8">
                   <h3 className="text-xl font-bold">{f.title}</h3>
                   <p className="mt-3 flex-1 leading-relaxed text-muted">{f.text}</p>
-                  <Link href="/get-involved#support" className="mt-6 inline-flex self-start rounded-full bg-red px-6 py-2.5 text-sm font-bold text-white transition hover:bg-red-bright">
+                  <Link href="/donate" className="mt-6 inline-flex self-start rounded-full bg-red px-6 py-2.5 text-sm font-bold text-white transition hover:bg-red-bright">
                     Donate now
                   </Link>
                 </div>

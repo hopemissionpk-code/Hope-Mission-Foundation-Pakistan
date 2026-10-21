@@ -1,11 +1,13 @@
 "use server";
 
+import { randomBytes } from "node:crypto";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { compact } from "@/lib/models";
 import { allowSubmission, isBot } from "@/lib/public-forms";
 import { provinces } from "@/app/admin/(panel)/chapters/options";
-import { departments } from "@/lib/content";
+import { departments, donationCauses, donationMethods, MAX_DONATION, MIN_DONATION } from "@/lib/content";
 import { MAX_AGE, MIN_AGE, regex, rules, yearsAgo } from "@/lib/form-rules";
 
 export type PublicFormState = {
@@ -108,4 +110,43 @@ export async function submitChapterRequest(_prev: PublicFormState, form: FormDat
   const { consent: _, ...data } = p.data;
   await col.insertOne({ ...compact(data), consentAt: new Date(), status: "pending", createdAt: new Date() });
   return { ok: true };
+}
+
+const donationSchema = z.object({
+  project: z.enum(donationCauses.map((c) => c.slug) as [string, ...string[]], { message: "Choose a project to support." }),
+  name,
+  whatsapp: phone,
+  amount: z.coerce.number({ message: "Enter the amount in rupees." }).int("Enter a whole number of rupees.")
+    .min(MIN_DONATION, `The smallest amount is PKR ${MIN_DONATION}.`).max(MAX_DONATION, `For amounts over PKR ${MAX_DONATION.toLocaleString("en-PK")}, please contact us.`),
+  method: z.enum(donationMethods, { message: "Choose how you sent the money." }),
+  reference: text(60),
+});
+
+// Records the donation and opens its receipt. Payment is checked by the finance team, so it starts as pending.
+export async function submitDonation(_prev: PublicFormState, form: FormData): Promise<PublicFormState> {
+  if (isBot(form)) return { ok: true };
+  const values = Object.fromEntries([...form].filter(([k, v]) => typeof v === "string" && k !== "website")) as Record<string, string>;
+  const p = donationSchema.safeParse({ reference: "", ...values, amount: values.amount?.replace(/[,\s]/g, "") });
+  if (!p.success) return { error: "Please fix the highlighted fields.", fieldErrors: z.flattenError(p.error).fieldErrors, values };
+  if (!(await allowSubmission("donation"))) return { error: "Too many submissions from your connection. Please try again later.", values };
+  const d = await db();
+  const { project: slug, ...data } = p.data;
+  const [counter, project] = await Promise.all([
+    d.collection<{ _id: string; seq: number }>("counters").findOneAndUpdate({ _id: "donationReceipt" }, { $inc: { seq: 1 } }, { upsert: true, returnDocument: "after" }),
+    // Links the donation to the admin project with the same slug, when there is one.
+    d.collection("projects").findOne({ slug }, { projection: { _id: 1 } }),
+  ]);
+  const createdAt = new Date();
+  const token = randomBytes(16).toString("base64url");
+  await d.collection("donations").insertOne(compact({
+    ...data,
+    receiptNo: `HM-${createdAt.getFullYear()}-${String(counter!.seq).padStart(5, "0")}`,
+    token,
+    projectSlug: slug,
+    projectTitle: donationCauses.find((c) => c.slug === slug)!.title,
+    projectId: project?._id,
+    status: "pending",
+    createdAt,
+  }));
+  redirect(`/donate/receipt/${token}`);
 }

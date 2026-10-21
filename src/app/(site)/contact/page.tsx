@@ -109,7 +109,7 @@ export default function Contact() {
               Your donation supports food, education, healthcare, clean water and humanitarian relief for deserving families across Pakistan.
             </p>
             <div className="relative mt-auto pt-8">
-              <Button href="/get-involved#support">Donate now →</Button>
+              <Button href="/donate">Donate now →</Button>
             </div>
           </div>
           <div className="reveal flex flex-col rounded-3xl border border-rule bg-white p-8">
