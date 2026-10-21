@@ -1,10 +1,15 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import Icon from "@/components/Icon";
 import { socialIcons } from "@/components/SiteFooter";
 import { nav, org, socials } from "@/lib/content";
 
 export default function SiteHeader() {
+  const path = usePathname();
+  const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   return (
     <header className="bg-white shadow-sm supports-[backdrop-filter]:sticky supports-[backdrop-filter]:top-0 supports-[backdrop-filter]:z-30">
       {/* Top bar: contact, socials and two highlighted actions */}
@@ -48,7 +53,7 @@ export default function SiteHeader() {
 
         <nav aria-label="Main" className="hidden items-center gap-7 text-[15px] font-bold text-navy lg:flex">
           {nav.map((n) => (
-            <Link key={n.href} href={n.href} className="hover:text-green">{n.label}</Link>
+            <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined} className={`border-b-2 py-1 transition hover:text-green ${active(n.href) ? "border-green text-green" : "border-transparent"}`}>{n.label}</Link>
           ))}
         </nav>
 
@@ -61,7 +66,7 @@ export default function SiteHeader() {
           <summary className="cursor-pointer list-none rounded-full border border-navy/20 px-4 py-2 text-sm font-semibold">Menu</summary>
           <nav aria-label="Main" className="absolute right-0 mt-2 flex w-56 flex-col rounded-xl border border-rule bg-white p-2 text-sm font-semibold shadow-lg">
             {nav.map((n) => (
-              <Link key={n.href} href={n.href} className="rounded-lg px-3 py-2.5 hover:bg-paper">{n.label}</Link>
+              <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined} className={`rounded-lg px-3 py-2.5 hover:bg-paper ${active(n.href) ? "bg-mint text-green" : ""}`}>{n.label}</Link>
             ))}
             <Link href="/get-involved#support" className="mt-1 rounded-lg bg-red px-3 py-2.5 text-white">Donate now</Link>
           </nav>
