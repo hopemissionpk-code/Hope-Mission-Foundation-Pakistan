@@ -1,0 +1,41 @@
+import "server-only";
+import { MongoClient, type Db } from "mongodb";
+
+const uri = process.env.DATABASE_URL;
+if (!uri) throw new Error("DATABASE_URL is not set");
+
+// One client per server instance; reused across hot reloads in dev.
+const g = globalThis as unknown as { mongo?: Promise<MongoClient> };
+const clientPromise = (g.mongo ??= new MongoClient(uri).connect());
+
+let indexed: Promise<void> | undefined;
+
+export async function db(): Promise<Db> {
+  const d = (await clientPromise).db("hope_mission");
+  await (indexed ??= ensureIndexes(d));
+  return d;
+}
+
+async function ensureIndexes(d: Db) {
+  await Promise.all([
+    d.collection("admins").createIndex({ email: 1 }, { unique: true }),
+    d.collection("sessions").createIndex({ tokenHash: 1 }, { unique: true }),
+    d.collection("sessions").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    d.collection("loginAttempts").createIndex({ at: 1 }, { expireAfterSeconds: 15 * 60 }),
+    d.collection("loginAttempts").createIndex({ email: 1 }),
+    d.collection("auditLogs").createIndex({ at: -1 }),
+    d.collection("auditLogs").createIndex({ target: 1, at: -1 }),
+    d.collection("projects").createIndex({ slug: 1 }, { unique: true }),
+    d.collection("projects").createIndex({ published: 1, status: 1, updatedAt: -1 }),
+    // One active chapter per city: cityLock is set only on active chapters without an approved exception.
+    d.collection("chapters").createIndex({ cityLock: 1 }, { unique: true, sparse: true }),
+    d.collection("chapters").createIndex({ city: 1 }),
+    d.collection("applications").createIndex({ kind: 1, status: 1, createdAt: -1 }),
+    d.collection("applications").createIndex({ kind: 1, email: 1 }),
+    d.collection("applications").createIndex({ chapterId: 1 }),
+    d.collection("applications").createIndex({ memberId: 1 }, { unique: true, sparse: true }),
+    d.collection("messages").createIndex({ status: 1, createdAt: -1 }),
+    d.collection("publicSubmissions").createIndex({ at: 1 }, { expireAfterSeconds: 60 * 60 }),
+    d.collection("publicSubmissions").createIndex({ key: 1 }),
+  ]);
+}

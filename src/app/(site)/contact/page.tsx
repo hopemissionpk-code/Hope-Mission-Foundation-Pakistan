@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Button, Eyebrow, PageIntro } from "@/components/ui";
 import Icon from "@/components/Icon";
+import ContactForm from "./ContactForm";
 import { brandColors, socialIcons } from "@/components/SiteFooter";
 import { org, socials } from "@/lib/content";
 
@@ -92,36 +93,7 @@ export default function Contact() {
           <div className="p-8 md:p-12">
             <h2 className="text-2xl font-extrabold md:text-3xl">How can we help you?</h2>
             <p className="mt-2 text-muted">Fill in the form and we will get back to you.</p>
-            {/* shortcut: opens the visitor's email app with the message; replace with a server action once the database stage lands. */}
-            <form action={`mailto:${org.email}`} method="post" encType="text/plain" className="mt-8 grid gap-5 sm:grid-cols-2">
-              <label className="grid gap-2 text-sm font-semibold">
-                Full name
-                <input name="name" required autoComplete="name" placeholder="Your name" className="rounded-xl border border-rule bg-paper px-4 py-3 font-normal outline-none transition focus:border-green focus:bg-white focus:ring-4 focus:ring-green/15" />
-              </label>
-              <label className="grid gap-2 text-sm font-semibold">
-                Phone
-                <input name="phone" type="tel" autoComplete="tel" placeholder="03xx-xxxxxxx" className="rounded-xl border border-rule bg-paper px-4 py-3 font-normal outline-none transition focus:border-green focus:bg-white focus:ring-4 focus:ring-green/15" />
-              </label>
-              <label className="grid gap-2 text-sm font-semibold">
-                Email
-                <input name="email" type="email" required autoComplete="email" placeholder="you@example.com" className="rounded-xl border border-rule bg-paper px-4 py-3 font-normal outline-none transition focus:border-green focus:bg-white focus:ring-4 focus:ring-green/15" />
-              </label>
-              <label className="grid gap-2 text-sm font-semibold">
-                Topic
-                <select name="topic" defaultValue="Donation" className="rounded-xl border border-rule bg-paper px-4 py-3 font-normal outline-none transition focus:border-green focus:bg-white focus:ring-4 focus:ring-green/15">
-                  {topics.map((t) => <option key={t}>{t}</option>)}
-                </select>
-              </label>
-              <label className="grid gap-2 text-sm font-semibold sm:col-span-2">
-                Message
-                <textarea name="message" required rows={5} placeholder="Tell us how we can help..." className="rounded-xl border border-rule bg-paper px-4 py-3 font-normal outline-none transition focus:border-green focus:bg-white focus:ring-4 focus:ring-green/15" />
-              </label>
-              <div className="sm:col-span-2">
-                <button type="submit" className="inline-flex items-center gap-2 rounded-full bg-red px-8 py-4 text-sm font-bold text-white shadow-lg shadow-red/20 transition hover:-translate-y-0.5 hover:bg-red-bright">
-                  Send message <span aria-hidden>→</span>
-                </button>
-              </div>
-            </form>
+            <ContactForm topics={topics} />
           </div>
         </div>
       </section>

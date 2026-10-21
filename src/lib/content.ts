@@ -10,10 +10,15 @@ export const org = {
   email: "hopemissionpk@gmail.com",
   handle: "HopeMissionPK",
   whatsapp: "[WHATSAPP LINK]",
-  membershipForm: "https://forms.gle/jdCDtvxNMTW2n8vE9",
-  groundTeamForm: "https://forms.gle/vzkPJZt6DGh6yagVA",
-  socialMediaForm: "https://forms.gle/CaHDzGNQSbLAbqU57",
-  bank: "[BANK DETAILS]",
+  membershipForm: "/join/member",
+  groundTeamForm: "/join/volunteer?department=Activities%20Department",
+  socialMediaForm: "/join/volunteer?department=Social%20Media%20Team",
+  bank: "UBL 0282303225126",
+  // Mobile wallets shown on the donate section.
+  wallets: [
+    { name: "Easypaisa", holder: "Ayesha Tufail", number: "+92 318 0749367" },
+    { name: "JazzCash", holder: "Ayesha Tufail", number: "0308 1184908" },
+  ],
 };
 
 export const socials = [
@@ -205,3 +210,6 @@ export const donationTypes = [
     (slug) => projects.find((p) => p.slug === slug)!.title,
   ),
 ];
+
+// Departments people can apply to join (public forms and admin filters).
+export const departments = ["Activities Department", "Finance Team", "Women Wing", "Social Media Team", "Human Rights Team"];

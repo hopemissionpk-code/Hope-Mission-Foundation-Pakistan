@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { Manrope, Noto_Nastaliq_Urdu } from "next/font/google";
-import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
 import { org } from "@/lib/content";
 import "./globals.css";
 
@@ -14,14 +12,10 @@ export const metadata: Metadata = {
     "A welfare, social, non-political and non-profit organization serving humanity and strengthening Pakistan through service, rights and hope.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${manrope.variable} ${nastaliq.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col font-sans">
-        <SiteHeader />
-        <main className="flex-1">{children}</main>
-        <SiteFooter />
-      </body>
+      <body className="flex min-h-full flex-col font-sans">{children}</body>
     </html>
   );
 }

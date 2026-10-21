@@ -79,8 +79,15 @@ export default function GetInvolved() {
                 Every donation reaches a real family, a real student or a real patient through one of our projects.
               </p>
               <dl className="mt-6 rounded-xl bg-green-dark p-6 text-white">
-                <dt className="text-xs font-bold uppercase tracking-widest text-lime">Bank account</dt>
-                <dd className="mt-1 font-mono text-lg">{org.bank}</dd>
+                <dt className="text-xs font-bold uppercase tracking-widest text-lime">UBL bank account</dt>
+                <dd className="mt-1 font-mono text-lg">{org.bank.replace("UBL ", "")}</dd>
+                {org.wallets.map((w) => (
+                  <div key={w.name} className="mt-4 border-t border-white/15 pt-4">
+                    <dt className="text-xs font-bold uppercase tracking-widest text-lime">{w.name}</dt>
+                    <dd className="mt-1 font-mono text-lg">{w.number}</dd>
+                    <dd className="text-sm text-white/70">{w.holder}</dd>
+                  </div>
+                ))}
               </dl>
               <p className="mt-4 text-sm text-muted">Please message us after donating so we can confirm receipt.</p>
               <div className="mt-6">
@@ -117,14 +124,14 @@ export default function GetInvolved() {
           <ul className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
             {teams.map((t) => (
               <li key={t.name} className="reveal">
-                <a href={t.form} target="_blank" rel="noopener noreferrer" className="group flex h-full flex-col rounded-2xl bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+                <Link href={`/join/volunteer?department=${encodeURIComponent(t.name)}`} className="group flex h-full flex-col rounded-2xl bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
                   <span className="grid h-12 w-12 place-items-center rounded-xl bg-mint text-green transition group-hover:bg-green group-hover:text-white">
                     <Icon name={t.icon} className="h-6 w-6" />
                   </span>
                   <p className="mt-5 text-lg font-bold">{t.name}</p>
                   <p className="mt-2 text-sm leading-relaxed text-muted">{t.text}</p>
                   <span className="mt-auto pt-5 text-sm font-bold text-green">Join this team <span className="inline-block transition group-hover:translate-x-1" aria-hidden>→</span></span>
-                </a>
+                </Link>
               </li>
             ))}
           </ul>

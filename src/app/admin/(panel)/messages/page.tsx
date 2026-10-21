@@ -1,0 +1,58 @@
+import Link from "next/link";
+import type { Document, Filter } from "mongodb";
+import { db } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth/session";
+import { Badge, escapeRegex, inputClass, listParams, PageHeader, Pagination } from "../ui";
+
+export const instant = false;
+export const metadata = { title: "Contact messages" };
+const PAGE = 25;
+const statusText: Record<string, string> = { new: "New", in_progress: "In progress", resolved: "Resolved", spam: "Spam" };
+
+export default async function MessagesPage({ searchParams }: PageProps<"/admin/messages">) {
+  await requireAdmin("messages.manage");
+  const sp = await searchParams;
+  const { page, q, status } = listParams(sp);
+  const unread = sp.unread === "1";
+  const filter: Filter<Document> = status ? { status } : { status: { $ne: "spam" } };
+  if (q) filter.$or = ["name", "email", "topic", "message"].map((f) => ({ [f]: { $regex: escapeRegex(q), $options: "i" } }));
+  if (unread) filter.read = false;
+
+  const col = (await db()).collection("messages");
+  const [rows, total] = await Promise.all([
+    col.find(filter, { projection: { name: 1, topic: 1, status: 1, read: 1, createdAt: 1, message: 1 } }).sort({ createdAt: -1 }).skip((page - 1) * PAGE).limit(PAGE).toArray(),
+    col.countDocuments(filter),
+  ]);
+  const qs = (n: number) => `/admin/messages?${new URLSearchParams({ q, status, ...(unread && { unread: "1" }), page: String(n) })}`;
+
+  return (
+    <div className="grid gap-6">
+      <PageHeader title="Contact messages" intro="Messages from the website contact form. They are private and never shown publicly." />
+      <form className="flex flex-wrap items-center gap-2">
+        <label className="sr-only" htmlFor="q">Search</label>
+        <input id="q" name="q" defaultValue={q} placeholder="Search name, email, topic or text" className={`${inputClass} max-w-xs`} />
+        <label className="sr-only" htmlFor="status">Status</label>
+        <select id="status" name="status" defaultValue={status} className={`${inputClass} w-auto`}>
+          <option value="">All except spam</option>
+          {Object.entries(statusText).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+        <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="unread" value="1" defaultChecked={unread} className="h-4 w-4 accent-green" /> Unread only</label>
+        <button className="rounded-lg bg-navy px-4 py-2 text-sm font-bold text-white">Apply</button>
+      </form>
+
+      <ul className="divide-y divide-rule overflow-hidden rounded-xl border border-rule bg-white">
+        {rows.length === 0 && <li className="px-4 py-10 text-center text-muted">No messages.</li>}
+        {rows.map((r) => (
+          <li key={String(r._id)}>
+            <Link href={`/admin/messages/${r._id}`} className="grid gap-1 px-4 py-3 hover:bg-paper sm:grid-cols-[14rem_1fr_auto] sm:items-center sm:gap-4">
+              <span className={`truncate ${r.read ? "" : "font-extrabold"}`}>{!r.read && <span aria-label="Unread" className="mr-2 inline-block h-2 w-2 rounded-full bg-red" />}{r.name}</span>
+              <span className="truncate text-sm text-muted"><span className="font-semibold text-ink">{r.topic}</span> · {r.message}</span>
+              <span className="flex items-center gap-3 text-xs text-muted"><Badge value={statusText[r.status]?.toLowerCase() ?? r.status} />{r.createdAt.toLocaleDateString("en-PK")}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <Pagination page={page} pages={Math.max(1, Math.ceil(total / PAGE))} total={total} href={qs} />
+    </div>
+  );
+}
