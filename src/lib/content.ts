@@ -102,6 +102,19 @@ export const values = ["Sincerity", "Transparency", "Unity", "Positive social me
 export const promise =
   "We serve people without any political, linguistic, religious or national discrimination. We see serving humanity as a way to earn Allah’s pleasure and a moral duty, and we will keep working for a dignified and welfare-minded society, God willing.";
 
+// Photos live in public/team/<slug>.jpeg
+export const team = [
+  { name: "Ayesha Tufail", role: "Founder & President", photo: "/team/ayesha-tufail.jpeg" },
+  { name: "Hafiz Rooman Khalid", role: "Vice President", photo: "/team/hafiz-rooman-khalid.jpeg" },
+  { name: "Hafiz Talha Abubakar", role: "Co-Founder & General Secretary", photo: "/team/hafiz-talha-abubakar.jpeg" },
+  { name: "Huzaifa Iqbal", role: "Joint Secretary", photo: "/team/huzaifa-iqbal.jpeg" },
+  { name: "Esha Fatima", role: "Finance Secretary", photo: "/team/esha-fatima.jpeg" },
+  { name: "Hanan Ahmed", role: "Information Secretary & Social Media Head", photo: "/team/hanan-ahmed.jpeg" },
+  { name: "Roheena Shehbaz", role: "Activity Head", photo: "/team/roheena-shehbaz.jpeg" },
+  { name: "Abdullah Tufail", role: "Office Crises Manager", photo: "/team/abdullah-tufail.jpeg" },
+  { name: "Ubaid Ur Rehman", role: "Media Advisor", photo: "/team/ubaid-ur-rehman.jpeg" },
+];
+
 export const structure = {
   founding: [
     { role: "Founder", note: "Vision setter" },

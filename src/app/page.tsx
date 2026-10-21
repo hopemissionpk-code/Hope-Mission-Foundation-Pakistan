@@ -307,8 +307,8 @@ export default function Home() {
             <figcaption className="mt-8 flex items-center justify-center gap-4 text-white/80">
               <span className="h-0.5 w-10 bg-lime" aria-hidden />
               <span>
-                {/* shortcut: role only, add the founder's name here once confirmed. */}
-                <span className="block font-bold text-white">Founder</span>
+                <span className="block font-bold text-white">Ayesha Tufail</span>
+                <span className="block text-sm">Founder &amp; President</span>
                 <span className="block text-sm">{org.name}</span>
               </span>
               <span className="h-0.5 w-10 bg-lime" aria-hidden />

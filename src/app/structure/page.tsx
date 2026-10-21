@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Button, Eyebrow, PageIntro } from "@/components/ui";
+import { Button, Eyebrow, PageIntro, PhotoSlot } from "@/components/ui";
 import Icon from "@/components/Icon";
-import { structure as s } from "@/lib/content";
+import { structure as s, team } from "@/lib/content";
 
 export const metadata: Metadata = {
   title: "Our structure",
@@ -48,6 +48,25 @@ export default function Structure() {
       <PageIntro eyebrow="Our structure" title="Clear roles. Shared responsibility." photo="Our team at work" photoSrc="/impact/plantation-team.jpeg">
         Leadership sets the vision, policy bodies give direction, and departments carry the work into every city.
       </PageIntro>
+
+      {/* Team members */}
+      <section className="wrap py-20 md:py-24">
+        <div className="reveal text-center">
+          <Eyebrow>Meet our team</Eyebrow>
+          <h2 className="mt-4 text-3xl font-extrabold md:text-4xl">The people behind the mission</h2>
+        </div>
+        <ul className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {team.map((m) => (
+            <li key={m.name} className="reveal overflow-hidden rounded-2xl border border-rule bg-white text-center transition hover:-translate-y-1 hover:border-green hover:shadow-lg">
+              <PhotoSlot label={m.name} src={m.photo} className="aspect-square rounded-none" sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" />
+              <div className="p-6">
+                <p className="text-lg font-bold">{m.name}</p>
+                <p className="mt-1 text-sm font-semibold text-green">{m.role}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       {/* Org chart, top to bottom */}
       <section className="bg-paper">
