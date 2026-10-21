@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { ObjectId } from "mongodb";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { changes, compact } from "@/lib/models";
 import { audit } from "@/lib/audit";
 import { hashPassword } from "@/lib/auth/password";
 import { requireAdmin } from "@/lib/auth/session";
@@ -34,7 +35,7 @@ export async function createAdmin(_prev: FormState, form: FormData): Promise<For
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { password, chapterId, ...rest } = parsed.data;
   try {
-    await (await db()).collection("admins").insertOne({ ...rest, chapterId: await resolveChapter(rest.role, chapterId), passwordHash: await hashPassword(password), active: true, createdAt: new Date(), createdBy: me._id });
+    await (await db()).collection("admins").insertOne(compact({ ...rest, chapterId: await resolveChapter(rest.role, chapterId), passwordHash: await hashPassword(password), active: true, createdAt: new Date(), createdBy: me._id }));
   } catch (e) {
     if ((e as { code?: number }).code === 11000) return { error: "An admin with this email already exists." };
     throw e;
@@ -56,7 +57,7 @@ export async function updateAdmin(form: FormData) {
   const d = await db();
   const target = await d.collection("admins").findOne({ _id });
   if (!target) throw new Error("Admin not found.");
-  await d.collection("admins").updateOne({ _id }, { $set: { role, active: active === "true", chapterId } });
+  await d.collection("admins").updateOne({ _id }, changes({ role, active: active === "true", chapterId }));
   // Deactivation ends existing sessions immediately.
   if (active === "false") await d.collection("sessions").deleteMany({ adminId: _id });
   await audit(me, "admin.update", target.email, { from: { role: target.role, active: target.active }, to: { role, active: active === "true", chapterId } });

@@ -10,6 +10,9 @@ const copy = {
   volunteer: { title: "Join as a volunteer", intro: "Give your time and skills to welfare drives, medical camps, blood donation, plantation and more." },
 };
 
+// Both kinds are prerendered, so a blocking route costs nothing here.
+export const instant = false;
+
 export function generateStaticParams() {
   return [{ kind: "member" }, { kind: "volunteer" }];
 }

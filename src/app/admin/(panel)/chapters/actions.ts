@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { ObjectId } from "mongodb";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { changes, compact } from "@/lib/models";
 import { audit } from "@/lib/audit";
 import { requireAdmin } from "@/lib/auth/session";
 import { can } from "@/lib/auth/roles";
@@ -28,7 +29,8 @@ const chapterSchema = z.object({
 function parse(form: FormData) {
   const leadership = positions
     .map((position, i) => ({ position, name: String(form.get(`lead_name_${i}`) ?? "").trim().slice(0, 80), phone: String(form.get(`lead_phone_${i}`) ?? "").trim().slice(0, 30) }))
-    .filter((l) => l.name);
+    .filter((l) => l.name)
+    .map(compact);
   const base = chapterSchema.safeParse({
     ...Object.fromEntries([...form].filter(([k]) => !k.startsWith("lead_"))),
     duplicateException: form.get("duplicateException") ?? undefined,
@@ -68,10 +70,10 @@ async function save(id: string | null, form: FormData): Promise<FormState> {
   try {
     if (id) {
       if (!ObjectId.isValid(id)) return { error: "Invalid chapter." };
-      const res = await col.updateOne({ _id: new ObjectId(id) }, lock ? { $set: { ...doc, cityLock: lock } } : { $set: doc, $unset: { cityLock: "" } });
+      const res = await col.updateOne({ _id: new ObjectId(id) }, changes({ ...doc, cityLock: lock }));
       if (!res.matchedCount) return { error: "Chapter not found." };
     } else {
-      targetId = String((await col.insertOne({ ...doc, ...(lock && { cityLock: lock }), createdAt: new Date(), createdBy: me._id })).insertedId);
+      targetId = String((await col.insertOne(compact({ ...doc, cityLock: lock, createdAt: new Date(), createdBy: me._id }))).insertedId);
     }
   } catch (e) {
     return dupError(e) ?? Promise.reject(e);

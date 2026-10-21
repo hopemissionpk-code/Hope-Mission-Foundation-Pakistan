@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test tests/*.test.ts",
+    "test": "node --env-file-if-exists=.env --test tests/*.test.ts",
     "admin:create": "node --env-file=.env scripts/create-super-admin.ts"
   },
   "dependencies": {

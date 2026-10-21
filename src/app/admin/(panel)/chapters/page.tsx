@@ -30,17 +30,17 @@ export default async function ChaptersPage({ searchParams }: PageProps<"/admin/c
 
   return (
     <div className="grid gap-6">
-      <PageHeader title="City chapters" intro="Chapters, their status and leadership." action={can(me.role, "chapters.approve") ? { href: "/admin/chapters/new", label: "New chapter" } : undefined} />
+      <PageHeader title="City chapters" intro="Chapters that are running. New applications from the website arrive under Chapter requests; approve one there, then create the chapter from it." action={can(me.role, "chapters.approve") ? { href: "/admin/chapters/new", label: "New chapter" } : undefined} />
       <form className="flex flex-wrap gap-2">
         <label className="sr-only" htmlFor="q">Search</label>
         <input id="q" name="q" defaultValue={q} placeholder="Search name or city" className={`${inputClass} max-w-xs`} />
         <label className="sr-only" htmlFor="province">Province</label>
-        <select id="province" name="province" defaultValue={province} className={`${inputClass} w-auto`}>
+        <select id="province" name="province" defaultValue={province} className={`${inputClass} w-auto!`}>
           <option value="">All provinces</option>
           {provinces.map((p) => <option key={p}>{p}</option>)}
         </select>
         <label className="sr-only" htmlFor="status">Status</label>
-        <select id="status" name="status" defaultValue={status} className={`${inputClass} w-auto`}>
+        <select id="status" name="status" defaultValue={status} className={`${inputClass} w-auto!`}>
           <option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option>
         </select>
         <button className="rounded-lg bg-navy px-4 py-2 text-sm font-bold text-white">Apply</button>
@@ -52,7 +52,7 @@ export default async function ChaptersPage({ searchParams }: PageProps<"/admin/c
             <tr><th className="px-4 py-3">Chapter</th><th className="px-4 py-3">City</th><th className="px-4 py-3">Province</th><th className="px-4 py-3">President</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Website</th></tr>
           </thead>
           <tbody className="divide-y divide-rule">
-            {rows.length === 0 && <tr><td colSpan={6} className="px-4 py-10 text-center text-muted">{q || status || province ? "No chapters match these filters." : "No chapters yet."}</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={6} className="px-4 py-10 text-center text-muted">{q || status || province ? "No chapters match these filters." : <>No chapters yet. Review applications under <Link href="/admin/chapter-requests" className="font-bold text-green hover:underline">Chapter requests</Link>, or add one with New chapter.</>}</td></tr>}
             {rows.map((r) => (
               <tr key={String(r._id)} className="hover:bg-paper">
                 <td className="px-4 py-3 font-semibold"><Link href={`/admin/chapters/${r._id}`} className="hover:text-green">{r.name}</Link></td>

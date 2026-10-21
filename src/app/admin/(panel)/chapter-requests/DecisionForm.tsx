@@ -1,0 +1,33 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { Field, inputClass } from "../ui";
+import { decideRequest } from "./actions";
+
+export default function DecisionForm({ id }: { id: string }) {
+  const [state, action, pending] = useActionState(decideRequest.bind(null, id), undefined);
+  const [choice, setChoice] = useState("under_review");
+  return (
+    <form action={action} className="mt-4 grid gap-3 border-t border-rule pt-4">
+      <Field label="Decision">
+        <select name="status" value={choice} onChange={(e) => setChoice(e.target.value)} className={inputClass}>
+          <option value="under_review">Mark under review</option>
+          <option value="approved">Approve</option>
+          <option value="rejected">Reject</option>
+        </select>
+      </Field>
+      <Field label={choice === "rejected" ? "Reason (required)" : "Notes (optional)"}>
+        <textarea name="reason" rows={2} maxLength={500} required={choice === "rejected"} className={inputClass} />
+      </Field>
+      <button
+        disabled={pending}
+        onClick={(e) => { if (choice !== "under_review" && !confirm(`${choice === "approved" ? "Approve" : "Reject"} this chapter request?`)) e.preventDefault(); }}
+        className="rounded-lg bg-green px-4 py-2 text-sm font-bold text-white hover:bg-green-dark disabled:opacity-60"
+      >
+        {pending ? "Saving…" : "Save decision"}
+      </button>
+      {state?.error && <p role="alert" className="text-sm font-semibold text-red">{state.error}</p>}
+      {state?.ok && <p role="status" className="text-sm font-semibold text-green">{state.ok}</p>}
+    </form>
+  );
+}

@@ -4,6 +4,7 @@ import Icon from "@/components/Icon";
 import InView from "@/components/InView";
 import Link from "next/link";
 import { chapter as c, org } from "@/lib/content";
+import ChapterRequestForm from "./ChapterRequestForm";
 
 export const metadata: Metadata = {
   title: "City chapters",
@@ -36,12 +37,7 @@ const contacts = [
 
 const pageLinks = [
   { label: "Membership form", href: org.membershipForm },
-  { label: "Ground team form", href: org.groundTeamForm },
-  { label: "Social media team form", href: org.socialMediaForm },
   { label: "Contact us", href: "/contact" },
-  { label: "Get involved", href: "/get-involved" },
-  { label: "Our structure", href: "/structure" },
-  { label: "Our projects", href: "/projects" },
 ];
 
 export default function Chapters() {
@@ -193,18 +189,29 @@ export default function Chapters() {
         </div>
       </section>
 
-      {/* Apply: contact details and page links */}
-      <section id="apply" className="bg-white pb-20 md:pb-24">
+      {/* Apply: the chapter request form */}
+      <section id="apply" className="scroll-mt-24 bg-white py-20 md:py-24">
+        <div className="wrap max-w-3xl">
+          <Eyebrow>Apply to open a chapter</Eyebrow>
+          <h2 className="mt-3 text-3xl font-extrabold tracking-tight md:text-4xl">Ready to lead in your city?</h2>
+          <p className="mt-4 text-lg text-muted">Tell us about your city, your team and your plan. Our central team reviews every request and will contact you.</p>
+          <div className="mt-10 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-rule md:p-10">
+            <ChapterRequestForm />
+          </div>
+        </div>
+      </section>
+
+      {/* Contact details for people who prefer to talk first */}
+      <section className="bg-white pb-20 md:pb-24">
         <div className="wrap">
           <div className="reveal relative overflow-hidden rounded-3xl bg-gradient-to-br from-green to-green-dark p-8 text-white shadow-xl md:p-12">
             <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-lime/15 blur-2xl" aria-hidden />
             <div className="relative grid gap-10 lg:grid-cols-[3fr_2fr] lg:items-center">
               <div>
-                <Eyebrow light>Apply to open a chapter</Eyebrow>
-                <p className="mt-4 text-3xl font-extrabold leading-tight md:text-4xl">Ready to lead in your city?</p>
+                <Eyebrow light>Questions first?</Eyebrow>
+                <p className="mt-4 text-3xl font-extrabold leading-tight md:text-4xl">Talk to our team.</p>
                 <p className="mt-4 max-w-xl text-lg italic text-white/85">&ldquo;{c.quotes[2].text}&rdquo; <span className="not-italic text-lime">— {c.quotes[2].by}</span></p>
-                {/* shortcut: application form needs the database stage; contact route until then */}
-                <p className="mt-4 max-w-xl text-white/75">The online application form is coming soon. Until then, send us your city&rsquo;s name, your team and your plan by phone, WhatsApp or email.</p>
+                <p className="mt-4 max-w-xl text-white/75">Not sure yet? Call, WhatsApp or email us and we will explain how chapters work.</p>
                 <ul className="mt-8 flex flex-wrap gap-3">
                   {pageLinks.map((l) => (
                     <li key={l.href}>

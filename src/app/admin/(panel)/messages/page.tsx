@@ -32,7 +32,7 @@ export default async function MessagesPage({ searchParams }: PageProps<"/admin/m
         <label className="sr-only" htmlFor="q">Search</label>
         <input id="q" name="q" defaultValue={q} placeholder="Search name, email, topic or text" className={`${inputClass} max-w-xs`} />
         <label className="sr-only" htmlFor="status">Status</label>
-        <select id="status" name="status" defaultValue={status} className={`${inputClass} w-auto`}>
+        <select id="status" name="status" defaultValue={status} className={`${inputClass} w-auto!`}>
           <option value="">All except spam</option>
           {Object.entries(statusText).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>

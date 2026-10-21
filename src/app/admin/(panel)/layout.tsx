@@ -14,8 +14,10 @@ export const metadata: Metadata = { title: { default: "Admin", template: "%s · 
 // Only modules that exist are listed; each phase adds its own entries.
 const nav: (NavItem & { permission: Permission })[] = [
   { href: "/admin", label: "Dashboard", group: "Overview", permission: "dashboard.view" },
+  { href: "/admin/visitors", label: "Visitors", group: "Overview", permission: "dashboard.view" },
   { href: "/admin/projects", label: "Projects", group: "Manage", permission: "projects.manage" },
   { href: "/admin/chapters", label: "City chapters", group: "Manage", permission: "chapters.manage" },
+  { href: "/admin/chapter-requests", label: "Chapter requests", group: "Manage", permission: "chapters.approve" },
   { href: "/admin/members", label: "Membership", group: "Manage", permission: "members.manage" },
   { href: "/admin/volunteers", label: "Volunteers", group: "Manage", permission: "volunteers.manage" },
   { href: "/admin/messages", label: "Contact messages", group: "Manage", permission: "messages.manage" },

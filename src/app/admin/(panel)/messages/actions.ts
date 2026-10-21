@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { ObjectId } from "mongodb";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { changes } from "@/lib/models";
 import { audit } from "@/lib/audit";
 import { requireAdmin } from "@/lib/auth/session";
 
@@ -27,7 +28,7 @@ export async function updateMessage(id: string, _prev: ActionState, form: FormDa
   if (assignedTo && !ObjectId.isValid(assignedTo)) return { error: "Invalid admin." };
 
   const col = (await db()).collection("messages");
-  const update: Record<string, unknown> = { $set: { status, read: read === "true", assignedTo: assignedTo ? new ObjectId(assignedTo) : null, updatedAt: new Date() } };
+  const update: Record<string, unknown> = changes({ status, read: read === "true", assignedTo: assignedTo ? new ObjectId(assignedTo) : undefined, updatedAt: new Date() });
   // Notes are private and append-only.
   if (note) update.$push = { notes: { text: note, by: me.email, at: new Date() } };
   const res = await col.updateOne({ _id: new ObjectId(id) }, update);

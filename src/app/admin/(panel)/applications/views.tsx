@@ -38,13 +38,13 @@ export async function ApplicationsList({ kind, searchParams }: { kind: Kind; sea
         <label className="sr-only" htmlFor="q">Search</label>
         <input id="q" name="q" defaultValue={q} placeholder={kind === "member" ? "Name, email, phone, city or ID" : "Name, email, phone or city"} className={`${inputClass} max-w-xs`} />
         <label className="sr-only" htmlFor="status">Status</label>
-        <select id="status" name="status" defaultValue={status} className={`${inputClass} w-auto`}>
+        <select id="status" name="status" defaultValue={status} className={`${inputClass} w-auto!`}>
           <option value="">All statuses</option>
           {Object.entries(statusLabels).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           <option value="active">Active</option><option value="inactive">Approved but inactive</option>
         </select>
         <label className="sr-only" htmlFor="department">Department</label>
-        <select id="department" name="department" defaultValue={department} className={`${inputClass} w-auto`}>
+        <select id="department" name="department" defaultValue={department} className={`${inputClass} w-auto!`}>
           <option value="">All departments</option>
           {departments.map((d) => <option key={d}>{d}</option>)}
         </select>

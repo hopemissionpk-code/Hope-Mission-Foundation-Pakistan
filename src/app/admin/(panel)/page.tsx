@@ -16,6 +16,7 @@ const cards = [
   { label: "Pending membership applications", collection: "applications", filter: { kind: "member", status: { $in: ["pending", "under_review"] } } },
   { label: "Active volunteers", collection: "applications", filter: { kind: "volunteer", status: "approved", active: true } },
   { label: "Pending volunteer applications", collection: "applications", filter: { kind: "volunteer", status: { $in: ["pending", "under_review"] } } },
+  { label: "Pending chapter requests", collection: "chapterRequests", filter: { status: { $in: ["pending", "under_review"] } } },
   { label: "Unread contact messages", collection: "messages", filter: { read: false, status: { $ne: "spam" } } },
 ];
 

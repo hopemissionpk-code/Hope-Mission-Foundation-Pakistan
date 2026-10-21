@@ -35,11 +35,11 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/admin/p
         <label className="sr-only" htmlFor="q">Search</label>
         <input id="q" name="q" defaultValue={q} placeholder="Search title, city, department" className={`${inputClass} max-w-xs`} />
         <label className="sr-only" htmlFor="status">Status</label>
-        <select id="status" name="status" defaultValue={status} className={`${inputClass} w-auto`}>
+        <select id="status" name="status" defaultValue={status} className={`${inputClass} w-auto!`}>
           <option value="">All statuses</option><option value="planned">Planned</option><option value="ongoing">Ongoing</option><option value="completed">Completed</option><option value="archived">Archived</option><option value="draft">Unpublished</option>
         </select>
         <label className="sr-only" htmlFor="sort">Sort</label>
-        <select id="sort" name="sort" defaultValue={sort} className={`${inputClass} w-auto`}>
+        <select id="sort" name="sort" defaultValue={sort} className={`${inputClass} w-auto!`}>
           <option value="updated">Recently updated</option><option value="title">Title A–Z</option><option value="start">Start date</option>
         </select>
         <button className="rounded-lg bg-navy px-4 py-2 text-sm font-bold text-white">Apply</button>

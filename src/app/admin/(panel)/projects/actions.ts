@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { ObjectId } from "mongodb";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { changes, compact } from "@/lib/models";
 import { audit } from "@/lib/audit";
 import { requireAdmin } from "@/lib/auth/session";
 
@@ -56,7 +57,7 @@ export async function createProject(_prev: FormState, form: FormData): Promise<F
   if (!p.success) return { error: p.error.issues[0].message };
   let id: ObjectId;
   try {
-    id = (await (await db()).collection("projects").insertOne({ ...p.data, createdAt: new Date(), updatedAt: new Date(), createdBy: me._id })).insertedId;
+    id = (await (await db()).collection("projects").insertOne(compact({ ...p.data, createdAt: new Date(), updatedAt: new Date(), createdBy: me._id }))).insertedId;
   } catch (e) {
     return dupError(e) ?? Promise.reject(e);
   }
@@ -74,7 +75,7 @@ export async function updateProject(id: string, _prev: FormState, form: FormData
   const before = await col.findOne({ _id: new ObjectId(id) });
   if (!before) return { error: "Project not found." };
   try {
-    await col.updateOne({ _id: before._id }, { $set: { ...p.data, updatedAt: new Date(), updatedBy: me._id } });
+    await col.updateOne({ _id: before._id }, changes({ ...p.data, updatedAt: new Date(), updatedBy: me._id }));
   } catch (e) {
     return dupError(e) ?? Promise.reject(e);
   }

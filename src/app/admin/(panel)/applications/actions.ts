@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { ObjectId } from "mongodb";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { changes } from "@/lib/models";
 import { audit } from "@/lib/audit";
 import { chapterScope, requireAdmin, type Admin } from "@/lib/auth/session";
 import { can } from "@/lib/auth/roles";
@@ -51,10 +52,10 @@ export async function decide(kind: Kind, id: string, _prev: ActionState, form: F
   if (status === "rejected" && reason.length < 5) return { error: "Write a short reason for the rejection." };
   if (kind === "member" && status === "approved" && !can(me.role, "chapters.approve")) return { error: "Only central admins can approve memberships." };
 
-  const set: Record<string, unknown> = { status, decisionReason: reason || undefined, reviewedBy: me._id, reviewedByEmail: me.email, reviewedAt: new Date() };
+  const set: Record<string, unknown> = { status, decisionReason: reason, reviewedBy: me._id, reviewedByEmail: me.email, reviewedAt: new Date() };
   if (status === "approved" && kind === "member" && !app.memberId) set.memberId = await nextMemberId();
   // Only open applications can change; a second click on an already-decided record does nothing.
-  const res = await col.updateOne({ _id: app._id, status: { $in: ["pending", "under_review"] } }, { $set: set });
+  const res = await col.updateOne({ _id: app._id, status: { $in: ["pending", "under_review"] } }, changes(set));
   if (!res.modifiedCount) return { error: "This application was already decided." };
   await audit(me, `${kind}.${status}`, `application:${id}`, { reason: reason || undefined, memberId: set.memberId });
   return done(kind, id, status === "approved" ? `Approved${set.memberId ? ` · ID ${set.memberId}` : ""}. Activate the record when they start.` : "Saved.");
@@ -90,7 +91,7 @@ export async function editRecord(kind: Kind, id: string, _prev: ActionState, for
   const chapter = await resolveChapter(me, chapterId);
   if (chapter === false) return { error: "You can only assign people to your own chapter." };
   const update = { ...fields, chapterId: chapter, expiresAt: expiresAt ? new Date(expiresAt) : undefined };
-  await col.updateOne({ _id: app._id }, { $set: update });
+  await col.updateOne({ _id: app._id }, changes(update));
   const changed = Object.keys(update).filter((k) => String(app[k] ?? "") !== String(update[k as keyof typeof update] ?? ""));
   await audit(me, `${kind}.edit`, `application:${id}`, { changed });
   return done(kind, id, "Saved.");

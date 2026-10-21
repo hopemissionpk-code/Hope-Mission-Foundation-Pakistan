@@ -7,7 +7,7 @@ const involve = [
   { href: org.membershipForm, label: "Become a member" },
   { href: org.groundTeamForm, label: "Join the ground team" },
   { href: org.socialMediaForm, label: "Join the social media team" },
-  { href: "/chapters", label: "Open a city chapter" },
+  { href: "/chapters#apply", label: "Open a city chapter" },
   { href: "/get-involved#support", label: "Support a project" },
   { href: "/projects", label: "See our projects" },
 ];
@@ -119,6 +119,8 @@ export default function SiteFooter() {
               <li key={s.name}>
                 <a
                   href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   aria-label={s.name}
                   title={s.name}
                   style={{ color: brandColors[s.name] }}

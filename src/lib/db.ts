@@ -1,12 +1,13 @@
 import "server-only";
 import { MongoClient, type Db } from "mongodb";
+import { applyModels } from "@/lib/models";
 
 const uri = process.env.DATABASE_URL;
 if (!uri) throw new Error("DATABASE_URL is not set");
 
 // One client per server instance; reused across hot reloads in dev.
 const g = globalThis as unknown as { mongo?: Promise<MongoClient> };
-const clientPromise = (g.mongo ??= new MongoClient(uri).connect());
+const clientPromise = (g.mongo ??= new MongoClient(uri, { ignoreUndefined: true }).connect());
 
 let indexed: Promise<void> | undefined;
 
@@ -17,6 +18,7 @@ export async function db(): Promise<Db> {
 }
 
 async function ensureIndexes(d: Db) {
+  await applyModels(d);
   await Promise.all([
     d.collection("admins").createIndex({ email: 1 }, { unique: true }),
     d.collection("sessions").createIndex({ tokenHash: 1 }, { unique: true }),
@@ -37,5 +39,9 @@ async function ensureIndexes(d: Db) {
     d.collection("messages").createIndex({ status: 1, createdAt: -1 }),
     d.collection("publicSubmissions").createIndex({ at: 1 }, { expireAfterSeconds: 60 * 60 }),
     d.collection("publicSubmissions").createIndex({ key: 1 }),
+    d.collection("chapterRequests").createIndex({ status: 1, createdAt: -1 }),
+    // Visitor log keeps 90 days.
+    d.collection("pageViews").createIndex({ at: 1 }, { expireAfterSeconds: 90 * 24 * 60 * 60 }),
+    d.collection("pageViews").createIndex({ sessionId: 1, at: 1 }),
   ]);
 }
