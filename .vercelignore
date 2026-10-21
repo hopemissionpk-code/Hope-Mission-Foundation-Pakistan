@@ -1,0 +1,2 @@
+# Never upload local secrets; production values live in Vercel env settings.
+.env*
