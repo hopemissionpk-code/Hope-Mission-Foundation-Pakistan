@@ -10,6 +10,9 @@ const ranges = { "1": "Last 24 hours", "7": "Last 7 days", "30": "Last 30 days",
 
 type Visit = { _id: string; start: Date; end: Date; city: string; region: string; country: string; source: string; device: string; pages: { path: string; at: Date }[] };
 
+// Outside the component: the page renders per request (instant = false), so "now" is read at request time.
+const since = (days: number) => new Date(Date.now() - days * 864e5);
+
 const place = (v: { city?: string; region?: string; country?: string }) => [v.city, v.region, v.country].filter(Boolean).join(", ") || "Unknown";
 
 function Top({ title, rows }: { title: string; rows: { _id: string; n: number }[] }) {
@@ -29,7 +32,7 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/admin/v
   const sp = await searchParams;
   const { page } = listParams(sp);
   const days = typeof sp.days === "string" && sp.days in ranges ? (sp.days as keyof typeof ranges) : "7";
-  const match = { at: { $gte: new Date(Date.now() - Number(days) * 864e5) } };
+  const match = { at: { $gte: since(Number(days)) } };
   const col = (await db()).collection("pageViews");
   const top = (field: string) => [
     { $match: match },

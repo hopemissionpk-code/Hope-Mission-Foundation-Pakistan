@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 
 export type Slide = {
   eyebrow: string;
@@ -27,17 +27,25 @@ export default function HeroCarousel({ slides }: { slides: Slide[] }) {
   const [cause, setCause] = useState(slides[0].cause);
   const [option, setOption] = useState(slides[0].options[0]);
   const [amount, setAmount] = useState("");
-  const go = (n: number) => setI((n + slides.length) % slides.length);
-
+  // A new cause resets the way to give to that cause's first option.
+  const pick = (c: string) => {
+    if (c === cause) return;
+    setCause(c);
+    setOption(slides.find((s) => s.cause === c)!.options[0]);
+  };
   // The card follows the slide on screen.
-  useEffect(() => setCause(slides[i].cause), [i, slides]);
+  const show = (n: number) => {
+    const next = (n + slides.length) % slides.length;
+    setI(next);
+    pick(slides[next].cause);
+  };
   const options = slides.find((s) => s.cause === cause)!.options;
-  useEffect(() => setOption(options[0]), [options]);
+  const advance = useEffectEvent(() => show(i + 1));
 
   useEffect(() => {
     // No auto-advance for people who ask the OS for reduced motion.
     if (paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setTimeout(() => setI((n) => (n + 1) % slides.length), INTERVAL);
+    const t = setTimeout(advance, INTERVAL);
     return () => clearTimeout(t);
   }, [i, paused, slides.length]);
 
@@ -127,7 +135,7 @@ export default function HeroCarousel({ slides }: { slides: Slide[] }) {
               <select
                 name="cause"
                 value={cause}
-                onChange={(e) => setCause(e.target.value)}
+                onChange={(e) => pick(e.target.value)}
                 className="w-full cursor-pointer appearance-none rounded-xl border border-white/15 bg-white/10 py-2.5 pl-3.5 pr-10 text-sm font-semibold normal-case tracking-normal text-white outline-none transition hover:border-white/30 focus:border-lime focus:ring-2 focus:ring-lime/30"
               >
                 {[...new Set(slides.map((s) => s.cause))].map((c) => <option key={c} className="text-navy">{c}</option>)}
@@ -181,8 +189,8 @@ export default function HeroCarousel({ slides }: { slides: Slide[] }) {
       </div>
 
       {/* Prev/next arrows on the left and right edges. */}
-      <button type="button" onClick={() => go(i - 1)} aria-label="Previous slide" className="absolute left-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-white/5 text-2xl backdrop-blur-md transition hover:border-white hover:bg-white hover:text-navy md:left-4">‹</button>
-      <button type="button" onClick={() => go(i + 1)} aria-label="Next slide" className="absolute right-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-white/5 text-2xl backdrop-blur-md transition hover:border-white hover:bg-white hover:text-navy md:right-4">›</button>
+      <button type="button" onClick={() => show(i - 1)} aria-label="Previous slide" className="absolute left-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-white/5 text-2xl backdrop-blur-md transition hover:border-white hover:bg-white hover:text-navy md:left-4">‹</button>
+      <button type="button" onClick={() => show(i + 1)} aria-label="Next slide" className="absolute right-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-white/5 text-2xl backdrop-blur-md transition hover:border-white hover:bg-white hover:text-navy md:right-4">›</button>
     </section>
   );
 }
