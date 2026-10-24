@@ -3,7 +3,11 @@
 import { useActionState, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { submitApplication } from "../../actions";
+import { useApi } from "@/lib/api-flags";
+import { postForm } from "@/lib/api-form";
 import { MAX_AGE, MIN_AGE, rules, yearsAgo } from "@/lib/form-rules";
+
+const submit = useApi.application ? postForm("/api/v1/applications") : submitApplication;
 
 export const field = "rounded-xl border border-rule bg-paper px-4 py-3 font-normal outline-none transition focus:border-green focus:bg-white focus:ring-4 focus:ring-green/15";
 const provinces = ["Punjab", "Sindh", "Khyber Pakhtunkhwa", "Balochistan", "Gilgit-Baltistan", "Azad Jammu & Kashmir", "Islamabad Capital Territory"];
@@ -18,7 +22,7 @@ export function L({ label, children, wide, error }: { label: string; children: R
 }
 
 export default function ApplicationForm({ kind, departments }: { kind: "member" | "volunteer"; departments: string[] }) {
-  const [state, action, pending] = useActionState(submitApplication, undefined);
+  const [state, action, pending] = useActionState(submit, undefined);
   const preset = useSearchParams().get("department");
   const [province, setProvince] = useState("");
   // The form resets after each submit; defaultValue from the last attempt refills it.

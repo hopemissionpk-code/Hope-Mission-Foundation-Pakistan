@@ -1,5 +1,5 @@
 import type { Document, Filter } from "mongodb";
-import { escapeRegex, listParams } from "../ui";
+import { escapeRegex, listParams } from "../../../../lib/filters.ts";
 
 type Kind = "member" | "volunteer";
 

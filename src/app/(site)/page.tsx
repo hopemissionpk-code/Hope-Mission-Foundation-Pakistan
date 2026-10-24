@@ -147,19 +147,21 @@ export default function Home() {
 
       {/* Who we are */}
       <section className="bg-white">
-        <div className="section-left wrap grid gap-14 py-24 md:py-32 lg:grid-cols-[5fr_6fr] lg:gap-20 xl:gap-28">
+        <div className="section-left wrap py-24 md:py-32">
+          <div className="reveal text-center">
+            <p className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.25em] text-green">
+              <span className="h-px w-8 bg-green/50" aria-hidden />
+              Who We Are
+              <span className="h-px w-8 bg-green/50" aria-hidden />
+            </p>
+            <h2 className="mt-5 font-display text-4xl font-semibold leading-[1.08] tracking-tight text-navy md:text-5xl lg:text-6xl">
+              A movement of <em className="font-normal italic text-green">service, rights</em> and hope.
+            </h2>
+          </div>
+          <div className="mt-16 grid gap-14 md:mt-24 lg:grid-cols-[5fr_6fr] lg:gap-20 xl:gap-28">
           <div className="lg:sticky lg:top-40 lg:self-start">
-            <div className="reveal">
-              <p className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.25em] text-green">
-                <span className="h-px w-8 bg-green/50" aria-hidden />
-                Who We Are
-              </p>
-              <h2 className="mt-5 font-display text-4xl font-semibold leading-[1.08] tracking-tight text-navy md:text-5xl lg:text-6xl">
-                A movement of <em className="font-normal italic text-green">service, rights</em> and hope.
-              </h2>
-            </div>
             {/* Photo collage: main photo, an inset photo and a floating badge. */}
-            <div className="reveal relative mr-6 mt-12 md:mr-12">
+            <div className="reveal relative mr-6 md:mr-12">
               <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] shadow-2xl shadow-navy/20 lg:aspect-[5/4]">
                 <Image src="/impact/volunteers.jpeg" alt="Hope Mission volunteers at a Ramadan iftar programme" fill sizes="(min-width: 1024px) 40vw, 100vw" className="object-cover" />
               </div>
@@ -176,30 +178,45 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="space-y-7 pt-4 text-base leading-[1.8] text-ink md:text-[17px] lg:pt-2">
+          <div className="space-y-7 text-base leading-[1.8] text-ink md:text-[17px]">
             <p className="font-display text-2xl leading-snug text-navy md:text-[1.75rem]">{rise(whoWeAre)}</p>
             <p>
               {rise(
                 "Our work brings together *humanitarian service and welfare*, health and the protection of life, youth development and skills, environment and social reform, *a voice for human rights*, positive social media, and strengthening Pakistan.",
               )}
             </p>
-            <p>
-              {rise(
-                "We are a network of *committed volunteers, donors, young people,* well-wishers and partners who work together to make a *real difference* in the lives of people and communities across Pakistan.",
-              )}
-            </p>
-            <p>
-              {rise(
-                "In emergencies and disasters we *reach out quickly with relief,* and we stay with affected families as they rebuild their lives and livelihoods, so they are *stronger and better prepared* for the future.",
-              )}
-            </p>
-            <blockquote className="rounded-3xl border-l-4 border-green bg-paper p-6 text-muted md:p-8">
-              {rise(promise)}
-            </blockquote>
-            <Link href="/about" className="group inline-flex items-center gap-3 font-bold text-navy">
-              <span className="border-b-2 border-green pb-0.5">Read our story</span>
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-mint text-green transition group-hover:bg-green group-hover:text-white" aria-hidden>→</span>
-            </Link>
+            {/* Extra text sits outside <details> so both buttons share one row; it shows when the details is open. */}
+            <div className="group/more space-y-7">
+              <div className="hidden space-y-7 group-has-[details[open]]/more:block">
+                <p>
+                  {rise(
+                    "We are a network of *committed volunteers, donors, young people,* well-wishers and partners who work together to make a *real difference* in the lives of people and communities across Pakistan.",
+                  )}
+                </p>
+                <p>
+                  {rise(
+                    "In emergencies and disasters we *reach out quickly with relief,* and we stay with affected families as they rebuild their lives and livelihoods, so they are *stronger and better prepared* for the future.",
+                  )}
+                </p>
+                <blockquote className="rounded-3xl border-l-4 border-green bg-paper p-6 text-muted md:p-8">
+                  {rise(promise)}
+                </blockquote>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-8 gap-y-4 border-t border-navy/10 pt-7">
+                <details className="group">
+                  <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-full bg-green px-6 py-2.5 text-sm font-bold text-white shadow-lg shadow-green/20 transition hover:-translate-y-0.5 hover:bg-navy [&::-webkit-details-marker]:hidden">
+                    <span className="group-open:hidden">Read more</span>
+                    <span className="hidden group-open:inline">Read less</span>
+                    <span className="transition group-open:rotate-180" aria-hidden>↓</span>
+                  </summary>
+                </details>
+                <Link href="/about" className="group inline-flex items-center gap-3 font-bold text-navy">
+                  <span className="border-b-2 border-green pb-0.5">Read our story</span>
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-mint text-green transition group-hover:bg-green group-hover:text-white" aria-hidden>→</span>
+                </Link>
+              </div>
+            </div>
+          </div>
           </div>
         </div>
       </section>

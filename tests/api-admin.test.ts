@@ -1,0 +1,402 @@
+import { after, before, beforeEach, describe, test } from "node:test";
+import assert from "node:assert/strict";
+import { createHash, randomBytes } from "node:crypto";
+import request from "supertest";
+import { ObjectId, type Db } from "mongodb";
+import { createApp } from "../src/backend/app.ts";
+import { can, roles, type Permission, type Role } from "../src/lib/auth/roles.ts";
+import type { Admin } from "../src/lib/auth/scope.ts";
+import { applyModels } from "../src/lib/models.ts";
+import * as appCore from "../src/lib/admin/applications.ts";
+import { saveChapter } from "../src/lib/admin/chapters.ts";
+import { updateDonation } from "../src/lib/admin/donations.ts";
+import { updateMessage } from "../src/lib/admin/messages.ts";
+import { createProject } from "../src/lib/admin/projects.ts";
+import { testDb } from "./test-db.ts";
+
+const ORIGIN = "http://localhost:3000";
+const SECRET = "test-proxy-secret-0123456789abcdef";
+const NOPE = "0123456789abcdef01234567"; // valid ObjectId that matches nothing
+let t: Awaited<ReturnType<typeof testDb>>;
+let n = 0;
+before(async () => (t = await testDb("unused")));
+after(() => t?.stop());
+
+type Seed = Awaited<ReturnType<typeof seed>>;
+
+// A fresh database with the production validators and the unique indexes the business rules rely on.
+async function freshDb(): Promise<Db> {
+  const db = t.client.db(`admin_${++n}`);
+  await applyModels(db);
+  await Promise.all([
+    db.collection("admins").createIndex({ email: 1 }, { unique: true }),
+    db.collection("sessions").createIndex({ tokenHash: 1 }, { unique: true }),
+    db.collection("projects").createIndex({ slug: 1 }, { unique: true }),
+    db.collection("chapters").createIndex({ cityLock: 1 }, { unique: true, sparse: true }),
+    db.collection("applications").createIndex({ memberId: 1 }, { unique: true, sparse: true }),
+  ]);
+  return db;
+}
+
+const now = () => new Date();
+const appDoc = (kind: "member" | "volunteer", extra: Record<string, unknown> = {}) => ({
+  kind, name: "Ayesha Khan", email: `${kind}@x.pk`, phone: "03001234567", city: "Lahore", province: "Punjab",
+  department: "Finance Team", status: "pending", active: false, consentAt: now(), createdAt: now(), ...extra,
+});
+
+async function seed(db: Db) {
+  const chA = (await db.collection("chapters").insertOne({ name: "HM Lahore", city: "Lahore", province: "Punjab", status: "active", leadership: [], published: true, updatedAt: now(), cityLock: "lahore" })).insertedId;
+  const chB = (await db.collection("chapters").insertOne({ name: "HM Karachi", city: "Karachi", province: "Sindh", status: "active", leadership: [], published: true, updatedAt: now(), cityLock: "karachi" })).insertedId;
+  const cookies = {} as Record<Role | "chapterless", string>;
+  const ids = {} as Record<Role, ObjectId>;
+  const session = async (role: Role, extra: Record<string, unknown> = {}) => {
+    const { insertedId } = await db.collection("admins").insertOne({ email: `${role}-${randomBytes(3).toString("hex")}@x.pk`, name: role, role, active: true, passwordHash: "x", createdAt: now(), ...extra });
+    const token = randomBytes(32).toString("base64url");
+    await db.collection("sessions").insertOne({ tokenHash: createHash("sha256").update(token).digest("hex"), adminId: insertedId, expiresAt: new Date(Date.now() + 3_600_000), createdAt: now() });
+    return { id: insertedId, cookie: `hm_admin=${token}` };
+  };
+  for (const role of roles) {
+    const s = await session(role, role === "chapter_manager" ? { chapterId: chA } : {});
+    cookies[role] = s.cookie;
+    ids[role] = s.id;
+  }
+  cookies.chapterless = (await session("chapter_manager")).cookie;
+  const ins = async (col: string, doc: object) => (await db.collection(col).insertOne(doc)).insertedId;
+  return {
+    chA, chB, cookies, ids,
+    memberA: await ins("applications", appDoc("member", { chapterId: chA })),
+    memberB: await ins("applications", appDoc("member", { chapterId: chB })),
+    volunteerA: await ins("applications", appDoc("volunteer", { chapterId: chA })),
+    request: await ins("chapterRequests", { name: "Bilal Ahmed", email: "b@x.pk", phone: "03001234567", city: "Sukkur", province: "Sindh", teamSize: 8, plan: "Ration drives and blood camps.", status: "pending", consentAt: now(), createdAt: now() }),
+    message: await ins("messages", { name: "Ali", email: "a@x.pk", topic: "Hi", message: "Hello there, a question.", status: "new", read: false, notes: [], createdAt: now() }),
+    spam: await ins("messages", { name: "Bot", email: "s@x.pk", topic: "Spam", message: "Buy cheap things now!!", status: "spam", read: false, notes: [], createdAt: now() }),
+    donation: await ins("donations", { receiptNo: "HM-2026-00001", token: "t".repeat(22), projectSlug: "general", projectTitle: "General Welfare", name: "Ali Raza", whatsapp: "03001234567", amount: 5000, method: "Easypaisa", status: "pending", createdAt: now() }),
+    published: await ins("projects", { title: "Clean water", slug: "clean-water", summary: "Water taps in Thar.", status: "ongoing", published: true, createdAt: now() }),
+    draft: await ins("projects", { title: "Draft plan", slug: "draft-plan", summary: "Not public yet.", status: "planned", published: false, createdAt: now() }),
+  };
+}
+
+function api(db: Db) {
+  const app = createApp({ db, allowedOrigins: [ORIGIN], proxySecret: SECRET });
+  return (method: "get" | "post" | "patch" | "delete", path: string, cookie?: string, body?: object) => {
+    let r = request(app)[method](`/api/v1/admin${path}`).set("Origin", ORIGIN);
+    if (cookie) r = r.set("Cookie", cookie);
+    return body ? r.send(body) : r;
+  };
+}
+
+// Every admin route with the permission its admin page/action requires. Mutations target a missing
+// record or send an empty body, so the matrix itself never changes data.
+const routes: [method: "get" | "post" | "patch" | "delete", path: string, permission: Permission, body?: object][] = [
+  ["get", "/dashboard", "dashboard.view"],
+  ["get", "/visitors", "dashboard.view"],
+  ["get", "/messages", "messages.manage"],
+  ["get", `/messages/${NOPE}`, "messages.manage"],
+  ["patch", `/messages/${NOPE}`, "messages.manage", { status: "resolved" }],
+  ["delete", `/messages/${NOPE}`, "messages.manage"],
+  ...(["member", "volunteer"] as const).flatMap((k) => {
+    const p = appCore.kindPermission[k];
+    return [
+      ["get", `/${k}s`, p], ["get", `/${k}s/export`, p], ["get", `/${k}s/${NOPE}`, p],
+      ["patch", `/${k}s/${NOPE}`, p, {}], ["post", `/${k}s/${NOPE}/decision`, p, { status: "approved" }], ["post", `/${k}s/${NOPE}/active`, p, { active: true }],
+    ] as typeof routes;
+  }),
+  ["get", `/members/${NOPE}/card`, "members.manage"],
+  ["get", "/chapter-requests", "chapters.approve"],
+  ["get", `/chapter-requests/${NOPE}`, "chapters.approve"],
+  ["post", `/chapter-requests/${NOPE}/decision`, "chapters.approve", { status: "approved" }],
+  ["get", "/chapters", "chapters.manage"],
+  ["get", `/chapters/prefill?from=${NOPE}`, "chapters.approve"],
+  ["get", `/chapters/${NOPE}`, "chapters.manage"],
+  ["post", "/chapters", "chapters.approve", {}],
+  ["patch", `/chapters/${NOPE}`, "chapters.manage", {}],
+  ["get", "/projects", "projects.manage"],
+  ["get", `/projects/${NOPE}`, "projects.manage"],
+  ["post", "/projects", "projects.manage", {}],
+  ["patch", `/projects/${NOPE}`, "projects.manage", {}],
+  ["delete", `/projects/${NOPE}`, "projects.manage"],
+  ["get", "/donations", "donations.view"],
+  ["get", `/donations/${NOPE}`, "donations.view"],
+  ["patch", `/donations/${NOPE}`, "donations.verify", { status: "verified" }],
+  ["get", "/users", "admins.manage"],
+  ["post", "/users", "admins.manage", {}],
+  ["patch", `/users/${NOPE}`, "admins.manage", {}],
+  ["get", "/audit", "audit.view"],
+];
+
+describe("admin API: authentication and permissions", () => {
+  let db: Db, s: Seed, call: ReturnType<typeof api>;
+  before(async () => { db = await freshDb(); s = await seed(db); call = api(db); });
+
+  test("every route needs a session (401)", async () => {
+    for (const [m, p, , b] of routes) assert.equal((await call(m, p, undefined, b)).status, 401, `${m} ${p}`);
+  });
+
+  test("every route x every role matches the permission table in roles.ts", async () => {
+    const changes = { action: { $not: /\.export$/ } }; // exports are audited by design
+    const before = await db.collection("auditLogs").countDocuments(changes);
+    for (const role of roles) {
+      for (const [m, p, perm, b] of routes) {
+        const r = await call(m, p, s.cookies[role], b);
+        // A 403 from a business rule (e.g. "only your own chapter") still means the route itself was allowed.
+        const deniedByPermission = r.status === 403 && r.body.error === "You do not have access to this.";
+        if (can(role, perm)) assert.ok(r.status !== 401 && !deniedByPermission, `${role} ${m} ${p} should be allowed, got ${r.status}`);
+        else assert.ok(deniedByPermission, `${role} ${m} ${p} should be denied, got ${r.status}`);
+      }
+    }
+    // Denied and no-op calls changed nothing: no change was audited.
+    assert.equal(await db.collection("auditLogs").countDocuments(changes), before);
+  });
+
+  test("state-changing requests from another site are blocked (CSRF)", async () => {
+    const r = await request(createApp({ db, allowedOrigins: [ORIGIN], proxySecret: SECRET })).patch(`/api/v1/admin/messages/${s.message}`).set("Cookie", s.cookies.super_admin).set("Origin", "https://evil.example").send({ status: "resolved" });
+    assert.equal(r.status, 403);
+    assert.equal((await db.collection("messages").findOne({ _id: s.message }))?.status, "new");
+  });
+
+  test("a denied role cannot modify data", async () => {
+    const r = await call("patch", `/donations/${s.donation}`, s.cookies.admin, { status: "verified" }); // admin has donations.view only
+    assert.equal(r.status, 403);
+    assert.equal((await db.collection("donations").findOne({ _id: s.donation }))?.status, "pending");
+  });
+
+  test("invalid and unknown ids are 404, never 500", async () => {
+    for (const p of ["/messages/xyz", "/members/xyz", "/chapters/xyz", "/projects/xyz", "/donations/xyz", "/chapter-requests/xyz", "/members/xyz/card"]) {
+      assert.equal((await call("get", p, s.cookies.super_admin)).status, 404, p);
+    }
+  });
+});
+
+describe("admin API: chapter-manager isolation", () => {
+  let db: Db, s: Seed, call: ReturnType<typeof api>;
+  beforeEach(async () => { db = await freshDb(); s = await seed(db); call = api(db); });
+
+  test("lists only show the manager's chapter", async () => {
+    const members = (await call("get", "/members", s.cookies.chapter_manager)).body;
+    assert.deepEqual(members.rows.map((r: { _id: string }) => r._id), [String(s.memberA)]);
+    const chapters = (await call("get", "/chapters", s.cookies.chapter_manager)).body;
+    assert.deepEqual(chapters.rows.map((r: { _id: string }) => r._id), [String(s.chA)]);
+    const csv = (await call("get", "/members/export", s.cookies.chapter_manager)).text.trim().split("\r\n");
+    assert.equal(csv.length, 2); // header + their one member
+  });
+
+  test("another chapter's records are 404 to read and to change", async () => {
+    const cm = s.cookies.chapter_manager;
+    assert.equal((await call("get", `/members/${s.memberB}`, cm)).status, 404);
+    assert.equal((await call("patch", `/members/${s.memberB}`, cm, { phone: "03001112222", email: "z@x.pk", city: "Karachi", department: "Finance Team" })).status, 404);
+    assert.equal((await call("post", `/members/${s.memberB}/decision`, cm, { status: "rejected", reason: "Not eligible" })).status, 404);
+    assert.equal((await call("get", `/chapters/${s.chB}`, cm)).status, 404);
+    assert.equal((await call("patch", `/chapters/${s.chB}`, cm, { name: "Hacked", city: "Karachi", province: "Sindh", address: "", phone: "", email: "", status: "active" })).status, 403);
+    assert.equal((await db.collection("applications").findOne({ _id: s.memberB }))?.status, "pending");
+    assert.equal((await db.collection("chapters").findOne({ _id: s.chB }))?.name, "HM Karachi");
+  });
+
+  test("a manager cannot move a member into another chapter", async () => {
+    const r = await call("patch", `/members/${s.memberA}`, s.cookies.chapter_manager, { phone: "03001112222", email: "m@x.pk", city: "Lahore", department: "Finance Team", chapterId: String(s.chB) });
+    assert.equal(r.status, 403);
+    assert.equal(r.body.error, "You can only assign people to your own chapter.");
+  });
+
+  test("a chapter manager without a chapter sees nothing", async () => {
+    assert.equal((await call("get", "/members", s.cookies.chapterless)).body.total, 0);
+    assert.equal((await call("get", "/chapters", s.cookies.chapterless)).body.total, 0);
+  });
+});
+
+describe("admin API: business rules and audit", () => {
+  let db: Db, s: Seed, call: ReturnType<typeof api>;
+  beforeEach(async () => { db = await freshDb(); s = await seed(db); call = api(db); });
+  const audits = (action: string) => db.collection("auditLogs").find({ action }).toArray();
+
+  test("membership approval: central only, one member ID, decided once, audited", async () => {
+    assert.equal((await call("post", `/members/${s.memberA}/decision`, s.cookies.chapter_manager, { status: "approved" })).status, 403);
+    const ok = await call("post", `/members/${s.memberA}/decision`, s.cookies.admin, { status: "approved" });
+    assert.equal(ok.status, 200);
+    assert.match(ok.body.memberId, /^HMF-\d{4}-00001$/);
+    assert.equal((await call("post", `/members/${s.memberA}/decision`, s.cookies.admin, { status: "rejected", reason: "Changed mind" })).status, 409);
+    assert.equal((await audits("member.approved")).length, 1);
+  });
+
+  test("rejection needs a reason; activation only after approval", async () => {
+    const r = await call("post", `/volunteers/${s.volunteerA}/decision`, s.cookies.project_manager, { status: "rejected", reason: "no" });
+    assert.equal(r.status, 400);
+    assert.equal((await call("post", `/volunteers/${s.volunteerA}/active`, s.cookies.project_manager, { active: true })).status, 409);
+    await call("post", `/volunteers/${s.volunteerA}/decision`, s.cookies.project_manager, { status: "approved" });
+    assert.equal((await call("post", `/volunteers/${s.volunteerA}/active`, s.cookies.project_manager, { active: true })).status, 200);
+    const v = await db.collection("applications").findOne({ _id: s.volunteerA });
+    assert.equal(v?.active, true);
+    assert.ok(v?.activeSince instanceof Date);
+    assert.equal((await audits("volunteer.activate")).length, 1);
+    assert.equal((await call("post", `/volunteers/${s.volunteerA}/active`, s.cookies.project_manager, { active: "yes" })).status, 400);
+  });
+
+  test("member card only for approved members", async () => {
+    assert.equal((await call("get", `/members/${s.memberA}/card`, s.cookies.admin)).status, 404);
+    await call("post", `/members/${s.memberA}/decision`, s.cookies.admin, { status: "approved" });
+    const card = await call("get", `/members/${s.memberA}/card`, s.cookies.admin);
+    assert.equal(card.status, 200);
+    assert.equal(card.body.chapter, "HM Lahore");
+  });
+
+  test("messages: opening marks read, notes append, only spam can be deleted", async () => {
+    await call("get", `/messages/${s.message}`, s.cookies.content_manager);
+    assert.equal((await db.collection("messages").findOne({ _id: s.message }))?.read, true);
+    await call("patch", `/messages/${s.message}`, s.cookies.content_manager, { status: "in_progress", note: "Called back" });
+    await call("patch", `/messages/${s.message}`, s.cookies.content_manager, { status: "resolved", note: "Done" });
+    const m = await db.collection("messages").findOne({ _id: s.message });
+    assert.deepEqual(m?.notes.map((x: { text: string }) => x.text), ["Called back", "Done"]);
+    assert.equal((await call("delete", `/messages/${s.message}`, s.cookies.content_manager)).status, 409);
+    assert.equal((await call("delete", `/messages/${s.spam}`, s.cookies.content_manager)).status, 204);
+    assert.equal((await audits("message.delete_spam")).length, 1);
+    assert.equal((await call("patch", `/messages/${s.message}`, s.cookies.content_manager, { status: { $ne: "x" } })).status, 400);
+  });
+
+  test("donations: verify sets who/when, reject clears it, notes append", async () => {
+    await call("patch", `/donations/${s.donation}`, s.cookies.finance_officer, { status: "verified", note: "Matched SMS" });
+    let d = await db.collection("donations").findOne({ _id: s.donation });
+    assert.equal(d?.status, "verified");
+    assert.ok(d?.verifiedAt);
+    assert.match(d?.verifiedBy, /^finance_officer-/);
+    await call("patch", `/donations/${s.donation}`, s.cookies.finance_officer, { status: "rejected" });
+    d = await db.collection("donations").findOne({ _id: s.donation });
+    assert.equal(d?.verifiedAt, undefined);
+    assert.equal(d?.notes.length, 1);
+    assert.equal((await audits("donation.update")).length, 2);
+  });
+
+  test("chapter requests: decide once, rejection needs a reason, prefill from approved", async () => {
+    assert.equal((await call("get", `/chapters/prefill?from=${s.request}`, s.cookies.admin)).status, 404);
+    assert.equal((await call("post", `/chapter-requests/${s.request}/decision`, s.cookies.admin, { status: "rejected" })).status, 400);
+    assert.equal((await call("post", `/chapter-requests/${s.request}/decision`, s.cookies.admin, { status: "approved" })).status, 200);
+    assert.equal((await call("post", `/chapter-requests/${s.request}/decision`, s.cookies.admin, { status: "rejected", reason: "Too late" })).status, 409);
+    assert.equal((await call("get", `/chapters/prefill?from=${s.request}`, s.cookies.admin)).body.name, "Hope Mission Sukkur");
+  });
+
+  test("chapters: one active chapter per city unless a senior role allows it", async () => {
+    const body = { name: "HM Lahore 2", city: "Lahore", province: "Punjab", address: "", phone: "", email: "", status: "active" };
+    assert.equal((await call("post", "/chapters", s.cookies.admin, body)).status, 409);
+    const ok = await call("post", "/chapters", s.cookies.admin, { ...body, duplicateException: "on", lead_name_0: "Ali Raza", lead_phone_0: "03001234567" });
+    assert.equal(ok.status, 201);
+    const c = await db.collection("chapters").findOne({ _id: new ObjectId(ok.body.id) });
+    assert.equal(c?.cityLock, undefined);
+    assert.deepEqual(c?.leadership, [{ position: "President", name: "Ali Raza", phone: "03001234567" }]);
+    // A chapter manager cannot grant the exception, even on their own chapter.
+    const cm = await call("patch", `/chapters/${s.chA}`, s.cookies.chapter_manager, { ...body, name: "HM Lahore", duplicateException: "on" });
+    assert.equal(cm.status, 403);
+    assert.equal((await audits("chapter.create")).length, 1);
+  });
+
+  test("projects: unique slug, date order, safe deletion, change list audited", async () => {
+    const base = { title: "New well", slug: "clean-water", summary: "A new water well.", description: "", objectives: "", department: "", city: "", location: "", status: "planned", coverImage: "", videoLinks: "" };
+    assert.equal((await call("post", "/projects", s.cookies.project_manager, base)).status, 409);
+    assert.equal((await call("post", "/projects", s.cookies.project_manager, { ...base, slug: "new-well", startDate: "2026-02-01", endDate: "2026-01-01" })).status, 400);
+    const created = await call("post", "/projects", s.cookies.project_manager, { ...base, slug: "new-well" });
+    assert.equal(created.status, 201);
+    await call("patch", `/projects/${created.body.id}`, s.cookies.project_manager, { ...base, slug: "new-well", title: "Newer well" });
+    assert.deepEqual((await audits("project.update"))[0].meta.changed.includes("title"), true);
+    assert.equal((await call("delete", `/projects/${s.published}`, s.cookies.project_manager)).status, 409);
+    await db.collection("donations").updateOne({ _id: s.donation }, { $set: { projectId: s.draft } });
+    assert.equal((await call("delete", `/projects/${s.draft}`, s.cookies.project_manager)).status, 409);
+    assert.equal((await call("delete", `/projects/${created.body.id}`, s.cookies.project_manager)).status, 204);
+    assert.equal((await audits("project.delete")).length, 1);
+  });
+
+  test("admin users: password rule, unique email, no self-edit, deactivation ends sessions", async () => {
+    const sa = s.cookies.super_admin;
+    assert.equal((await call("post", "/users", sa, { name: "New", email: "new@x.pk", role: "admin", password: "short" })).status, 400);
+    assert.equal((await call("post", "/users", sa, { name: "New", email: "new@x.pk", role: "admin", password: "a-long-enough-pass" })).status, 201);
+    assert.equal((await call("post", "/users", sa, { name: "New", email: "new@x.pk", role: "admin", password: "a-long-enough-pass" })).status, 409);
+    const created = await db.collection("admins").findOne({ email: "new@x.pk" });
+    assert.match(created?.passwordHash, /^scrypt\$/);
+    assert.equal((await call("patch", `/users/${s.ids.super_admin}`, sa, { role: "admin", active: "true" })).status, 403);
+    assert.equal((await call("patch", `/users/${s.ids.admin}`, sa, { role: "admin", active: "false" })).status, 200);
+    assert.equal(await db.collection("sessions").countDocuments({ adminId: s.ids.admin }), 0);
+    assert.equal((await call("get", "/dashboard", s.cookies.admin)).status, 401);
+    assert.equal((await call("patch", `/users/${s.ids.project_manager}`, sa, { role: "chapter_manager", active: "true", chapterId: NOPE })).status, 404);
+    assert.equal((await call("get", "/users", sa)).body.admins.some((a: object) => "passwordHash" in a), false);
+  });
+
+  test("audit log: read-only list with search and pagination", async () => {
+    await call("post", `/members/${s.memberA}/decision`, s.cookies.admin, { status: "under_review" });
+    const all = (await call("get", "/audit", s.cookies.admin)).body;
+    assert.equal(all.total, 1);
+    assert.equal((await call("get", "/audit?q=member.under", s.cookies.admin)).body.total, 1);
+    assert.equal((await call("get", "/audit?q=nothing-matches", s.cookies.admin)).body.total, 0);
+    assert.equal((await call("get", "/audit?q=.*", s.cookies.admin)).body.total, 0, "search text is not a regex");
+  });
+
+  test("CSV export escapes formula cells and is audited", async () => {
+    await db.collection("applications").updateOne({ _id: s.memberA }, { $set: { name: "=HYPERLINK(\"http://evil\")" } });
+    const r = await call("get", "/members/export", s.cookies.admin);
+    assert.equal(r.headers["content-type"], "text/csv; charset=utf-8");
+    assert.ok(r.text.includes(`"'=HYPERLINK(""http://evil"")"`));
+    assert.equal((await audits("member.export")).length, 1);
+  });
+
+  test("query-string operators are treated as plain text", async () => {
+    // If $exists were applied it would match both messages (spam included); as text it is ignored.
+    const r = await call("get", "/messages?status[$exists]=true", s.cookies.admin);
+    assert.equal(r.status, 200);
+    assert.equal(r.body.total, 1);
+  });
+});
+
+// The server actions call the same shared functions (src/lib/admin/*) with the signed-in admin and
+// the form's string fields. Run each operation both ways on identical data and compare the results.
+describe("admin API: old action vs new route parity", () => {
+  const clean = (d: Record<string, unknown> | null) => JSON.parse(JSON.stringify(d, (k, v) => (["_id", "at", "createdAt", "updatedAt", "reviewedAt", "verifiedAt", "actorId", "reviewedBy", "updatedBy", "createdBy", "activeSince", "consentAt", "chapterId"].includes(k) ? undefined : v)));
+  const pair = async () => {
+    const a = await freshDb(), b = await freshDb();
+    const sa = await seed(a), sb = await seed(b);
+    // Same admin identity on both sides so stored emails match.
+    const admin = (await a.collection<Admin>("admins").findOne({ _id: sa.ids.admin }))!;
+    await b.collection("admins").updateOne({ _id: sb.ids.admin }, { $set: { email: admin.email } });
+    const finance = (await a.collection<Admin>("admins").findOne({ _id: sa.ids.finance_officer }))!;
+    await b.collection("admins").updateOne({ _id: sb.ids.finance_officer }, { $set: { email: finance.email } });
+    return { a, b, sa, sb, admin, finance, call: api(b) };
+  };
+  const compare = async (a: Db, b: Db, col: string, idA: ObjectId, idB: ObjectId) => {
+    assert.deepEqual(clean(await b.collection(col).findOne({ _id: idB })), clean(await a.collection(col).findOne({ _id: idA })));
+    assert.deepEqual((await b.collection("auditLogs").find().toArray()).map((x) => x.action), (await a.collection("auditLogs").find().toArray()).map((x) => x.action));
+  };
+
+  test("membership approval", async () => {
+    const { a, b, sa, sb, admin, call } = await pair();
+    await appCore.decide(a, admin, "member", String(sa.memberA), { status: "approved", reason: "" });
+    await call("post", `/members/${sb.memberA}/decision`, sb.cookies.admin, { status: "approved", reason: "" });
+    await compare(a, b, "applications", sa.memberA, sb.memberA);
+  });
+
+  test("donation verification with a note", async () => {
+    const { a, b, sa, sb, finance, call } = await pair();
+    await updateDonation(a, finance, String(sa.donation), { status: "verified", note: "Matched" });
+    await call("patch", `/donations/${sb.donation}`, sb.cookies.finance_officer, { status: "verified", note: "Matched" });
+    await compare(a, b, "donations", sa.donation, sb.donation);
+  });
+
+  test("message update", async () => {
+    const { a, b, sa, sb, admin, call } = await pair();
+    await updateMessage(a, admin, String(sa.message), { status: "resolved", note: "Answered", read: "true" });
+    await call("patch", `/messages/${sb.message}`, sb.cookies.admin, { status: "resolved", note: "Answered", read: "true" });
+    await compare(a, b, "messages", sa.message, sb.message);
+  });
+
+  test("project and chapter creation", async () => {
+    const { a, b, admin, sb, call } = await pair();
+    const project = { title: "New well", slug: "new-well", summary: "A new water well.", description: "", objectives: "One\nTwo", department: "", city: "Thar", location: "", status: "planned", coverImage: "", videoLinks: "", published: "on" };
+    const pa = await createProject(a, admin, project);
+    const pb = await call("post", "/projects", sb.cookies.admin, project);
+    await compare(a, b, "projects", new ObjectId((pa as { id: string }).id), new ObjectId(pb.body.id));
+    const chapter = { name: "HM Multan", city: "Multan", province: "Punjab", address: "", phone: "", email: "", status: "active", published: "on", lead_name_1: "Sara", lead_phone_1: "03001234567" };
+    const ca = await saveChapter(a, admin, null, chapter);
+    const cb = await call("post", "/chapters", sb.cookies.admin, chapter);
+    await compare(a, b, "chapters", new ObjectId((ca as { id: string }).id), new ObjectId(cb.body.id));
+  });
+
+  test("the same error messages either way", async () => {
+    const { a, sa, admin, sb, call } = await pair();
+    const viaAction = await appCore.decide(a, admin, "member", String(sa.memberA), { status: "rejected", reason: "no" });
+    const viaApi = await call("post", `/members/${sb.memberA}/decision`, sb.cookies.admin, { status: "rejected", reason: "no" });
+    assert.equal(viaApi.body.error, (viaAction as { error: string }).error);
+  });
+});

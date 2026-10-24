@@ -5,6 +5,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   images: { formats: ["image/avif", "image/webp"] },
   partialPrefetching: true,
+  // The Express API is served on this same origin, so the admin cookie and same-origin checks just work.
+  // Off unless API_URL is set (e.g. http://localhost:4000).
+  async rewrites() {
+    return process.env.API_URL ? [{ source: "/api/v1/:path*", destination: `${process.env.API_URL}/api/v1/:path*` }] : [];
+  },
   turbopack: {
     rules: {
       "*.css": {

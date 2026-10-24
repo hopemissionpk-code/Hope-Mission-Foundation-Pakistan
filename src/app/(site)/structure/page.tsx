@@ -33,7 +33,7 @@ export default function Structure() {
                 <li key={m.name} className="rise w-full max-w-96 text-center">
                   <div className="relative ml-2 mt-2">
                     <span className="absolute -left-2 -top-2 h-full w-full rounded-md border-2 border-green" aria-hidden />
-                    <PhotoSlot label={m.name} src={m.photo} className="aspect-square rounded-md" sizes="384px" />
+                    <PhotoSlot label={m.name} src={m.photo} className="aspect-[5/7] rounded-md" sizes="384px" />
                   </div>
                   <p className="mt-4 font-bold">{m.name}</p>
                   <p className="text-sm font-semibold text-green">{m.role}</p>

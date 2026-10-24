@@ -2,14 +2,18 @@
 
 import { useActionState } from "react";
 import { submitContact } from "../actions";
+import { useApi } from "@/lib/api-flags";
+import { postForm } from "@/lib/api-form";
 import { rules } from "@/lib/form-rules";
+
+const submit = useApi.contact ? postForm("/api/v1/contact") : submitContact;
 
 function Err({ msg }: { msg?: string[] }) {
   return msg ? <span role="alert" className="text-sm font-semibold text-red">{msg[0]}</span> : null;
 }
 
 export default function ContactForm({ topics }: { topics: string[] }) {
-  const [state, action, pending] = useActionState(submitContact, undefined);
+  const [state, action, pending] = useActionState(submit, undefined);
   // The form resets after each submit; defaultValue from the last attempt refills it.
   const v = state?.values ?? {};
   const e = state?.fieldErrors ?? {};

@@ -2,9 +2,30 @@
 
 import { useActionState } from "react";
 import { login } from "@/app/admin/actions";
+import { useApi } from "@/lib/api-flags";
+
+type State = { error?: string } | undefined;
+
+// Sign in through the Express API (used only when useApi.auth is on): same messages; on success a full
+// navigation, so the admin pages read the new cookie.
+async function postLogin(_prev: State, form: FormData): Promise<State> {
+  try {
+    const res = await fetch("/api/v1/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: form.get("email"), password: form.get("password") }) });
+    if (res.ok) {
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full load so server pages read the new cookie
+      window.location.assign("/admin");
+      return undefined;
+    }
+    return { error: (await res.json().catch(() => null))?.error ?? "Something went wrong. Please try again." };
+  } catch {
+    return { error: "Could not reach the server. Check your connection and try again." };
+  }
+}
+
+const submit = useApi.auth ? postLogin : login;
 
 export default function LoginForm() {
-  const [state, action, pending] = useActionState(login, undefined);
+  const [state, action, pending] = useActionState(submit, undefined);
   return (
     <form action={action} className="mt-8 grid gap-5">
       <label className="grid gap-1.5 text-sm font-semibold">

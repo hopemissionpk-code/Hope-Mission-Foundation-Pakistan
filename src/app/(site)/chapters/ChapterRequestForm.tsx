@@ -2,12 +2,16 @@
 
 import { useActionState, useState } from "react";
 import { submitChapterRequest } from "../actions";
+import { useApi } from "@/lib/api-flags";
+import { postForm } from "@/lib/api-form";
 import { field, L } from "../join/[kind]/ApplicationForm";
 import { provinces } from "@/app/admin/(panel)/chapters/options";
 import { rules } from "@/lib/form-rules";
 
+const submit = useApi.chapterRequest ? postForm("/api/v1/chapter-requests") : submitChapterRequest;
+
 export default function ChapterRequestForm() {
-  const [state, action, pending] = useActionState(submitChapterRequest, undefined);
+  const [state, action, pending] = useActionState(submit, undefined);
   // The form resets after each submit; defaultValue from the last attempt refills it.
   const v = state?.values ?? {};
   const e = state?.fieldErrors ?? {};

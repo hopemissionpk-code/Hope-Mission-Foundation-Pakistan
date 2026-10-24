@@ -1,10 +1,10 @@
 import { after, before, describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { MongoClient, ObjectId, type Db } from "mongodb";
+import { ObjectId, type Db } from "mongodb";
 import { applyModels, changes, compact } from "../src/lib/models.ts";
+import { testDb } from "./test-db.ts";
 
-// Runs against a throwaway database that is dropped afterwards; real data is never touched.
-const uri = process.env.DATABASE_URL;
+// Runs against an in-memory MongoDB (tests/test-db.ts); the live database is never touched.
 const now = new Date();
 
 const valid: Record<string, Record<string, unknown>> = {
@@ -24,20 +24,18 @@ const enumField: Record<string, string> = {
   applications: "status", chapterRequests: "status", messages: "status", donations: "status", chapters: "status", projects: "status", admins: "role",
 };
 
-describe("database models", { skip: !uri && "DATABASE_URL not set" }, () => {
-  let client: MongoClient;
+describe("database models", () => {
+  let stop: () => Promise<void>;
   let d: Db;
   const rejected = (name: string, doc: Record<string, unknown>) =>
     assert.rejects(d.collection(name).insertOne(doc), (e: { code?: number }) => e.code === 121, `${name} should reject ${JSON.stringify(doc)}`);
 
   before(async () => {
-    client = await MongoClient.connect(uri!);
-    d = client.db(`hope_mission_model_test_${process.pid}`);
+    ({ db: d, stop } = await testDb("hope_mission_model_test"));
     await applyModels(d);
   });
   after(async () => {
-    await d?.dropDatabase();
-    await client?.close();
+    await stop?.();
   });
 
   for (const [name, doc] of Object.entries(valid)) {

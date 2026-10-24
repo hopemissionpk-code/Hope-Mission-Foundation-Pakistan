@@ -6,6 +6,8 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { org } from "@/lib/content";
 import { waNumber } from "@/lib/form-rules";
+import { useApi } from "@/lib/api-flags";
+import { receiptFields } from "@/lib/submissions";
 import PrintButton from "./PrintButton";
 
 // Each receipt is read from the database per request.
@@ -20,6 +22,15 @@ const statusCopy = {
   rejected: { label: "Payment not found", tone: "bg-red/10 text-red", note: `We could not match this donation with a payment. Please contact us on ${org.phone} with your transaction details.` },
 };
 
+async function loadReceipt(token: string): Promise<Donation | null> {
+  if (!(useApi.receipt && process.env.API_URL)) return (await db()).collection<Donation>("donations").findOne({ token }, { projection: receiptFields });
+  const res = await fetch(`${process.env.API_URL}/api/v1/donations/receipt/${token}`, { cache: "no-store" });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Receipt API returned ${res.status}`);
+  const r = await res.json();
+  return { ...r, createdAt: new Date(r.createdAt), verifiedAt: r.verifiedAt ? new Date(r.verifiedAt) : undefined };
+}
+
 const pkr = (n: number) => `PKR ${n.toLocaleString("en-PK")}`;
 const karachi = (d: Date) => d.toLocaleString("en-PK", { timeZone: "Asia/Karachi", day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" });
 
@@ -27,10 +38,7 @@ export default async function Receipt({ params }: PageProps<"/donate/receipt/[to
   const { token } = await params;
   // Tokens are 16 random bytes in base64url; anything else cannot be a receipt.
   if (!/^[\w-]{22}$/.test(token)) notFound();
-  const [r, h] = await Promise.all([
-    (await db()).collection<Donation>("donations").findOne({ token }),
-    headers(),
-  ]);
+  const [r, h] = await Promise.all([loadReceipt(token), headers()]);
   if (!r) notFound();
   const status = statusCopy[r.status];
   const link = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}/donate/receipt/${token}`;

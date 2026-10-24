@@ -1,0 +1,105 @@
+import { describe, test } from "node:test";
+import assert from "node:assert/strict";
+import { z } from "zod";
+import { parseApplication, parseChapterRequest, parseContact, parseDonation } from "../src/lib/schemas/public.ts";
+import { adminCreateSchema, chapterSchema, decisionSchema, projectSchema } from "../src/lib/schemas/admin.ts";
+
+const errors = (r: { success: boolean; error?: z.ZodError }): Record<string, string[] | undefined> => (r.success ? {} : z.flattenError(r.error!).fieldErrors);
+
+const contact = { name: "Muhammad Ali", email: " Ali@Gmail.com ", phone: "0300-1234567", topic: "Donation", message: "I would like to know more about your work." };
+const member = {
+  kind: "member", name: "Ayesha Khan", email: "ayesha@x.pk", phone: "03001234567", city: "Lahore", province: "Punjab",
+  dateOfBirth: "1995-05-01", profession: "Teacher", education: "MA", skills: "Teaching, writing", department: "Finance Team", chapterPreference: "Lahore", consent: "on",
+};
+const chapterReq = { name: "Bilal Ahmed", email: "b@x.pk", phone: "+923001234567", city: "Sukkur", province: "Sindh", profession: "Engineer", teamSize: "8", plan: "Ration drives and blood donation camps every month.", consent: "on" };
+const donation = { project: "", name: "Ali Raza", whatsapp: "03001234567", amount: "5,000", method: "Easypaisa" };
+
+describe("public form schemas", () => {
+  test("contact: valid input is normalised", () => {
+    const r = parseContact(contact);
+    assert.ok(r.success);
+    assert.equal(r.data.email, "ali@gmail.com");
+  });
+
+  test("contact: shows the same messages as the website", () => {
+    const e = errors(parseContact({ ...contact, name: "A1", phone: "12345", message: "short" }));
+    assert.deepEqual(e.name, ["Use letters only (at least 2), e.g. Muhammad Ali."]);
+    assert.deepEqual(e.phone, ["Enter a Pakistani mobile number, e.g. 0300-1234567."]);
+    assert.deepEqual(e.message, ["Your message is too short (at least 20 characters)."]);
+  });
+
+  test("application: member needs no availability or experience", () => {
+    assert.ok(parseApplication(member).success);
+  });
+
+  test("application: volunteer must give availability and experience", () => {
+    const e = errors(parseApplication({ ...member, kind: "volunteer" }));
+    assert.deepEqual(e.availability, ["Enter your availability (at least 3 characters)."]);
+    assert.deepEqual(e.experience, ["Enter your experience, or write \"None\"."]);
+    assert.ok(parseApplication({ ...member, kind: "volunteer", availability: "Weekends", experience: "None" }).success);
+  });
+
+  test("application: missing consent and too young are rejected", () => {
+    const { consent: _, ...noConsent } = member;
+    assert.deepEqual(errors(parseApplication(noConsent)).consent, ["Please accept the privacy notice."]);
+    const young = new Date(); young.setFullYear(young.getFullYear() - 5);
+    assert.deepEqual(errors(parseApplication({ ...member, dateOfBirth: young.toISOString().slice(0, 10) })).dateOfBirth, ["You must be at least 12 years old."]);
+  });
+
+  test("application: missing optional fields get defaults, not 'Required'", () => {
+    const { profession: _, ...rest } = member;
+    assert.deepEqual(errors(parseApplication(rest)).profession, ["Enter your profession (at least 2 characters)."]);
+  });
+
+  test("chapter request: team size is coerced and bounded", () => {
+    const r = parseChapterRequest(chapterReq);
+    assert.ok(r.success);
+    assert.equal(r.data.teamSize, 8);
+    assert.deepEqual(errors(parseChapterRequest({ ...chapterReq, teamSize: "501" })).teamSize, ["Enter 500 or fewer."]);
+  });
+
+  test("donation: amount with commas is accepted, reference defaults to empty", async () => {
+    const { donationCauses } = await import("../src/lib/content.ts");
+    const r = parseDonation({ ...donation, project: donationCauses[0].slug });
+    assert.ok(r.success);
+    assert.equal(r.data.amount, 5000);
+    assert.equal(r.data.reference, "");
+  });
+
+  test("donation: unknown project, small amount and unknown method are rejected", () => {
+    const e = errors(parseDonation({ ...donation, project: "nope", amount: "50", method: "Bitcoin" }));
+    assert.deepEqual(e.project, ["Choose a project to support."]);
+    assert.deepEqual(e.amount, ["The smallest amount is PKR 100."]);
+    assert.deepEqual(e.method, ["Choose how you sent the money."]);
+  });
+
+  test("mongo operator objects are rejected, not passed through", () => {
+    assert.equal(parseContact({ ...contact, email: { $ne: "" } } as unknown as Record<string, string>).success, false);
+  });
+});
+
+describe("admin schemas", () => {
+  test("decision only allows the three outcomes", () => {
+    assert.ok(decisionSchema.safeParse({ status: "approved", reason: "" }).success);
+    assert.equal(decisionSchema.safeParse({ status: "pending", reason: "" }).success, false);
+  });
+
+  test("project slug format and date order", () => {
+    const base = { title: "Clean water", slug: "clean-water", summary: "Water taps in Thar.", description: "", objectives: "", department: "", city: "", location: "", status: "ongoing", coverImage: "", videoLinks: "" };
+    assert.ok(projectSchema.safeParse(base).success);
+    assert.equal(projectSchema.safeParse({ ...base, slug: "Clean Water" }).success, false);
+    assert.equal(projectSchema.safeParse({ ...base, startDate: "2026-02-01", endDate: "2026-01-01" }).success, false);
+  });
+
+  test("chapter checkboxes become booleans", () => {
+    const r = chapterSchema.safeParse({ name: "HM Lahore", city: "Lahore", province: "Punjab", address: "", phone: "", email: "", status: "active", published: "on" });
+    assert.ok(r.success);
+    assert.equal(r.data.published, true);
+    assert.equal(r.data.duplicateException, false);
+  });
+
+  test("new admin password needs 12 characters", () => {
+    const r = adminCreateSchema.safeParse({ name: "Ali", email: "a@x.pk", role: "admin", password: "short", chapterId: "" });
+    assert.equal(r.success, false);
+  });
+});

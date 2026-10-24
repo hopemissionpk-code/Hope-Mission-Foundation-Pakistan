@@ -3,8 +3,12 @@
 import { useActionState, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { submitDonation } from "../actions";
+import { useApi } from "@/lib/api-flags";
+import { postForm } from "@/lib/api-form";
 import { rules } from "@/lib/form-rules";
 import { field, L } from "../join/[kind]/ApplicationForm";
+
+const submit = useApi.donation ? postForm("/api/v1/donations") : submitDonation;
 
 const quickAmounts = [1000, 2500, 5000, 10000, 25000];
 // Slightly shorter fields than the other public forms, so the whole form fits on one screen.
@@ -22,7 +26,7 @@ export default function DonateFormWithPreset({ causes, methods }: Props) {
 }
 
 function DonateForm({ causes, methods, project: presetProject, amount: presetAmount }: Props & { project: string; amount: string }) {
-  const [state, action, pending] = useActionState(submitDonation, undefined);
+  const [state, action, pending] = useActionState(submit, undefined);
   // Controlled fields keep their value after a failed submit; the rest refill from the last attempt.
   const v = state?.values ?? {};
   const e = state?.fieldErrors ?? {};

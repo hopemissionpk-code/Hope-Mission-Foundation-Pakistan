@@ -3,6 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { logout } from "@/app/admin/actions";
+import { useApi } from "@/lib/api-flags";
+import LogoutButton from "./LogoutButton";
 import { requireAdmin } from "@/lib/auth/session";
 import { can, roleLabels, type Permission } from "@/lib/auth/roles";
 import AdminNav, { type NavItem } from "./AdminNav";
@@ -63,9 +65,11 @@ async function Shell({ children }: { children: React.ReactNode }) {
             </summary>
             <div className="absolute right-0 z-20 mt-2 w-56 rounded-xl border border-rule bg-white p-2 shadow-lg">
               <p className="truncate px-3 py-2 text-xs text-muted">{admin.email}</p>
-              <form action={logout}>
-                <button className="w-full rounded-lg px-3 py-2 text-left text-sm font-semibold text-red hover:bg-paper">Sign out</button>
-              </form>
+              {useApi.auth ? <LogoutButton /> : (
+                <form action={logout}>
+                  <button className="w-full rounded-lg px-3 py-2 text-left text-sm font-semibold text-red hover:bg-paper">Sign out</button>
+                </form>
+              )}
             </div>
           </details>
         </header>

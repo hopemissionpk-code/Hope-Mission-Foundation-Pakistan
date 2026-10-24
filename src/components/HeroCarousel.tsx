@@ -180,30 +180,9 @@ export default function HeroCarousel({ slides }: { slides: Slide[] }) {
         </form>
       </div>
 
-      {/* Controls: counter, one progress bar per slide, and arrows. */}
-      <div className="wrap pb-8 lg:absolute lg:inset-x-0 lg:bottom-0 lg:pb-10">
-        <div className="flex items-center gap-4 md:gap-6">
-          <p className="shrink-0 text-sm font-bold tabular-nums text-white/90" aria-live="polite">
-            {String(i + 1).padStart(2, "0")} <span className="text-white/40">/ {String(slides.length).padStart(2, "0")}</span>
-          </p>
-          <div className="flex flex-1 gap-1.5 lg:max-w-md">
-            {slides.map((s, n) => (
-              <button key={n} type="button" onClick={() => go(n)} aria-label={`Show slide ${n + 1}: ${s.cause}`} aria-current={n === i} className="group h-6 flex-1 py-2.5">
-                <span className="block h-full overflow-hidden rounded-full bg-white/20 transition group-hover:bg-white/40">
-                  {n < i && <span className="block h-full bg-white/70" />}
-                  {n === i && (
-                    <span key={`${i}-${paused}`} className={`block h-full bg-lime ${paused ? "" : "hero-fill"}`} style={{ "--d": `${INTERVAL}ms` } as React.CSSProperties} />
-                  )}
-                </span>
-              </button>
-            ))}
-          </div>
-          <div className="flex shrink-0 gap-2">
-            <button type="button" onClick={() => go(i - 1)} aria-label="Previous slide" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/5 text-xl backdrop-blur-md transition hover:border-white hover:bg-white hover:text-navy">‹</button>
-            <button type="button" onClick={() => go(i + 1)} aria-label="Next slide" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/5 text-xl backdrop-blur-md transition hover:border-white hover:bg-white hover:text-navy">›</button>
-          </div>
-        </div>
-      </div>
+      {/* Prev/next arrows on the left and right edges. */}
+      <button type="button" onClick={() => go(i - 1)} aria-label="Previous slide" className="absolute left-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-white/5 text-2xl backdrop-blur-md transition hover:border-white hover:bg-white hover:text-navy md:left-4">‹</button>
+      <button type="button" onClick={() => go(i + 1)} aria-label="Next slide" className="absolute right-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-white/5 text-2xl backdrop-blur-md transition hover:border-white hover:bg-white hover:text-navy md:right-4">›</button>
     </section>
   );
 }

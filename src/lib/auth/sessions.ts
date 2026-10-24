@@ -1,0 +1,56 @@
+// Admin sessions and login, shared by the Next app and the Express API (no Next imports), so both
+// create, read and end exactly the same session records and set the same cookie.
+import { createHash, randomBytes } from "node:crypto";
+import type { Db, ObjectId } from "mongodb";
+import { writeAudit } from "../admin/core.ts";
+import { verifyPassword } from "./password.ts";
+import type { Admin } from "./scope.ts";
+
+export const SESSION_COOKIE = "hm_admin";
+const TTL_MS = 8 * 60 * 60 * 1000; // 8h, sliding is not needed for an admin tool
+const MAX_FAILURES = 5; // per email within LOCK_MS
+const LOCK_MS = 15 * 60 * 1000; // matches the TTL index on loginAttempts.at, which only cleans up
+
+// Secure in production as before; callers may also force it (e.g. the request arrived over HTTPS).
+export const cookieOptions = (expires: Date, secure = process.env.NODE_ENV === "production") => ({ httpOnly: true, secure, sameSite: "lax" as const, path: "/", expires });
+
+// The cookie holds a random token; only its hash is stored, so a DB leak cannot be replayed as a session.
+const hash = (token: string) => createHash("sha256").update(token).digest("hex");
+
+export async function startSession(db: Db, adminId: ObjectId) {
+  const token = randomBytes(32).toString("base64url");
+  const expiresAt = new Date(Date.now() + TTL_MS);
+  await db.collection("sessions").insertOne({ tokenHash: hash(token), adminId, expiresAt, createdAt: new Date() });
+  return { token, expiresAt };
+}
+
+export async function endSession(db: Db, token: string) {
+  await db.collection("sessions").deleteOne({ tokenHash: hash(token) });
+}
+
+export async function sessionAdmin(db: Db, token: string): Promise<Admin | null> {
+  const session = await db.collection("sessions").findOne({ tokenHash: hash(token), expiresAt: { $gt: new Date() } });
+  if (!session) return null;
+  return db.collection<Admin>("admins").findOne({ _id: session.adminId, active: true }, { projection: { passwordHash: 0 } });
+}
+
+// The login check, in its original order and with its original messages. The caller validates the input
+// (loginSchema) and sets the cookie. Only attempts from the last 15 minutes count, so the lock ends on time
+// instead of whenever the TTL monitor next runs.
+export async function attemptLogin(db: Db, email: string, password: string) {
+  const attempts = db.collection("loginAttempts");
+  if ((await attempts.countDocuments({ email, at: { $gt: new Date(Date.now() - LOCK_MS) } })) >= MAX_FAILURES) return { error: "Too many failed attempts. Try again in 15 minutes.", code: 429 } as const;
+
+  const admin = await db.collection("admins").findOne({ email, active: true });
+  // Same message for unknown email and wrong password, so accounts cannot be enumerated.
+  if (!admin || !(await verifyPassword(password, admin.passwordHash))) {
+    await attempts.insertOne({ email, at: new Date() });
+    return { error: "Email or password is incorrect.", code: 401 } as const;
+  }
+
+  await attempts.deleteMany({ email });
+  const session = await startSession(db, admin._id);
+  await db.collection("admins").updateOne({ _id: admin._id }, { $set: { lastLoginAt: new Date() } });
+  await writeAudit(db, { _id: admin._id, email }, "auth.login");
+  return session;
+}
