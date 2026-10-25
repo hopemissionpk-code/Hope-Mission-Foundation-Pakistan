@@ -17,7 +17,7 @@ export default function ChapterForm({ action, values = {}, submitLabel, canExcep
   const lead = (p: string) => v.leadership?.find((l) => l.position === p);
   return (
     <form action={formAction} className="grid gap-6">
-      <fieldset className="grid gap-4 rounded-xl border border-rule bg-white p-5 sm:grid-cols-2">
+      <fieldset className="grid gap-4 rounded-2xl border border-rule bg-white shadow-sm p-5 sm:grid-cols-2">
         <legend className="px-1 font-bold">Chapter</legend>
         <Field label="Chapter name"><input name="name" required minLength={3} defaultValue={v.name} className={inputClass} /></Field>
         <Field label="City"><input name="city" required minLength={2} defaultValue={v.city} className={inputClass} /></Field>
@@ -38,7 +38,7 @@ export default function ChapterForm({ action, values = {}, submitLabel, canExcep
         </Field>
       </fieldset>
 
-      <fieldset className="rounded-xl border border-rule bg-white p-5">
+      <fieldset className="rounded-2xl border border-rule bg-white shadow-sm p-5">
         <legend className="px-1 font-bold">Leadership</legend>
         <p className="text-sm text-muted">Leave a position blank if it is not filled yet. Linking to registered members arrives with the membership module.</p>
         <div className="mt-4 grid gap-3">
@@ -54,12 +54,12 @@ export default function ChapterForm({ action, values = {}, submitLabel, canExcep
         </div>
       </fieldset>
 
-      <div className="flex flex-wrap items-center gap-6 rounded-xl border border-rule bg-white p-5">
+      <div className="flex flex-wrap items-center gap-6 rounded-2xl border border-rule bg-white shadow-sm p-5">
         <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="published" defaultChecked={v.published} className="h-4 w-4 accent-green" /> Show on the website</label>
         {canException && (
           <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="duplicateException" defaultChecked={v.duplicateException} className="h-4 w-4 accent-green" /> Allow another active chapter in this city</label>
         )}
-        <button disabled={pending} className="ml-auto rounded-lg bg-green px-5 py-2.5 text-sm font-bold text-white hover:bg-green-dark disabled:opacity-60">{pending ? "Saving…" : submitLabel}</button>
+        <button disabled={pending} className="ml-auto rounded-xl bg-green px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-green/20 transition hover:bg-green-dark disabled:opacity-60">{pending ? "Saving…" : submitLabel}</button>
       </div>
       {state?.error && <p role="alert" className="rounded-lg bg-red/10 px-4 py-3 text-sm font-semibold text-red">{state.error}</p>}
     </form>

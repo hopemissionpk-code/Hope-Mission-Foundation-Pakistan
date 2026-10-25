@@ -22,7 +22,7 @@ export default function DecisionForm({ id }: { id: string }) {
       <button
         disabled={pending}
         onClick={(e) => { if (choice !== "under_review" && !confirm(`${choice === "approved" ? "Approve" : "Reject"} this chapter request?`)) e.preventDefault(); }}
-        className="rounded-lg bg-green px-4 py-2 text-sm font-bold text-white hover:bg-green-dark disabled:opacity-60"
+        className="rounded-xl bg-green px-4 py-2 text-sm font-bold text-white shadow-md shadow-green/20 transition hover:bg-green-dark disabled:opacity-60"
       >
         {pending ? "Saving…" : "Save decision"}
       </button>

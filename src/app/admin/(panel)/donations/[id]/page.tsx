@@ -36,7 +36,7 @@ export default async function DonationPage({ params }: PageProps<"/admin/donatio
       <PageHeader title={`Receipt ${r.receiptNo}`} intro={`${r.name} · ${r.projectTitle}`} />
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
         <div className="grid content-start gap-4">
-          <section className="rounded-xl border border-rule bg-white p-5">
+          <section className="rounded-2xl border border-rule bg-white shadow-sm p-5">
             <div className="flex items-center justify-between gap-4">
               <Badge value={r.status} />
               <a href={`/donate/receipt/${r.token}`} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-green hover:underline">Open donor receipt ↗</a>
@@ -47,7 +47,7 @@ export default async function DonationPage({ params }: PageProps<"/admin/donatio
               ))}
             </dl>
           </section>
-          <section className="rounded-xl border border-rule bg-white p-5">
+          <section className="rounded-2xl border border-rule bg-white shadow-sm p-5">
             <h2 className="font-bold">Internal notes</h2>
             {(r.notes ?? []).length === 0 ? <p className="mt-2 text-sm text-muted">No notes yet.</p> : (
               <ul className="mt-3 grid gap-3 text-sm">
@@ -62,7 +62,7 @@ export default async function DonationPage({ params }: PageProps<"/admin/donatio
         <div className="grid content-start gap-4">
           {can(me.role, "donations.verify")
             ? <DonationForm id={id} status={r.status} />
-            : <p className="rounded-xl border border-rule bg-white p-5 text-sm text-muted">Only the finance team can confirm donations.</p>}
+            : <p className="rounded-2xl border border-rule bg-white shadow-sm p-5 text-sm text-muted">Only the finance team can confirm donations.</p>}
         </div>
       </div>
     </div>

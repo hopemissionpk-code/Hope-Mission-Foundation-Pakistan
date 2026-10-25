@@ -42,12 +42,12 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/admin/p
         <select id="sort" name="sort" defaultValue={sort} className={`${inputClass} w-auto!`}>
           <option value="updated">Recently updated</option><option value="title">Title A–Z</option><option value="start">Start date</option>
         </select>
-        <button className="rounded-lg bg-navy px-4 py-2 text-sm font-bold text-white">Apply</button>
+        <button className="rounded-xl bg-navy px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-ink">Apply</button>
       </form>
 
-      <div className="overflow-x-auto rounded-xl border border-rule bg-white">
+      <div className="overflow-x-auto rounded-2xl border border-rule bg-white shadow-sm">
         <table className="w-full text-left text-sm">
-          <thead className="bg-paper text-xs uppercase tracking-wide text-muted">
+          <thead className="border-b border-rule bg-paper/70 text-[11px] font-bold uppercase tracking-wider text-muted">
             <tr><th className="px-4 py-3">Project</th><th className="px-4 py-3">City</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Website</th><th className="px-4 py-3">Updated</th></tr>
           </thead>
           <tbody className="divide-y divide-rule">
@@ -55,7 +55,7 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/admin/p
               <tr><td colSpan={5} className="px-4 py-10 text-center text-muted">{q || status ? "No projects match these filters." : "No projects yet. Create the first one."}</td></tr>
             )}
             {rows.map((r) => (
-              <tr key={String(r._id)} className="hover:bg-paper">
+              <tr key={String(r._id)} className="transition hover:bg-mint/40">
                 <td className="px-4 py-3 font-semibold"><Link href={`/admin/projects/${r._id}`} className="hover:text-green">{r.title}</Link>{r.featured && <span className="ml-2 text-xs text-green">★ Featured</span>}</td>
                 <td className="px-4 py-3">{r.city || "—"}</td>
                 <td className="px-4 py-3"><Badge value={r.status} /></td>

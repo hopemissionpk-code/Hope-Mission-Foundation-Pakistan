@@ -24,14 +24,14 @@ export default async function UsersPage() {
         <p className="mt-1 text-muted">Only Super Admins can add people or change roles. Every change is recorded in the audit log.</p>
       </div>
 
-      <section className="rounded-xl border border-rule bg-white p-5">
+      <section className="rounded-2xl border border-rule bg-white shadow-sm p-5">
         <h2 className="mb-4 font-bold">Add an admin</h2>
         <CreateAdminForm chapters={chapters} />
       </section>
 
-      <div className="overflow-x-auto rounded-xl border border-rule bg-white">
+      <div className="overflow-x-auto rounded-2xl border border-rule bg-white shadow-sm">
         <table className="w-full text-left text-sm">
-          <thead className="bg-paper text-xs uppercase tracking-wide text-muted">
+          <thead className="border-b border-rule bg-paper/70 text-[11px] font-bold uppercase tracking-wider text-muted">
             <tr><th className="px-4 py-3">Name</th><th className="px-4 py-3">Email</th><th className="px-4 py-3">Last sign-in</th><th className="px-4 py-3">Role and status</th></tr>
           </thead>
           <tbody className="divide-y divide-rule">

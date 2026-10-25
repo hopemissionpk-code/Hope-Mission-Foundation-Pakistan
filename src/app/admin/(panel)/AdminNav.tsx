@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import Icon from "@/components/Icon";
 
-export type NavItem = { href: string; label: string; group: string };
+export type NavItem = { href: string; label: string; group: string; icon: string };
 
 export default function AdminNav({ items }: { items: NavItem[] }) {
   const path = usePathname();
@@ -20,8 +21,9 @@ export default function AdminNav({ items }: { items: NavItem[] }) {
                 <Link
                   href={i.href}
                   aria-current={active(i.href) ? "page" : undefined}
-                  className={`block rounded-lg px-3 py-2 text-sm font-semibold transition ${active(i.href) ? "bg-white text-green-dark" : "text-white/85 hover:bg-white/10"}`}
+                  className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition ${active(i.href) ? "bg-white text-green-dark shadow-md shadow-black/10" : "text-white/80 hover:bg-white/10 hover:text-white"}`}
                 >
+                  <Icon name={i.icon} className={`h-[18px] w-[18px] shrink-0 ${active(i.href) ? "text-green" : "text-lime/80"}`} />
                   {i.label}
                 </Link>
               </li>

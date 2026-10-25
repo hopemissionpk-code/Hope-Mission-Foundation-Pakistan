@@ -45,6 +45,14 @@ async function ensureIndexes(d: Db) {
     d.collection("donations").createIndex({ receiptNo: 1 }, { unique: true }),
     d.collection("donations").createIndex({ status: 1, createdAt: -1 }),
     d.collection("donations").createIndex({ projectId: 1 }),
+    // Analytics read donations and messages by date across every status.
+    d.collection("donations").createIndex({ createdAt: -1 }),
+    d.collection("messages").createIndex({ createdAt: -1 }),
+    d.collection("tasks").createIndex({ status: 1, updatedAt: -1 }),
+    d.collection("tasks").createIndex({ assigneeId: 1, status: 1 }),
+    d.collection("tasks").createIndex({ creatorId: 1 }),
+    d.collection("tasks").createIndex({ chapterId: 1 }),
+    d.collection("tasks").createIndex({ dueAt: 1 }),
     // Visitor log keeps 90 days.
     d.collection("pageViews").createIndex({ at: 1 }, { expireAfterSeconds: 90 * 24 * 60 * 60 }),
     d.collection("pageViews").createIndex({ sessionId: 1, at: 1 }),

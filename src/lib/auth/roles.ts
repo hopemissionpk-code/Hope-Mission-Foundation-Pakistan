@@ -31,15 +31,17 @@ export type Permission =
   | "settings.manage"
   | "settings.finance" // donation account details
   | "admins.manage"
-  | "audit.view";
+  | "audit.view"
+  | "tasks.use" // tasks they created or are assigned (chapter admins: also their chapter's)
+  | "tasks.manage"; // every task
 
 const grants: Record<Exclude<Role, "super_admin">, Permission[]> = {
-  admin: ["dashboard.view", "projects.manage", "chapters.manage", "chapters.approve", "members.manage", "volunteers.manage", "donations.view", "content.manage", "messages.manage", "reports.view", "reports.approve", "settings.manage", "audit.view"],
-  finance_officer: ["dashboard.view", "donations.view", "donations.verify", "reports.view", "reports.finance", "settings.finance"],
-  project_manager: ["dashboard.view", "projects.manage", "volunteers.manage", "reports.view"],
-  chapter_manager: ["dashboard.view", "chapters.manage", "members.manage", "volunteers.manage", "reports.view"],
-  content_manager: ["dashboard.view", "content.manage", "messages.manage"],
-  reports_reviewer: ["dashboard.view", "reports.view", "reports.approve"],
+  admin: ["dashboard.view", "projects.manage", "chapters.manage", "chapters.approve", "members.manage", "volunteers.manage", "donations.view", "content.manage", "messages.manage", "reports.view", "reports.approve", "settings.manage", "audit.view", "tasks.use", "tasks.manage"],
+  finance_officer: ["dashboard.view", "donations.view", "donations.verify", "reports.view", "reports.finance", "settings.finance", "tasks.use"],
+  project_manager: ["dashboard.view", "projects.manage", "volunteers.manage", "reports.view", "tasks.use"],
+  chapter_manager: ["dashboard.view", "chapters.manage", "members.manage", "volunteers.manage", "reports.view", "tasks.use"],
+  content_manager: ["dashboard.view", "content.manage", "messages.manage", "tasks.use"],
+  reports_reviewer: ["dashboard.view", "reports.view", "reports.approve", "tasks.use"],
 };
 
 export function can(role: Role, permission: Permission): boolean {

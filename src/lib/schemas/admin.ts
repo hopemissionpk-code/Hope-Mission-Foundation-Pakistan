@@ -3,6 +3,7 @@
 import { ObjectId } from "mongodb";
 import { z } from "zod";
 import { provinces } from "../../app/admin/(panel)/chapters/options.ts";
+import { taskPriorities, taskStatuses } from "../../app/admin/(panel)/tasks/options.ts";
 import { roles } from "../auth/roles.ts";
 import { departments } from "../content.ts";
 
@@ -18,6 +19,19 @@ export const messageUpdateSchema = z.object({
   note: z.string().trim().max(2000),
   read: z.enum(["true", "false"]),
 });
+
+// Only these fields are ever read from a task form, so nothing else (creator, chapter, dates) can be posted.
+export const taskSchema = z.object({
+  title: z.string().trim().min(3, "Title must be at least 3 characters.").max(140),
+  description: z.string().trim().max(5000),
+  status: z.enum(taskStatuses, { message: "Choose a status." }),
+  priority: z.enum(taskPriorities, { message: "Choose a priority." }),
+  assigneeId: z.string().refine((v) => v === "" || ObjectId.isValid(v), "Invalid assignee."),
+  dueDate: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid due date.")]),
+  category: z.string().trim().max(60),
+});
+export const taskStatusSchema = z.object({ status: z.enum(taskStatuses, { message: "Choose a status." }) });
+export const taskCommentSchema = z.object({ text: z.string().trim().min(1, "Write a comment first.").max(2000) });
 
 export const donationUpdateSchema = z.object({
   status: z.enum(["pending", "verified", "rejected"]),

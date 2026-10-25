@@ -34,12 +34,12 @@ export default async function ChapterRequestPage({ params }: PageProps<"/admin/c
     <div className="grid gap-6">
       <PageHeader title={r.name} intro={`Chapter request for ${r.city}`} />
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
-        <dl className="grid gap-x-6 gap-y-3 rounded-xl border border-rule bg-white p-5 text-sm sm:grid-cols-[10rem_1fr]">
+        <dl className="grid gap-x-6 gap-y-3 rounded-2xl border border-rule bg-white shadow-sm p-5 text-sm sm:grid-cols-[10rem_1fr]">
           {rows.filter(([, v]) => v).map(([k, v]) => (
             <div key={k} className="contents"><dt className="font-semibold text-muted">{k}</dt><dd className="whitespace-pre-line break-words">{String(v)}</dd></div>
           ))}
         </dl>
-        <section className="content-start rounded-xl border border-rule bg-white p-5">
+        <section className="content-start rounded-2xl border border-rule bg-white shadow-sm p-5">
           <h2 className="font-bold">Status</h2>
           <p className="mt-2"><Badge value={statusLabels[r.status].toLowerCase()} /></p>
           {open && <DecisionForm id={id} />}

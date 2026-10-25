@@ -1,0 +1,270 @@
+// Analytics for /admin/analytics. Every number is aggregated in MongoDB from real records; nothing
+// is estimated. Each section checks its own permission, and chapter admins only get their chapter.
+// Dates are bucketed by calendar day in Pakistan time (UTC+5, no daylight saving).
+import type { Db, Document } from "mongodb";
+import { can } from "../auth/roles.ts";
+import { chapterScope, type Admin } from "../auth/scope.ts";
+import { taskScope } from "./tasks.ts";
+
+export const ranges = { "7d": { days: 7, label: "Last 7 days", bucket: "day" }, "30d": { days: 30, label: "Last 30 days", bucket: "week" }, "3m": { days: 91, label: "Last 3 months", bucket: "week" }, "6m": { days: 182, label: "Last 6 months", bucket: "month" }, "12m": { days: 365, label: "Last 12 months", bucket: "month" } } as const;
+export type RangeKey = keyof typeof ranges;
+export const rangeKey = (v: unknown): RangeKey => (typeof v === "string" && v in ranges ? (v as RangeKey) : "30d");
+
+const TZ = "Asia/Karachi";
+const OFFSET = 5 * 3600_000;
+const DAY = 864e5;
+// Pakistan calendar day of a moment, as YYYY-MM-DD.
+export const pkDay = (d: Date) => new Date(+d + OFFSET).toISOString().slice(0, 10);
+// The moment a Pakistan calendar day starts.
+const dayStart = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) - OFFSET);
+
+// The current period ends now and starts at Pakistan midnight `days - 1` days ago (so it covers
+// `days` calendar days including today). The previous period is the same length, just before it.
+export function periods(range: RangeKey, now = new Date()) {
+  const { days } = ranges[range];
+  const start = new Date(+dayStart(pkDay(now)) - (days - 1) * DAY);
+  return { start, end: now, prevStart: new Date(+start - days * DAY), prevEnd: start };
+}
+
+// Bucket key for a day: the day itself, the Monday of its week, or its month.
+export function bucketOf(day: string, bucket: "day" | "week" | "month") {
+  if (bucket === "month") return day.slice(0, 7);
+  if (bucket === "day") return day;
+  const d = new Date(`${day}T00:00:00Z`);
+  return new Date(+d - ((d.getUTCDay() + 6) % 7) * DAY).toISOString().slice(0, 10);
+}
+
+// Every bucket from start to end, so days with no records still show as zero.
+export function bucketKeys(start: Date, end: Date, bucket: "day" | "week" | "month") {
+  const keys: string[] = [];
+  for (let t = +start; t <= +end; t += DAY) {
+    const k = bucketOf(pkDay(new Date(t)), bucket);
+    if (keys.at(-1) !== k) keys.push(k);
+  }
+  return keys;
+}
+
+// Change from the previous period, in whole percent. null when the previous period was zero,
+// because growth from nothing has no meaningful percentage; the UI says "no earlier data" instead.
+export const change = (current: number, previous: number) => (previous > 0 ? Math.round(((current - previous) / previous) * 100) : null);
+
+const dayKey = (field: string) => ({ $dateToString: { date: `$${field}`, format: "%Y-%m-%d", timezone: TZ } });
+// A usable amount: a positive number. Anything else is counted separately, never summed.
+const validAmount = { amount: { $type: "number", $gt: 0 } };
+
+type Series = { key: string; value: number }[];
+function fill(keys: string[], rows: { _id: string; n: number }[], bucket: "day" | "week" | "month"): Series {
+  const sums = new Map<string, number>();
+  for (const r of rows) sums.set(bucketOf(r._id, bucket), (sums.get(bucketOf(r._id, bucket)) ?? 0) + r.n);
+  return keys.map((key) => ({ key, value: sums.get(key) ?? 0 }));
+}
+
+// Count (or sum of `sumField`) per Pakistan day within [from, to).
+async function daily(db: Db, collection: string, match: Document, from: Date, to: Date, dateField = "createdAt", sumField?: string) {
+  return db.collection(collection).aggregate<{ _id: string; n: number }>([
+    { $match: { ...match, [dateField]: { $gte: from, $lt: to } } },
+    { $group: { _id: dayKey(dateField), n: { $sum: sumField ? `$${sumField}` : 1 } } },
+  ]).toArray();
+}
+
+// ---- Donations (donations.view) ----------------------------------------------------------
+// Dated by when the donor submitted it (createdAt). Only verified donations count as funds.
+export async function donationAnalytics(db: Db, me: Admin, range: RangeKey, now = new Date()) {
+  if (!can(me.role, "donations.view")) return null;
+  const { start, end, prevStart, prevEnd } = periods(range, now);
+  const { bucket } = ranges[range];
+  const col = db.collection("donations");
+  const verified = { status: "verified", ...validAmount };
+  const totals = (from: Date, to: Date) => col.aggregate<{ _id: string; amount: number; count: number }>([
+    { $match: { createdAt: { $gte: from, $lt: to }, ...validAmount } },
+    { $group: { _id: "$status", amount: { $sum: "$amount" }, count: { $sum: 1 } } },
+  ]).toArray();
+  const [cur, prev, trend, prevTrend, methods, projects, invalid] = await Promise.all([
+    totals(start, end),
+    totals(prevStart, prevEnd),
+    daily(db, "donations", verified, start, end, "createdAt", "amount"),
+    daily(db, "donations", verified, prevStart, prevEnd, "createdAt", "amount"),
+    col.aggregate<{ _id: string; amount: number; count: number }>([
+      { $match: { ...verified, createdAt: { $gte: start, $lt: end } } },
+      { $group: { _id: "$method", amount: { $sum: "$amount" }, count: { $sum: 1 } } },
+      { $sort: { amount: -1 } },
+    ]).toArray(),
+    col.aggregate<{ _id: unknown; title: string; amount: number; count: number }>([
+      { $match: { ...verified, createdAt: { $gte: start, $lt: end } } },
+      { $group: { _id: { $ifNull: ["$projectId", "$projectSlug"] }, title: { $first: "$projectTitle" }, amount: { $sum: "$amount" }, count: { $sum: 1 } } },
+      { $sort: { amount: -1 } },
+      { $limit: 12 },
+    ]).toArray(),
+    col.countDocuments({ createdAt: { $gte: start, $lt: end }, $nor: [validAmount] }),
+  ]);
+  const by = (rows: typeof cur, s: string) => rows.find((r) => r._id === s) ?? { amount: 0, count: 0 };
+  const status = Object.fromEntries(["verified", "pending", "rejected"].map((s) => [s, { amount: by(cur, s).amount, count: by(cur, s).count }])) as Record<"verified" | "pending" | "rejected", { amount: number; count: number }>;
+  const keys = bucketKeys(start, end, bucket);
+  const prevKeys = bucketKeys(prevStart, new Date(+prevEnd - 1), bucket);
+  return {
+    status,
+    previousVerified: by(prev, "verified").amount,
+    change: change(status.verified.amount, by(prev, "verified").amount),
+    trend: fill(keys, trend, bucket),
+    // Previous period's buckets, lined up by position with the current ones for the comparison line.
+    previousTrend: fill(prevKeys, prevTrend, bucket).slice(-keys.length),
+    methods: methods.map((m) => ({ label: m._id || "Not recorded", amount: m.amount, count: m.count })),
+    projects: projects.map((p) => ({ title: p.title || "General fund", amount: p.amount, count: p.count })),
+    invalid,
+  };
+}
+
+// ---- Projects (projects.manage; funds also need donations.view) --------------------------
+export async function projectAnalytics(db: Db, me: Admin) {
+  if (!can(me.role, "projects.manage")) return null;
+  const withFunds = can(me.role, "donations.view");
+  const [statuses, list, funds] = await Promise.all([
+    db.collection("projects").aggregate<{ _id: string; n: number }>([{ $group: { _id: "$status", n: { $sum: 1 } } }]).toArray(),
+    db.collection("projects").find({ status: { $ne: "archived" } }, { projection: { title: 1, status: 1, budget: 1, targetBeneficiaries: 1, actualBeneficiaries: 1 } }).sort({ updatedAt: -1 }).limit(20).toArray(),
+    // All-time verified funds per project (not limited to the selected range).
+    withFunds ? db.collection("donations").aggregate<{ _id: unknown; amount: number }>([
+      { $match: { status: "verified", ...validAmount, projectId: { $exists: true } } },
+      { $group: { _id: "$projectId", amount: { $sum: "$amount" } } },
+    ]).toArray() : [],
+  ]);
+  const raised = new Map(funds.map((f) => [String(f._id), f.amount]));
+  const num = (v: unknown) => (typeof v === "number" && v > 0 ? v : undefined);
+  return {
+    statuses: Object.fromEntries(statuses.map((s) => [s._id, s.n])) as Record<string, number>,
+    withFunds,
+    projects: list.map((p) => ({
+      title: p.title as string,
+      status: p.status as string,
+      budget: num(p.budget),
+      raised: withFunds ? raised.get(String(p._id)) ?? 0 : undefined,
+      // Progress only where both numbers were entered.
+      target: num(p.targetBeneficiaries),
+      served: num(p.targetBeneficiaries) ? (typeof p.actualBeneficiaries === "number" ? p.actualBeneficiaries : undefined) : undefined,
+    })),
+  };
+}
+
+// ---- Members, volunteers, chapters --------------------------------------------------------
+// Chapter admins see only records assigned to their chapter (the same rule as their lists).
+export async function peopleAnalytics(db: Db, me: Admin, now = new Date()) {
+  const members = can(me.role, "members.manage");
+  const volunteers = can(me.role, "volunteers.manage");
+  if (!members && !volunteers && !can(me.role, "chapters.manage")) return null;
+  const scope = chapterScope(me);
+  const year = periods("12m", now);
+  const statusCounts = (kind: string) => db.collection("applications").aggregate<{ _id: string; n: number }>([
+    { $match: { kind, ...scope } },
+    { $group: { _id: "$status", n: { $sum: 1 } } },
+  ]).toArray();
+  const [memberRows, memberStatus, volunteerStatus, chapters, perChapter, requests] = await Promise.all([
+    members ? daily(db, "applications", { kind: "member", ...scope }, year.start, year.end) : [],
+    members ? statusCounts("member") : [],
+    volunteers ? statusCounts("volunteer") : [],
+    can(me.role, "chapters.manage") ? db.collection("chapters").find(chapterScope(me, "_id"), { projection: { name: 1, status: 1 } }).toArray() : [],
+    can(me.role, "chapters.manage") ? db.collection("applications").aggregate<{ _id: { chapterId: unknown; kind: string }; n: number }>([
+      { $match: { status: "approved", active: true, chapterId: { $exists: true }, ...scope } },
+      { $group: { _id: { chapterId: "$chapterId", kind: "$kind" }, n: { $sum: 1 } } },
+    ]).toArray() : [],
+    can(me.role, "chapters.approve") ? db.collection("chapterRequests").aggregate<{ _id: string; n: number }>([{ $group: { _id: "$status", n: { $sum: 1 } } }]).toArray() : null,
+  ]);
+  const count = (chapterId: unknown, kind: string) => perChapter.find((r) => String(r._id.chapterId) === String(chapterId) && r._id.kind === kind)?.n ?? 0;
+  const asRecord = (rows: { _id: string; n: number }[]) => Object.fromEntries(rows.map((r) => [r._id, r.n])) as Record<string, number>;
+  return {
+    memberTrend: members ? fill(bucketKeys(year.start, year.end, "month"), memberRows, "month") : null,
+    memberStatus: members ? asRecord(memberStatus) : null,
+    volunteerStatus: volunteers ? asRecord(volunteerStatus) : null,
+    chapters: chapters.map((c) => ({ name: c.name as string, status: c.status as string, members: count(c._id, "member"), volunteers: count(c._id, "volunteer") })).sort((a, b) => b.members + b.volunteers - (a.members + a.volunteers)),
+    requests: requests && asRecord(requests),
+  };
+}
+
+// ---- Website and operations (dashboard.view; each part also needs its own permission) -----
+export async function operationsAnalytics(db: Db, me: Admin, range: RangeKey, now = new Date()) {
+  const p = periods(range, now);
+  const { bucket } = ranges[range];
+  const scope = chapterScope(me);
+  const forms: { label: string; collection: string; match: Document; show: boolean }[] = [
+    { label: "Contact messages", collection: "messages", match: { status: { $ne: "spam" } }, show: can(me.role, "messages.manage") },
+    { label: "Membership applications", collection: "applications", match: { kind: "member", ...scope }, show: can(me.role, "members.manage") },
+    { label: "Volunteer applications", collection: "applications", match: { kind: "volunteer", ...scope }, show: can(me.role, "volunteers.manage") },
+    { label: "Chapter requests", collection: "chapterRequests", match: {}, show: can(me.role, "chapters.approve") },
+    { label: "Donation forms", collection: "donations", match: {}, show: can(me.role, "donations.view") },
+  ];
+  const shown = forms.filter((f) => f.show);
+  const keys = bucketKeys(p.start, p.end, bucket);
+  const pending = { status: { $in: ["pending", "under_review"] } };
+  const [submissions, queue, recent] = await Promise.all([
+    Promise.all(shown.map(async (f) => ({ label: f.label, series: fill(keys, await daily(db, f.collection, f.match, p.start, p.end), bucket) }))),
+    Promise.all([
+      can(me.role, "members.manage") && { label: "Membership applications to review", href: "/admin/members", n: db.collection("applications").countDocuments({ kind: "member", ...pending, ...scope }) },
+      can(me.role, "volunteers.manage") && { label: "Volunteer applications to review", href: "/admin/volunteers", n: db.collection("applications").countDocuments({ kind: "volunteer", ...pending, ...scope }) },
+      can(me.role, "chapters.approve") && { label: "Chapter requests to review", href: "/admin/chapter-requests", n: db.collection("chapterRequests").countDocuments(pending) },
+      can(me.role, "donations.view") && { label: "Donations awaiting confirmation", href: "/admin/donations", n: db.collection("donations").countDocuments({ status: "pending" }) },
+      can(me.role, "messages.manage") && { label: "Unread contact messages", href: "/admin/messages", n: db.collection("messages").countDocuments({ read: false, status: { $ne: "spam" } }) },
+      can(me.role, "tasks.use") && { label: "Overdue tasks", href: "/admin/tasks?sort=due", n: db.collection("tasks").countDocuments({ $and: [taskScope(me), { status: { $ne: "done" }, dueAt: { $lt: now } }] }) },
+    ].filter((x) => x !== false).map(async (x) => ({ ...x, n: await x.n }))),
+    // Who did what, without the details (meta) that may hold personal data.
+    can(me.role, "audit.view") ? db.collection("auditLogs").find({}, { projection: { at: 1, actorEmail: 1, action: 1 } }).sort({ at: -1 }).limit(10).toArray() : null,
+  ]);
+  return {
+    submissions,
+    queue,
+    recent,
+  };
+}
+
+// ---- Website traffic (dashboard.view) ------------------------------------------------------
+export const trafficRanges = { "7d": { days: 7, label: "7 days", bucket: "day" }, "30d": { days: 30, label: "30 days", bucket: "day" }, "90d": { days: 90, label: "90 days", bucket: "week" }, "1y": { days: 365, label: "1 year", bucket: "month" } } as const;
+export type TrafficRange = keyof typeof trafficRanges;
+export const trafficRangeKey = (v: unknown): TrafficRange => (typeof v === "string" && v in trafficRanges ? (v as TrafficRange) : "30d");
+export const RETENTION_DAYS = 90; // pageViews expire after 90 days (TTL index in db.ts)
+
+const truncUnit = { day: "day", week: "week", month: "month" } as const;
+// Bucket key computed in MongoDB, matching bucketOf(): Pakistan days, weeks from Monday, months.
+const bucketExpr = (bucket: "day" | "week" | "month") => ({
+  $dateToString: { date: { $dateTrunc: { date: "$at", unit: truncUnit[bucket], timezone: TZ, startOfWeek: "monday" } }, format: bucket === "month" ? "%Y-%m" : "%Y-%m-%d", timezone: TZ },
+});
+
+// Page views = tracked page loads. Visits = distinct browser sessions; a session seen on several
+// days of one week counts once in that week, and once in the period total.
+// Buckets from before the earliest record still stored (tracking not started yet, or already
+// expired after 90 days) are null — "no data" — never zero.
+export async function trafficAnalytics(db: Db, range: TrafficRange, now = new Date()) {
+  const { days, bucket } = trafficRanges[range];
+  const start = new Date(+dayStart(pkDay(now)) - (days - 1) * DAY);
+  const prevStart = new Date(+start - days * DAY);
+  const col = db.collection("pageViews");
+  const totals = (from: Date, to: Date) => col.aggregate<{ views: number; visits: number }>([
+    { $match: { at: { $gte: from, $lt: to } } },
+    { $group: { _id: "$sessionId", views: { $sum: 1 } } },
+    { $group: { _id: null, views: { $sum: "$views" }, visits: { $sum: 1 } } },
+  ]).next();
+  const [first, rows, cur, prev] = await Promise.all([
+    col.find({}, { projection: { at: 1 } }).sort({ at: 1 }).limit(1).next(),
+    col.aggregate<{ _id: string; views: number; visits: number }>([
+      { $match: { at: { $gte: start, $lt: now } } },
+      { $group: { _id: { b: bucketExpr(bucket), s: "$sessionId" }, views: { $sum: 1 } } },
+      { $group: { _id: "$_id.b", views: { $sum: "$views" }, visits: { $sum: 1 } } },
+    ]).toArray(),
+    totals(start, now),
+    totals(prevStart, start),
+  ]);
+  const since = first?.at as Date | undefined;
+  const firstKey = since && bucketOf(pkDay(since), bucket);
+  const points = bucketKeys(start, now, bucket).map((key) => {
+    const r = rows.find((x) => x._id === key);
+    const covered = Boolean(firstKey && key >= firstKey);
+    return { key, views: covered ? r?.views ?? 0 : null, visits: covered ? r?.visits ?? 0 : null };
+  });
+  // Compare only when the whole previous period was being tracked.
+  const comparable = Boolean(since && since <= prevStart);
+  const views = cur?.views ?? 0, visits = cur?.visits ?? 0;
+  return {
+    range, bucket, since: since ?? null, points,
+    views, visits,
+    viewsChange: comparable ? change(views, prev?.views ?? 0) : null,
+    visitsChange: comparable ? change(visits, prev?.visits ?? 0) : null,
+    // Ranges longer than the 90-day log can only ever be partly filled.
+    limited: days > RETENTION_DAYS,
+  };
+}

@@ -122,6 +122,13 @@ const routes: [method: "get" | "post" | "patch" | "delete", path: string, permis
   ["post", "/users", "admins.manage", {}],
   ["patch", `/users/${NOPE}`, "admins.manage", {}],
   ["get", "/audit", "audit.view"],
+  ["get", "/tasks", "tasks.use"],
+  ["get", `/tasks/${NOPE}`, "tasks.use"],
+  ["post", "/tasks", "tasks.use", {}],
+  ["patch", `/tasks/${NOPE}`, "tasks.use", {}],
+  ["post", `/tasks/${NOPE}/status`, "tasks.use", { status: "done" }],
+  ["post", `/tasks/${NOPE}/comments`, "tasks.use", { text: "hi" }],
+  ["delete", `/tasks/${NOPE}`, "tasks.use"],
 ];
 
 describe("admin API: authentication and permissions", () => {

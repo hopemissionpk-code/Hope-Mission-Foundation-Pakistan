@@ -27,7 +27,7 @@ export default async function MessagePage({ params }: PageProps<"/admin/messages
       <PageHeader title={m.topic} intro={`From ${m.name} · ${m.createdAt.toLocaleString("en-PK")}`} />
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
         <div className="grid content-start gap-4">
-          <section className="rounded-xl border border-rule bg-white p-5">
+          <section className="rounded-2xl border border-rule bg-white shadow-sm p-5">
             <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[6rem_1fr]">
               <dt className="font-semibold text-muted">Email</dt><dd><a href={`mailto:${m.email}`} className="text-green hover:underline">{m.email}</a></dd>
               {m.phone && <><dt className="font-semibold text-muted">Phone</dt><dd><a href={`tel:${m.phone}`} className="text-green hover:underline">{m.phone}</a></dd></>}
@@ -35,7 +35,7 @@ export default async function MessagePage({ params }: PageProps<"/admin/messages
             </dl>
             <p className="mt-4 whitespace-pre-wrap border-t border-rule pt-4">{m.message}</p>
           </section>
-          <section className="rounded-xl border border-rule bg-white p-5">
+          <section className="rounded-2xl border border-rule bg-white shadow-sm p-5">
             <h2 className="font-bold">Internal notes</h2>
             {(m.notes ?? []).length === 0 ? <p className="mt-2 text-sm text-muted">No notes yet.</p> : (
               <ul className="mt-3 grid gap-3 text-sm">

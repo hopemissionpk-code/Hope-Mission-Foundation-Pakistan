@@ -30,7 +30,7 @@ export function DecisionForm({ kind, id, canApprove }: { kind: Kind; id: string;
       <button
         disabled={pending}
         onClick={(e) => { if (choice !== "under_review" && !confirm(`${choice === "approved" ? "Approve" : "Reject"} this application?`)) e.preventDefault(); }}
-        className="rounded-lg bg-green px-4 py-2 text-sm font-bold text-white hover:bg-green-dark disabled:opacity-60"
+        className="rounded-xl bg-green px-4 py-2 text-sm font-bold text-white shadow-md shadow-green/20 transition hover:bg-green-dark disabled:opacity-60"
       >
         {pending ? "Saving…" : "Save decision"}
       </button>
@@ -56,7 +56,7 @@ export function ActiveToggle({ kind, id, active }: { kind: Kind; id: string; act
 export function EditForm({ kind, id, values, chapters, departments }: { kind: Kind; id: string; values: Record<string, string>; chapters: { id: string; name: string }[]; departments: string[] }) {
   const [state, action, pending] = useActionState(editRecord.bind(null, kind, id), undefined);
   return (
-    <form action={action} className="grid gap-3 rounded-xl border border-rule bg-white p-5">
+    <form action={action} className="grid gap-3 rounded-2xl border border-rule bg-white shadow-sm p-5">
       <h2 className="font-bold">Edit record</h2>
       <Field label="Phone"><input name="phone" required defaultValue={values.phone} className={inputClass} /></Field>
       <Field label="Email"><input name="email" type="email" required defaultValue={values.email} className={inputClass} /></Field>

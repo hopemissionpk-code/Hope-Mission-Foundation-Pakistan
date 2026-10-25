@@ -11,6 +11,7 @@ import { saveChapter } from "../lib/admin/chapters.ts";
 import { updateDonation } from "../lib/admin/donations.ts";
 import { deleteSpam, updateMessage } from "../lib/admin/messages.ts";
 import * as projects from "../lib/admin/projects.ts";
+import * as tasks from "../lib/admin/tasks.ts";
 import * as users from "../lib/admin/users.ts";
 import { can, type Permission } from "../lib/auth/roles.ts";
 import { chapterScope, type Admin } from "../lib/auth/scope.ts";
@@ -363,6 +364,33 @@ export function adminRoutes(db: Db) {
     const [rows, total] = await Promise.all([col.find(filter).sort({ at: -1 }).skip((page - 1) * PAGE).limit(PAGE).toArray(), col.countDocuments(filter)]);
     res.json({ rows, total, page, pages: pages(total, PAGE) });
   });
+
+  // ---- Tasks (same scope and rules as /admin/tasks) ----------------------------------------
+  r.get("/tasks", auth("tasks.use"), async (req, res) => {
+    const PAGE = 25;
+    const query = q(req);
+    const { page, q: text, status } = listParams(query);
+    const one = (v: unknown) => (typeof v === "string" ? v.slice(0, 40) : "");
+    const f = { q: text, status, priority: one(query.priority), assignee: one(query.assignee), sort: one(query.sort) };
+    const filter = tasks.taskFilter(me(res), f);
+    const col = db.collection("tasks");
+    const [rows, total, summary] = await Promise.all([
+      col.find(filter, { projection: { comments: 0 } }).sort(tasks.taskSort(f.sort)).skip((page - 1) * PAGE).limit(PAGE).toArray(),
+      col.countDocuments(filter),
+      tasks.taskSummary(db, me(res)),
+    ]);
+    res.json({ rows, total, page, pages: pages(total, PAGE), summary });
+  });
+  r.get("/tasks/:id", auth("tasks.use"), async (req, res) => {
+    const t = await tasks.findTask(db, me(res), param(req));
+    if (!t) return notFound(res);
+    res.json({ task: t, canEdit: tasks.canEditAll(me(res), t), moves: tasks.allowedMoves(me(res), t), history: await history(db, `task:${t._id}`, 30) });
+  });
+  r.post("/tasks", auth("tasks.use"), async (req, res) => reply(res, await tasks.createTask(db, me(res), body(req)), 201));
+  r.patch("/tasks/:id", auth("tasks.use"), async (req, res) => reply(res, await tasks.updateTask(db, me(res), param(req), body(req))));
+  r.post("/tasks/:id/status", auth("tasks.use"), async (req, res) => reply(res, await tasks.setTaskStatus(db, me(res), param(req), body(req))));
+  r.post("/tasks/:id/comments", auth("tasks.use"), async (req, res) => reply(res, await tasks.commentTask(db, me(res), param(req), body(req)), 201));
+  r.delete("/tasks/:id", auth("tasks.use"), async (req, res) => reply(res, await tasks.deleteTask(db, me(res), param(req))));
 
   return r;
 }

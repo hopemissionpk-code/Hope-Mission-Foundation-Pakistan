@@ -37,10 +37,10 @@ export default async function MessagesPage({ searchParams }: PageProps<"/admin/m
           {Object.entries(statusText).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
         <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="unread" value="1" defaultChecked={unread} className="h-4 w-4 accent-green" /> Unread only</label>
-        <button className="rounded-lg bg-navy px-4 py-2 text-sm font-bold text-white">Apply</button>
+        <button className="rounded-xl bg-navy px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-ink">Apply</button>
       </form>
 
-      <ul className="divide-y divide-rule overflow-hidden rounded-xl border border-rule bg-white">
+      <ul className="divide-y divide-rule overflow-hidden rounded-2xl border border-rule bg-white shadow-sm">
         {rows.length === 0 && <li className="px-4 py-10 text-center text-muted">No messages.</li>}
         {rows.map((r) => (
           <li key={String(r._id)}>

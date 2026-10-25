@@ -35,7 +35,7 @@ export default async function DonationsPage({ searchParams }: PageProps<"/admin/
       <PageHeader title="Donations" intro="Donations recorded from the website. Confirm each one once the payment reaches the account." />
       <ul className="grid gap-4 sm:grid-cols-3">
         {(["verified", "pending", "rejected"] as const).map((s) => (
-          <li key={s} className="rounded-xl border border-rule bg-white p-5">
+          <li key={s} className="rounded-2xl border border-rule bg-white shadow-sm p-5">
             <p className="text-sm font-semibold text-muted">{donationStatus[s]} · {sum(s).count}</p>
             <p className="mt-2 text-2xl font-extrabold tabular-nums">PKR {sum(s).amount.toLocaleString("en-PK")}</p>
           </li>
@@ -54,10 +54,10 @@ export default async function DonationsPage({ searchParams }: PageProps<"/admin/
           <option value="">All projects</option>
           {donationCauses.map((c) => <option key={c.slug} value={c.slug}>{c.title}</option>)}
         </select>
-        <button className="rounded-lg bg-navy px-4 py-2 text-sm font-bold text-white">Apply</button>
+        <button className="rounded-xl bg-navy px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-ink">Apply</button>
       </form>
 
-      <ul className="divide-y divide-rule overflow-hidden rounded-xl border border-rule bg-white">
+      <ul className="divide-y divide-rule overflow-hidden rounded-2xl border border-rule bg-white shadow-sm">
         {rows.length === 0 && <li className="px-4 py-10 text-center text-muted">No donations.</li>}
         {rows.map((r) => (
           <li key={String(r._id)}>

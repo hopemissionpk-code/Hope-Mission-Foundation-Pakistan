@@ -34,9 +34,9 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
         </form>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-rule bg-white">
+      <div className="overflow-x-auto rounded-2xl border border-rule bg-white shadow-sm">
         <table className="w-full text-left text-sm">
-          <thead className="bg-paper text-xs uppercase tracking-wide text-muted">
+          <thead className="border-b border-rule bg-paper/70 text-[11px] font-bold uppercase tracking-wider text-muted">
             <tr><th className="px-4 py-3">When</th><th className="px-4 py-3">Who</th><th className="px-4 py-3">Action</th><th className="px-4 py-3">Target</th></tr>
           </thead>
           <tbody className="divide-y divide-rule">

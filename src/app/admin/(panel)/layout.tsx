@@ -15,17 +15,19 @@ export const metadata: Metadata = { title: { default: "Admin", template: "%s · 
 
 // Only modules that exist are listed; each phase adds its own entries.
 const nav: (NavItem & { permission: Permission })[] = [
-  { href: "/admin", label: "Dashboard", group: "Overview", permission: "dashboard.view" },
-  { href: "/admin/visitors", label: "Visitors", group: "Overview", permission: "dashboard.view" },
-  { href: "/admin/projects", label: "Projects", group: "Manage", permission: "projects.manage" },
-  { href: "/admin/chapters", label: "City chapters", group: "Manage", permission: "chapters.manage" },
-  { href: "/admin/chapter-requests", label: "Chapter requests", group: "Manage", permission: "chapters.approve" },
-  { href: "/admin/members", label: "Membership", group: "Manage", permission: "members.manage" },
-  { href: "/admin/volunteers", label: "Volunteers", group: "Manage", permission: "volunteers.manage" },
-  { href: "/admin/donations", label: "Donations", group: "Manage", permission: "donations.view" },
-  { href: "/admin/messages", label: "Contact messages", group: "Manage", permission: "messages.manage" },
-  { href: "/admin/users", label: "Admin users", group: "System", permission: "admins.manage" },
-  { href: "/admin/audit", label: "Audit log", group: "System", permission: "audit.view" },
+  { href: "/admin", label: "Dashboard", group: "Overview", permission: "dashboard.view", icon: "grid" },
+  { href: "/admin/analytics", label: "Analytics", group: "Overview", permission: "dashboard.view", icon: "chart" },
+  { href: "/admin/visitors", label: "Visitors", group: "Overview", permission: "dashboard.view", icon: "eye" },
+  { href: "/admin/tasks", label: "Task planner", group: "Overview", permission: "tasks.use", icon: "checklist" },
+  { href: "/admin/projects", label: "Projects", group: "Manage", permission: "projects.manage", icon: "package" },
+  { href: "/admin/chapters", label: "City chapters", group: "Manage", permission: "chapters.manage", icon: "pin" },
+  { href: "/admin/chapter-requests", label: "Chapter requests", group: "Manage", permission: "chapters.approve", icon: "flag" },
+  { href: "/admin/members", label: "Membership", group: "Manage", permission: "members.manage", icon: "users" },
+  { href: "/admin/volunteers", label: "Volunteers", group: "Manage", permission: "volunteers.manage", icon: "heart" },
+  { href: "/admin/donations", label: "Donations", group: "Manage", permission: "donations.view", icon: "store" },
+  { href: "/admin/messages", label: "Contact messages", group: "Manage", permission: "messages.manage", icon: "mail" },
+  { href: "/admin/users", label: "Admin users", group: "System", permission: "admins.manage", icon: "shield" },
+  { href: "/admin/audit", label: "Audit log", group: "System", permission: "audit.view", icon: "clipboard" },
 ];
 
 async function Shell({ children }: { children: React.ReactNode }) {
@@ -45,14 +47,14 @@ async function Shell({ children }: { children: React.ReactNode }) {
   );
   return (
     <div className="flex min-h-screen bg-paper">
-      <aside className="hidden print:!hidden w-64 shrink-0 bg-green-dark p-4 text-white lg:block">
+      <aside className="hidden print:!hidden w-64 shrink-0 bg-gradient-to-b from-green-dark to-[#033a1f] p-4 text-white lg:block">
         <div className="sticky top-4">{sidebar}</div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="print:hidden flex items-center justify-between gap-4 border-b border-rule bg-white px-4 py-3 md:px-8">
+        <header className="print:hidden sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-rule bg-white/85 px-4 py-3 backdrop-blur md:px-8">
           <details className="relative lg:hidden">
             <summary className="cursor-pointer list-none rounded-lg border border-rule px-3 py-2 text-sm font-semibold">Menu</summary>
-            <div className="absolute left-0 z-20 mt-2 w-64 rounded-xl bg-green-dark p-4 text-white shadow-xl">{sidebar}</div>
+            <div className="absolute left-0 z-20 mt-2 w-64 rounded-2xl bg-gradient-to-b from-green-dark to-[#033a1f] p-4 text-white shadow-xl">{sidebar}</div>
           </details>
           <Link href="/" className="hidden text-sm font-semibold text-muted hover:text-green lg:block">View public site ↗</Link>
           <details className="relative">
@@ -61,7 +63,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
                 <span className="block text-sm font-bold">{admin.name}</span>
                 <span className="block text-xs text-muted">{roleLabels[admin.role]}</span>
               </span>
-              <span aria-hidden className="flex h-9 w-9 items-center justify-center rounded-full bg-mint font-bold text-green">{admin.name.charAt(0).toUpperCase()}</span>
+              <span aria-hidden className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-green to-lime font-bold text-white shadow-sm ring-2 ring-white">{admin.name.charAt(0).toUpperCase()}</span>
             </summary>
             <div className="absolute right-0 z-20 mt-2 w-56 rounded-xl border border-rule bg-white p-2 shadow-lg">
               <p className="truncate px-3 py-2 text-xs text-muted">{admin.email}</p>
@@ -73,7 +75,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
             </div>
           </details>
         </header>
-        <main className="flex-1 px-4 py-8 md:px-8">{children}</main>
+        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-8 md:px-8">{children}</main>
       </div>
     </div>
   );

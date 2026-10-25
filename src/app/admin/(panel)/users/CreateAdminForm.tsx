@@ -27,7 +27,7 @@ export default function CreateAdminForm({ chapters }: { chapters: { id: string; 
       </label>
       <label className="grid gap-1.5 text-sm font-semibold">Temporary password<input name="password" type="password" required minLength={12} autoComplete="new-password" className={input} /></label>
       <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
-        <button disabled={pending} className="rounded-lg bg-green px-5 py-2.5 text-sm font-bold text-white hover:bg-green-dark disabled:opacity-60">{pending ? "Creating…" : "Create admin"}</button>
+        <button disabled={pending} className="rounded-xl bg-green px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-green/20 transition hover:bg-green-dark disabled:opacity-60">{pending ? "Creating…" : "Create admin"}</button>
         {state?.error && <p role="alert" className="text-sm font-semibold text-red">{state.error}</p>}
         {state?.ok && <p role="status" className="text-sm font-semibold text-green">{state.ok}</p>}
       </div>

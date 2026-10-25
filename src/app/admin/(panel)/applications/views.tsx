@@ -48,19 +48,19 @@ export async function ApplicationsList({ kind, searchParams }: { kind: Kind; sea
           <option value="">All departments</option>
           {departments.map((d) => <option key={d}>{d}</option>)}
         </select>
-        <button className="rounded-lg bg-navy px-4 py-2 text-sm font-bold text-white">Apply</button>
+        <button className="rounded-xl bg-navy px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-ink">Apply</button>
         <a href={`${m.base}/export?${params}`} className="ml-auto rounded-lg border border-green px-4 py-2 text-sm font-bold text-green hover:bg-mint">Export CSV</a>
       </form>
 
-      <div className="overflow-x-auto rounded-xl border border-rule bg-white">
+      <div className="overflow-x-auto rounded-2xl border border-rule bg-white shadow-sm">
         <table className="w-full text-left text-sm">
-          <thead className="bg-paper text-xs uppercase tracking-wide text-muted">
+          <thead className="border-b border-rule bg-paper/70 text-[11px] font-bold uppercase tracking-wider text-muted">
             <tr><th className="px-4 py-3">Name</th>{kind === "member" && <th className="px-4 py-3">Member ID</th>}<th className="px-4 py-3">City</th><th className="px-4 py-3">Department</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Applied</th></tr>
           </thead>
           <tbody className="divide-y divide-rule">
             {rows.length === 0 && <tr><td colSpan={6} className="px-4 py-10 text-center text-muted">{q || status || department ? "Nothing matches these filters." : "No applications yet."}</td></tr>}
             {rows.map((r) => (
-              <tr key={String(r._id)} className="hover:bg-paper">
+              <tr key={String(r._id)} className="transition hover:bg-mint/40">
                 <td className="px-4 py-3 font-semibold"><Link href={`${m.base}/${r._id}`} className="hover:text-green">{r.name}</Link></td>
                 {kind === "member" && <td className="px-4 py-3 font-mono text-xs">{r.memberId ?? "—"}</td>}
                 <td className="px-4 py-3">{r.city}</td>
@@ -107,13 +107,13 @@ export async function ApplicationDetail({ kind, params }: { kind: Kind; params: 
     <div className="grid gap-6">
       <PageHeader title={a.name} intro={a.memberId ? `Membership ID ${a.memberId}` : statusLabels[a.status]} />
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
-        <dl className="grid gap-x-6 gap-y-3 rounded-xl border border-rule bg-white p-5 text-sm sm:grid-cols-[10rem_1fr]">
+        <dl className="grid gap-x-6 gap-y-3 rounded-2xl border border-rule bg-white shadow-sm p-5 text-sm sm:grid-cols-[10rem_1fr]">
           {rows.filter(([, v]) => v).map(([k, v]) => (
             <div key={k} className="contents"><dt className="font-semibold text-muted">{k}</dt><dd className="break-words">{String(v)}</dd></div>
           ))}
         </dl>
         <div className="grid content-start gap-4">
-          <section className="rounded-xl border border-rule bg-white p-5">
+          <section className="rounded-2xl border border-rule bg-white shadow-sm p-5">
             <h2 className="font-bold">Status</h2>
             <p className="mt-2 flex gap-1"><Badge value={statusLabels[a.status].toLowerCase()} />{a.status === "approved" && <Badge value={a.active ? "active" : "inactive"} />}</p>
             {open && <DecisionForm kind={kind} id={id} canApprove={kind === "volunteer" || can(me.role, "chapters.approve")} />}

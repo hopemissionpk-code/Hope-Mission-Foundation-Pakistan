@@ -43,18 +43,18 @@ export default async function ChaptersPage({ searchParams }: PageProps<"/admin/c
         <select id="status" name="status" defaultValue={status} className={`${inputClass} w-auto!`}>
           <option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option>
         </select>
-        <button className="rounded-lg bg-navy px-4 py-2 text-sm font-bold text-white">Apply</button>
+        <button className="rounded-xl bg-navy px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-ink">Apply</button>
       </form>
 
-      <div className="overflow-x-auto rounded-xl border border-rule bg-white">
+      <div className="overflow-x-auto rounded-2xl border border-rule bg-white shadow-sm">
         <table className="w-full text-left text-sm">
-          <thead className="bg-paper text-xs uppercase tracking-wide text-muted">
+          <thead className="border-b border-rule bg-paper/70 text-[11px] font-bold uppercase tracking-wider text-muted">
             <tr><th className="px-4 py-3">Chapter</th><th className="px-4 py-3">City</th><th className="px-4 py-3">Province</th><th className="px-4 py-3">President</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Website</th></tr>
           </thead>
           <tbody className="divide-y divide-rule">
             {rows.length === 0 && <tr><td colSpan={6} className="px-4 py-10 text-center text-muted">{q || status || province ? "No chapters match these filters." : <>No chapters yet. Review applications under <Link href="/admin/chapter-requests" className="font-bold text-green hover:underline">Chapter requests</Link>, or add one with New chapter.</>}</td></tr>}
             {rows.map((r) => (
-              <tr key={String(r._id)} className="hover:bg-paper">
+              <tr key={String(r._id)} className="transition hover:bg-mint/40">
                 <td className="px-4 py-3 font-semibold"><Link href={`/admin/chapters/${r._id}`} className="hover:text-green">{r.name}</Link></td>
                 <td className="px-4 py-3">{r.city}</td>
                 <td className="px-4 py-3">{r.province}</td>
