@@ -69,19 +69,31 @@ async function daily(db: Db, collection: string, match: Document, from: Date, to
 
 // ---- Donations (donations.view) ----------------------------------------------------------
 // Dated by when the donor submitted it (createdAt). Only verified donations count as funds.
+const donationTotals = (db: Db, from: Date, to: Date) => db.collection("donations").aggregate<{ _id: string; amount: number; count: number }>([
+  { $match: { createdAt: { $gte: from, $lt: to }, ...validAmount } },
+  { $group: { _id: "$status", amount: { $sum: "$amount" }, count: { $sum: 1 } } },
+]).toArray();
+function statusOf(rows: { _id: string; amount: number; count: number }[]) {
+  const by = (s: string) => rows.find((r) => r._id === s) ?? { amount: 0, count: 0 };
+  return Object.fromEntries(["verified", "pending", "rejected"].map((s) => [s, { amount: by(s).amount, count: by(s).count }])) as Record<"verified" | "pending" | "rejected", { amount: number; count: number }>;
+}
+
+// Just the totals by status: one query, for the dashboard card.
+export async function donationStatus(db: Db, me: Admin, range: RangeKey, now = new Date()) {
+  if (!can(me.role, "donations.view")) return null;
+  const { start, end } = periods(range, now);
+  return statusOf(await donationTotals(db, start, end));
+}
+
 export async function donationAnalytics(db: Db, me: Admin, range: RangeKey, now = new Date()) {
   if (!can(me.role, "donations.view")) return null;
   const { start, end, prevStart, prevEnd } = periods(range, now);
   const { bucket } = ranges[range];
   const col = db.collection("donations");
   const verified = { status: "verified", ...validAmount };
-  const totals = (from: Date, to: Date) => col.aggregate<{ _id: string; amount: number; count: number }>([
-    { $match: { createdAt: { $gte: from, $lt: to }, ...validAmount } },
-    { $group: { _id: "$status", amount: { $sum: "$amount" }, count: { $sum: 1 } } },
-  ]).toArray();
   const [cur, prev, trend, prevTrend, methods, projects, invalid] = await Promise.all([
-    totals(start, end),
-    totals(prevStart, prevEnd),
+    donationTotals(db, start, end),
+    donationTotals(db, prevStart, prevEnd),
     daily(db, "donations", verified, start, end, "createdAt", "amount"),
     daily(db, "donations", verified, prevStart, prevEnd, "createdAt", "amount"),
     col.aggregate<{ _id: string; amount: number; count: number }>([
@@ -98,7 +110,7 @@ export async function donationAnalytics(db: Db, me: Admin, range: RangeKey, now 
     col.countDocuments({ createdAt: { $gte: start, $lt: end }, $nor: [validAmount] }),
   ]);
   const by = (rows: typeof cur, s: string) => rows.find((r) => r._id === s) ?? { amount: 0, count: 0 };
-  const status = Object.fromEntries(["verified", "pending", "rejected"].map((s) => [s, { amount: by(cur, s).amount, count: by(cur, s).count }])) as Record<"verified" | "pending" | "rejected", { amount: number; count: number }>;
+  const status = statusOf(cur);
   const keys = bucketKeys(start, end, bucket);
   const prevKeys = bucketKeys(prevStart, new Date(+prevEnd - 1), bucket);
   return {
@@ -115,11 +127,19 @@ export async function donationAnalytics(db: Db, me: Admin, range: RangeKey, now 
 }
 
 // ---- Projects (projects.manage; funds also need donations.view) --------------------------
+const projectStatusRows = (db: Db) => db.collection("projects").aggregate<{ _id: string; n: number }>([{ $group: { _id: "$status", n: { $sum: 1 } } }]).toArray();
+
+// Just the counts by status: one query, for the dashboard card.
+export async function projectStatuses(db: Db, me: Admin) {
+  if (!can(me.role, "projects.manage")) return null;
+  return Object.fromEntries((await projectStatusRows(db)).map((s) => [s._id, s.n])) as Record<string, number>;
+}
+
 export async function projectAnalytics(db: Db, me: Admin) {
   if (!can(me.role, "projects.manage")) return null;
   const withFunds = can(me.role, "donations.view");
   const [statuses, list, funds] = await Promise.all([
-    db.collection("projects").aggregate<{ _id: string; n: number }>([{ $group: { _id: "$status", n: { $sum: 1 } } }]).toArray(),
+    projectStatusRows(db),
     db.collection("projects").find({ status: { $ne: "archived" } }, { projection: { title: 1, status: 1, budget: 1, targetBeneficiaries: 1, actualBeneficiaries: 1 } }).sort({ updatedAt: -1 }).limit(20).toArray(),
     // All-time verified funds per project (not limited to the selected range).
     withFunds ? db.collection("donations").aggregate<{ _id: unknown; amount: number }>([
@@ -179,7 +199,8 @@ export async function peopleAnalytics(db: Db, me: Admin, now = new Date()) {
 }
 
 // ---- Website and operations (dashboard.view; each part also needs its own permission) -----
-export async function operationsAnalytics(db: Db, me: Admin, range: RangeKey, now = new Date()) {
+// Public form submissions per bucket, one series per form this role may see.
+export async function submissionAnalytics(db: Db, me: Admin, range: RangeKey, now = new Date()) {
   const p = periods(range, now);
   const { bucket } = ranges[range];
   const scope = chapterScope(me);
@@ -190,11 +211,15 @@ export async function operationsAnalytics(db: Db, me: Admin, range: RangeKey, no
     { label: "Chapter requests", collection: "chapterRequests", match: {}, show: can(me.role, "chapters.approve") },
     { label: "Donation forms", collection: "donations", match: {}, show: can(me.role, "donations.view") },
   ];
-  const shown = forms.filter((f) => f.show);
   const keys = bucketKeys(p.start, p.end, bucket);
+  return Promise.all(forms.filter((f) => f.show).map(async (f) => ({ label: f.label, series: fill(keys, await daily(db, f.collection, f.match, p.start, p.end), bucket) })));
+}
+
+export async function operationsAnalytics(db: Db, me: Admin, range: RangeKey, now = new Date()) {
+  const scope = chapterScope(me);
   const pending = { status: { $in: ["pending", "under_review"] } };
   const [submissions, queue, recent] = await Promise.all([
-    Promise.all(shown.map(async (f) => ({ label: f.label, series: fill(keys, await daily(db, f.collection, f.match, p.start, p.end), bucket) }))),
+    submissionAnalytics(db, me, range, now),
     Promise.all([
       can(me.role, "members.manage") && { label: "Membership applications to review", href: "/admin/members", n: db.collection("applications").countDocuments({ kind: "member", ...pending, ...scope }) },
       can(me.role, "volunteers.manage") && { label: "Volunteer applications to review", href: "/admin/volunteers", n: db.collection("applications").countDocuments({ kind: "volunteer", ...pending, ...scope }) },

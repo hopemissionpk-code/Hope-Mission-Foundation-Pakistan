@@ -7,8 +7,8 @@ import { statusLabels } from "./applications/filters";
 import LocalTime from "./visitors/LocalTime";
 import { Suspense } from "react";
 import Icon from "@/components/Icon";
-import TrafficCard, { TrafficSkeleton } from "./analytics/TrafficCard";
-import { donationAnalytics, operationsAnalytics, projectAnalytics, trafficRangeKey } from "@/lib/admin/analytics";
+import TrafficCard, { loadTraffic, TrafficSkeleton } from "./analytics/TrafficCard";
+import { donationStatus, projectStatuses, submissionAnalytics, trafficRangeKey } from "@/lib/admin/analytics";
 import { Donut, pkr, statusColor } from "./analytics/charts";
 import SubmissionsChart from "./analytics/SubmissionsChart";
 
@@ -49,7 +49,8 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
   const d = await db();
   const allowed = feeds.filter((f) => can(admin.role, f.permission));
   const traffic = trafficRangeKey((await searchParams).traffic);
-  const [counts, recent, denied, submissions, ops, donations, projects] = await Promise.all([
+  loadTraffic(traffic).catch(() => {}); // start now; TrafficCard shows any error
+  const [counts, recent, denied, submissions, formSeries, donations, projects] = await Promise.all([
     Promise.all(cards.map((c) => d.collection(c.collection).countDocuments(c.filter ?? {}))),
     can(admin.role, "audit.view") ? d.collection("auditLogs").find().sort({ at: -1 }).limit(8).toArray() : [],
     searchParams.then((s) => s.denied === "1"),
@@ -59,10 +60,11 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
         .sort({ createdAt: -1 }).limit(FEED).toArray();
       return rows.map((r) => ({ ...r, type: f.type, href: `${f.href}/${r._id}` }));
     })).then((lists) => lists.flat().sort((a, b) => +b.createdAt - +a.createdAt).slice(0, FEED)),
-    // The same calculations as /admin/analytics, for the last 30 days; each returns only what this role may see.
-    operationsAnalytics(d, admin, "30d"),
-    donationAnalytics(d, admin, "30d"),
-    projectAnalytics(d, admin),
+    // The same calculations as /admin/analytics, for the last 30 days, limited to what this page shows;
+    // each returns only what this role may see. Projects are shown only in place of donations.
+    submissionAnalytics(d, admin, "30d"),
+    donationStatus(d, admin, "30d"),
+    can(admin.role, "donations.view") ? null : projectStatuses(d, admin),
   ]);
 
   return (
@@ -112,22 +114,22 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
                 <h3 className="font-bold">Donations</h3>
                 <p className="text-xs text-muted">Only verified money counts as received</p>
               </div>
-              <p className="text-3xl font-extrabold tabular-nums text-green">{pkr(donations.status.verified.amount)}<span className="ml-2 text-xs font-semibold text-muted">verified</span></p>
-              <Donut title="Donations by status, last 30 days" format={pkr} rows={(["verified", "pending", "rejected"] as const).map((s) => ({ label: s === "pending" ? "Awaiting" : s[0].toUpperCase() + s.slice(1), value: donations.status[s].amount, color: statusColor[s] }))} />
+              <p className="text-3xl font-extrabold tabular-nums text-green">{pkr(donations.verified.amount)}<span className="ml-2 text-xs font-semibold text-muted">verified</span></p>
+              <Donut title="Donations by status, last 30 days" format={pkr} rows={(["verified", "pending", "rejected"] as const).map((s) => ({ label: s === "pending" ? "Awaiting" : s[0].toUpperCase() + s.slice(1), value: donations[s].amount, color: statusColor[s] }))} />
             </div>
           ) : projects && (
             <div className="grid min-w-0 content-start gap-3 rounded-2xl border border-rule bg-white p-5 shadow-sm">
               <h3 className="font-bold">Projects by status</h3>
-              <Donut title="Projects by status" rows={Object.entries(projectStatus).map(([k, label]) => ({ label, value: projects.statuses[k] ?? 0 }))} />
+              <Donut title="Projects by status" rows={Object.entries(projectStatus).map(([k, label]) => ({ label, value: projects[k] ?? 0 }))} />
             </div>
           )}
-          {ops.submissions.length > 0 && (
+          {formSeries.length > 0 && (
             <div className="grid min-w-0 content-start gap-3 rounded-2xl border border-rule bg-white p-5 shadow-sm lg:col-span-3">
               <div>
                 <h3 className="font-bold">Form submissions</h3>
                 <p className="text-xs text-muted">What people sent from the website, per week</p>
               </div>
-              <SubmissionsChart title="Form submissions, last 30 days" subs={ops.submissions} bucket="week" />
+              <SubmissionsChart title="Form submissions, last 30 days" subs={formSeries} bucket="week" />
             </div>
           )}
         </div>

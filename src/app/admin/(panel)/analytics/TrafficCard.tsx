@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cache } from "react";
 import { db } from "@/lib/db";
 import { RETENTION_DAYS, trafficAnalytics, trafficRanges, type TrafficRange } from "@/lib/admin/analytics";
 import TrafficChart from "./TrafficChart";
@@ -37,11 +38,15 @@ export function TrafficSkeleton() {
   );
 }
 
+// One traffic query set per request. Pages call it early (before their own queries finish) so the card's data
+// loads in parallel instead of after the rest of the page.
+export const loadTraffic = cache(async (range: TrafficRange) => trafficAnalytics(await db(), range));
+
 // Website traffic card. `href` builds the link for another range, keeping the page's other filters.
 export default async function TrafficCard({ range, href, className = "" }: { range: TrafficRange; href: (r: TrafficRange) => string; className?: string }) {
   let t: Awaited<ReturnType<typeof trafficAnalytics>>;
   try {
-    t = await trafficAnalytics(await db(), range);
+    t = await loadTraffic(range);
   } catch {
     return (
       <div role="alert" className={`rounded-2xl border border-red/30 bg-white p-5 ${className}`}>

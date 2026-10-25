@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import TrafficCard, { TrafficSkeleton } from "./TrafficCard";
+import TrafficCard, { loadTraffic, TrafficSkeleton } from "./TrafficCard";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/session";
 import { donationAnalytics, operationsAnalytics, peopleAnalytics, projectAnalytics, rangeKey, ranges, trafficRangeKey } from "@/lib/admin/analytics";
@@ -50,6 +50,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
   const sp = await searchParams;
   const range = rangeKey(sp.range);
   const traffic = trafficRangeKey(sp.traffic);
+  loadTraffic(traffic).catch(() => {}); // start now; TrafficCard shows any error
   const d = await db();
   const [donations, projects, people, ops] = await Promise.all([
     donationAnalytics(d, me, range),

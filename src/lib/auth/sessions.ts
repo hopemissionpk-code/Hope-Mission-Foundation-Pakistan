@@ -28,10 +28,14 @@ export async function endSession(db: Db, token: string) {
   await db.collection("sessions").deleteOne({ tokenHash: hash(token) });
 }
 
+// One round trip: the session and its (active) admin together.
 export async function sessionAdmin(db: Db, token: string): Promise<Admin | null> {
-  const session = await db.collection("sessions").findOne({ tokenHash: hash(token), expiresAt: { $gt: new Date() } });
-  if (!session) return null;
-  return db.collection<Admin>("admins").findOne({ _id: session.adminId, active: true }, { projection: { passwordHash: 0 } });
+  const [row] = await db.collection("sessions").aggregate<{ admin: Admin[] }>([
+    { $match: { tokenHash: hash(token), expiresAt: { $gt: new Date() } } },
+    { $limit: 1 },
+    { $lookup: { from: "admins", localField: "adminId", foreignField: "_id", pipeline: [{ $match: { active: true } }, { $project: { passwordHash: 0 } }], as: "admin" } },
+  ]).toArray();
+  return row?.admin[0] ?? null;
 }
 
 // The login check, in its original order and with its original messages. The caller validates the input
