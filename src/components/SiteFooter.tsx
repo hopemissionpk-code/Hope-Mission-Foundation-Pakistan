@@ -147,7 +147,7 @@ export default function SiteFooter() {
       <div className="border-t border-white/10">
         <div className="wrap flex flex-col gap-3 py-6 text-xs text-white/50 sm:flex-row sm:items-center sm:justify-between">
           <p>© {org.name}. {org.taglineEn}.</p>
-          <p>Developed by <span className="font-bold text-lime">TechCognify</span></p>
+          <p>Design &amp; developed by <a href="https://www.techcognify.com/" target="_blank" rel="noopener noreferrer" className="font-bold text-lime hover:underline">TechCognify</a></p>
           <a href="#top" className="transition hover:text-white">Back to top ↑</a>
         </div>
       </div>
