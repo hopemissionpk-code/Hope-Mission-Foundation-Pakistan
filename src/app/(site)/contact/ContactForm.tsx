@@ -1,5 +1,6 @@
 "use client";
 
+import SubmitSuccess from "@/components/SubmitSuccess";
 import { useActionState } from "react";
 import { submitContact } from "../actions";
 import { useApi } from "@/lib/api-flags";
@@ -17,7 +18,7 @@ export default function ContactForm({ topics }: { topics: string[] }) {
   // The form resets after each submit; defaultValue from the last attempt refills it.
   const v = state?.values ?? {};
   const e = state?.fieldErrors ?? {};
-  if (state?.ok) return <p role="status" className="mt-8 rounded-xl bg-mint p-6 font-semibold text-green">Thank you. Your message has reached our team and we will get back to you soon.</p>;
+  if (state?.ok) return <div className="mt-8"><SubmitSuccess title="Thank you!">Your message has reached our team and we will get back to you soon.</SubmitSuccess></div>;
   return (
             <form action={action} className="mt-8 grid gap-5 sm:grid-cols-2">
   {/* Honeypot: hidden from people, filled by bots */}

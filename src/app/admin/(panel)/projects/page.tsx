@@ -55,8 +55,8 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/admin/p
               <tr><td colSpan={5} className="px-4 py-10 text-center text-muted">{q || status ? "No projects match these filters." : "No projects yet. Create the first one."}</td></tr>
             )}
             {rows.map((r) => (
-              <tr key={String(r._id)} className="transition hover:bg-mint/40">
-                <td className="px-4 py-3 font-semibold"><Link href={`/admin/projects/${r._id}`} className="hover:text-green">{r.title}</Link>{r.featured && <span className="ml-2 text-xs text-green">★ Featured</span>}</td>
+              <tr key={String(r._id)} className="relative cursor-pointer transition hover:bg-mint/40">
+                <td className="px-4 py-3 font-semibold"><Link href={`/admin/projects/${r._id}`} className="text-green-dark after:absolute after:inset-0 after:content-[''] hover:underline">{r.title}</Link>{r.featured && <span className="ml-2 text-xs text-green">★ Featured</span>}</td>
                 <td className="px-4 py-3">{r.city || "—"}</td>
                 <td className="px-4 py-3"><Badge value={r.status} /></td>
                 <td className="px-4 py-3"><Badge value={r.published ? "published" : "draft"} /></td>

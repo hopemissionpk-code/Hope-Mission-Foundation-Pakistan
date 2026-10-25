@@ -1,5 +1,6 @@
 // Shared admin building blocks: page header, fields, badges, pagination, history.
 import Link from "next/link";
+import Icon from "@/components/Icon";
 
 export const inputClass = "w-full rounded-xl border border-rule bg-white px-3 py-2 font-normal shadow-sm transition focus:border-green focus:outline-none focus:ring-4 focus:ring-green/15";
 
@@ -69,3 +70,50 @@ export function History({ rows }: { rows: { _id: unknown; at: Date; actorEmail: 
 
 // Reads ?page=&q=&status= consistently across list pages.
 export { escapeRegex, listParams } from "@/lib/filters";
+
+// Summary cards at the top of a list page. An "alert" card turns red and should link to the items waiting.
+export type Stat = { label: string; value: string; note?: string; icon: string; alert?: boolean; tone?: "up" | "down"; href?: string };
+export function StatCards({ stats }: { stats: Stat[] }) {
+  return (
+    <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {stats.map((k) => {
+        const body = (
+          <>
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-muted">{k.label}</span>
+              <span className={`mt-2 block truncate text-3xl font-extrabold tabular-nums ${k.alert ? "text-red" : "text-ink"}`}>{k.value}</span>
+              {k.note && <span className={`mt-1 block text-xs font-semibold ${k.alert || k.tone === "down" ? "text-red" : k.tone === "up" ? "text-green" : "text-muted"}`}>{k.note}</span>}
+            </span>
+            <span aria-hidden className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${k.alert ? "bg-red/10 text-red" : "bg-mint text-green"}`}><Icon name={k.icon} className="h-5 w-5" /></span>
+          </>
+        );
+        const cls = `flex h-full items-start justify-between gap-3 rounded-2xl border bg-white p-5 shadow-sm ${k.alert ? "border-red/30" : "border-rule"}`;
+        return <li key={k.label}>{k.href ? <Link href={k.href} className={`${cls} transition hover:-translate-y-0.5 hover:shadow-md`}>{body}</Link> : <div className={cls}>{body}</div>}</li>;
+      })}
+    </ul>
+  );
+}
+
+export function Panel({ title, aside, children, className = "" }: { title: string; aside?: React.ReactNode; children: React.ReactNode; className?: string }) {
+  return (
+    <div className={`rounded-2xl border border-rule bg-white p-5 shadow-sm ${className}`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="font-bold">{title}</h2>{aside}</div>
+      <div className="mt-3">{children}</div>
+    </div>
+  );
+}
+
+// "New in the last 30 days" with the change against the 30 days before.
+const DAY = 86_400_000;
+export const daysAgo = (n: number) => new Date(Date.now() - n * DAY);
+export function last30Group(field = "$createdAt", value: unknown = 1) {
+  const now = Date.now(), a = new Date(now - 30 * DAY), b = new Date(now - 60 * DAY);
+  return {
+    last30: { $sum: { $cond: [{ $gte: [field, a] }, value, 0] } },
+    prev30: { $sum: { $cond: [{ $and: [{ $gte: [field, b] }, { $lt: [field, a] }] }, value, 0] } },
+  };
+}
+export function trendStat(last: number, prev: number, format: (n: number) => string = (n) => n.toLocaleString("en-PK")): Pick<Stat, "note" | "tone"> {
+  const d = last - prev;
+  return d === 0 ? { note: "Same as the 30 days before" } : { note: `${d > 0 ? "▲" : "▼"} ${format(Math.abs(d))} vs the 30 days before`, tone: d > 0 ? "up" : "down" };
+}

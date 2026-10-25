@@ -3,7 +3,8 @@ import type { Document, Filter } from "mongodb";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/session";
 import { donationCauses } from "@/lib/content";
-import { Badge, escapeRegex, inputClass, listParams, PageHeader, Pagination } from "../ui";
+import { Badge, daysAgo, escapeRegex, inputClass, last30Group, listParams, PageHeader, Pagination, Panel, StatCards, trendStat } from "../ui";
+import { BarList, Donut, num, pkr, shortLabel } from "../analytics/charts";
 
 export const instant = false;
 export const metadata = { title: "Donations" };
@@ -21,18 +22,44 @@ export default async function DonationsPage({ searchParams }: PageProps<"/admin/
   if (q) filter.$or = ["name", "whatsapp", "receiptNo", "reference"].map((f) => ({ [f]: { $regex: escapeRegex(q), $options: "i" } }));
 
   const col = (await db()).collection("donations");
-  const [rows, total, sums] = await Promise.all([
+  const [rows, total, sums, [st]] = await Promise.all([
     col.find(filter, { projection: { receiptNo: 1, name: 1, projectTitle: 1, amount: 1, method: 1, status: 1, createdAt: 1 } }).sort({ createdAt: -1 }).skip((page - 1) * PAGE).limit(PAGE).toArray(),
     col.countDocuments(filter),
     // Totals for the current filter, split by status.
     col.aggregate<{ _id: string; amount: number; count: number }>([{ $match: filter }, { $group: { _id: "$status", amount: { $sum: "$amount" }, count: { $sum: 1 } } }]).toArray(),
+    // Overview of confirmed money across all donations, whatever the filter below.
+    col.aggregate<{ all: { _id: string; amount: number; count: number }[]; projects: { _id: string; amount: number; count: number }[]; methods: { _id: string; amount: number }[]; months: { _id: string; amount: number }[]; donors: { n: number }[]; recent: { last30: number; prev30: number }[] }>([{ $facet: {
+      all: [{ $group: { _id: "$status", amount: { $sum: "$amount" }, count: { $sum: 1 } } }],
+      projects: [{ $match: { status: "verified" } }, { $group: { _id: "$projectTitle", amount: { $sum: "$amount" }, count: { $sum: 1 } } }, { $sort: { amount: -1 } }],
+      methods: [{ $match: { status: "verified" } }, { $group: { _id: "$method", amount: { $sum: "$amount" } } }, { $sort: { amount: -1 } }],
+      months: [{ $match: { status: "verified", createdAt: { $gte: daysAgo(183) } } }, { $group: { _id: { $dateToString: { format: "%Y-%m", date: "$createdAt", timezone: "Asia/Karachi" } }, amount: { $sum: "$amount" } } }, { $sort: { _id: 1 } }],
+      // Donors are counted by WhatsApp number, the one contact every donation has.
+      donors: [{ $match: { status: "verified" } }, { $group: { _id: "$whatsapp" } }, { $count: "n" }],
+      recent: [{ $match: { status: "verified" } }, { $group: { _id: null, ...last30Group("$createdAt", "$amount") } }],
+    } }]).toArray(),
   ]);
+  const all = (x: string) => st.all.find((a) => a._id === x) ?? { amount: 0, count: 0 };
+  const raised = all("verified"), awaiting = all("pending");
+  const donors = st.donors[0]?.n ?? 0;
+  const recent = st.recent[0] ?? { last30: 0, prev30: 0 };
   const sum = (s: string) => sums.find((x) => x._id === s) ?? { amount: 0, count: 0 };
   const qs = (n: number) => `/admin/donations?${new URLSearchParams({ q, status, project, page: String(n) })}`;
 
   return (
     <div className="grid gap-6">
       <PageHeader title="Donations" intro="Donations recorded from the website. Confirm each one once the payment reaches the account." />
+      <StatCards stats={[
+        { label: "Total raised", value: pkr(raised.amount), note: `${num(raised.count)} confirmed donations`, icon: "heart" },
+        { label: "Awaiting confirmation", value: pkr(awaiting.amount), note: awaiting.count ? `${num(awaiting.count)} to check against the account` : "All caught up", icon: "clipboard", alert: awaiting.count > 0, href: "/admin/donations?status=pending" },
+        { label: "Raised in last 30 days", value: pkr(recent.last30), icon: "chart", ...trendStat(recent.last30, recent.prev30, pkr) },
+        { label: "Donors", value: num(donors), note: donors ? `Average gift ${pkr(raised.amount / Math.max(1, raised.count))}` : undefined, icon: "users" },
+      ]} />
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Panel title="Raised by project"><BarList title="Confirmed money by project" format={pkr} rows={st.projects.map((x) => ({ label: x._id || "General", value: x.amount, note: `${x.count} gifts` }))} /></Panel>
+        <Panel title="Last 6 months"><BarList title="Confirmed money by month" format={pkr} rows={st.months.map((x) => ({ label: shortLabel(x._id), value: x.amount, color: "#006D36" }))} /></Panel>
+        <Panel title="Payment methods"><Donut title="Confirmed money by payment method" format={pkr} rows={st.methods.map((x) => ({ label: x._id || "Other", value: x.amount }))} /></Panel>
+      </div>
+      <h2 className="-mb-2 text-lg font-bold">All donations</h2>
       <ul className="grid gap-4 sm:grid-cols-3">
         {(["verified", "pending", "rejected"] as const).map((s) => (
           <li key={s} className="rounded-2xl border border-rule bg-white shadow-sm p-5">

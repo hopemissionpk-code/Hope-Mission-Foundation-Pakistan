@@ -54,8 +54,8 @@ export default async function ChaptersPage({ searchParams }: PageProps<"/admin/c
           <tbody className="divide-y divide-rule">
             {rows.length === 0 && <tr><td colSpan={6} className="px-4 py-10 text-center text-muted">{q || status || province ? "No chapters match these filters." : <>No chapters yet. Review applications under <Link href="/admin/chapter-requests" className="font-bold text-green hover:underline">Chapter requests</Link>, or add one with New chapter.</>}</td></tr>}
             {rows.map((r) => (
-              <tr key={String(r._id)} className="transition hover:bg-mint/40">
-                <td className="px-4 py-3 font-semibold"><Link href={`/admin/chapters/${r._id}`} className="hover:text-green">{r.name}</Link></td>
+              <tr key={String(r._id)} className="relative cursor-pointer transition hover:bg-mint/40">
+                <td className="px-4 py-3 font-semibold"><Link href={`/admin/chapters/${r._id}`} className="text-green-dark after:absolute after:inset-0 after:content-[''] hover:underline">{r.name}</Link></td>
                 <td className="px-4 py-3">{r.city}</td>
                 <td className="px-4 py-3">{r.province}</td>
                 <td className="px-4 py-3">{r.leadership?.find((l: { position: string }) => l.position === "President")?.name ?? <span className="text-muted">Vacant</span>}</td>

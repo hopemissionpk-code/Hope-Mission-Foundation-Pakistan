@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { slugify } from "@/lib/slug";
 import { Field, inputClass } from "../ui";
 import type { FormState } from "./actions";
 
@@ -9,12 +10,14 @@ export type ProjectValues = Partial<Record<"title" | "slug" | "summary" | "descr
 export default function ProjectForm({ action, values = {}, submitLabel }: { action: (s: FormState, f: FormData) => Promise<FormState>; values?: ProjectValues; submitLabel: string }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const v = values;
+  // Preview only: the server sets the slug from the title on create and never changes it after.
+  const [title, setTitle] = useState(v.title ?? "");
   return (
     <form action={formAction} className="grid gap-6">
       <fieldset className="grid gap-4 rounded-2xl border border-rule bg-white shadow-sm p-5 sm:grid-cols-2">
         <legend className="px-1 font-bold">Basics</legend>
-        <Field label="Title"><input name="title" required minLength={3} maxLength={120} defaultValue={v.title} className={inputClass} /></Field>
-        <Field label="Slug" hint="Used in the web address, e.g. clean-water-thar"><input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" defaultValue={v.slug} className={inputClass} /></Field>
+        <Field label="Title"><input name="title" required minLength={3} maxLength={120} defaultValue={v.title} onChange={(e) => setTitle(e.target.value)} className={inputClass} /></Field>
+        <Field label="Web address" hint={v.slug ? "Fixed so shared links keep working." : "Made automatically from the title."}><output className={`${inputClass} block truncate bg-paper text-muted`}>/projects/{v.slug ?? (title.trim() ? slugify(title) : "…")}</output></Field>
         <Field label="Short summary" wide><textarea name="summary" required minLength={10} maxLength={300} rows={2} defaultValue={v.summary} className={inputClass} /></Field>
         <Field label="Full description" wide><textarea name="description" rows={6} maxLength={10000} defaultValue={v.description} className={inputClass} /></Field>
         <Field label="Objectives" wide hint="One per line"><textarea name="objectives" rows={3} defaultValue={v.objectives} className={inputClass} /></Field>

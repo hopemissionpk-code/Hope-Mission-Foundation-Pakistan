@@ -1,5 +1,6 @@
 "use client";
 
+import SubmitSuccess from "@/components/SubmitSuccess";
 import { useActionState, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { submitDonation } from "../actions";
@@ -33,7 +34,7 @@ function DonateForm({ causes, methods, project: presetProject, amount: presetAmo
   const [project, setProject] = useState(presetProject);
   const [amount, setAmount] = useState(presetAmount);
   const [method, setMethod] = useState("");
-  if (state?.ok) return <p role="status" className="mt-8 rounded-xl bg-mint p-6 font-semibold text-green">JazakAllah! Your donation has been recorded.</p>;
+  if (state?.ok) return <div className="mt-8"><SubmitSuccess>Your donation has been recorded.</SubmitSuccess></div>;
   return (
     <form action={action} className="mt-6 grid gap-x-5 gap-y-4 sm:grid-cols-2">
       {/* Honeypot: hidden from people, filled by bots */}

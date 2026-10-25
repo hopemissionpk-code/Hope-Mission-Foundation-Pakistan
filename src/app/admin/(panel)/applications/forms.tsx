@@ -14,25 +14,31 @@ function Feedback({ state }: { state: ActionState }) {
 
 export function DecisionForm({ kind, id, canApprove }: { kind: Kind; id: string; canApprove: boolean }) {
   const [state, action, pending] = useActionState(decide.bind(null, kind, id), undefined);
-  const [choice, setChoice] = useState("under_review");
+  // The clicked button's value is the decision; the note box is only required when rejecting.
+  const [rejecting, setRejecting] = useState(false);
+  const btn = "flex-1 rounded-xl px-4 py-2.5 text-sm font-bold shadow-sm transition disabled:opacity-60";
   return (
     <form action={action} className="mt-4 grid gap-3 border-t border-rule pt-4">
-      <Field label="Decision">
-        <select name="status" value={choice} onChange={(e) => setChoice(e.target.value)} className={inputClass}>
-          <option value="under_review">Mark under review</option>
-          {canApprove && <option value="approved">Approve</option>}
-          <option value="rejected">Reject</option>
-        </select>
+      <Field label={rejecting ? "Reason for rejection (required)" : "Notes (optional)"}>
+        <textarea name="reason" rows={2} maxLength={500} required={rejecting} className={inputClass} />
       </Field>
-      <Field label={choice === "rejected" ? "Reason (required)" : "Notes (optional)"}>
-        <textarea name="reason" rows={2} maxLength={500} required={choice === "rejected"} className={inputClass} />
-      </Field>
-      <button
-        disabled={pending}
-        onClick={(e) => { if (choice !== "under_review" && !confirm(`${choice === "approved" ? "Approve" : "Reject"} this application?`)) e.preventDefault(); }}
-        className="rounded-xl bg-green px-4 py-2 text-sm font-bold text-white shadow-md shadow-green/20 transition hover:bg-green-dark disabled:opacity-60"
-      >
-        {pending ? "Saving…" : "Save decision"}
+      <div className="flex flex-wrap gap-2">
+        {canApprove && (
+          <button name="status" value="approved" disabled={pending} onClick={(e) => { setRejecting(false); if (!confirm("Approve this application?")) e.preventDefault(); }} className={`${btn} bg-green text-white hover:bg-green-dark`}>
+            ✓ Approve
+          </button>
+        )}
+        <button name="status" value="rejected" disabled={pending} onClick={(e) => {
+          const box = e.currentTarget.form?.elements.namedItem("reason") as HTMLTextAreaElement | null;
+          setRejecting(true);
+          if ((box?.value.trim().length ?? 0) < 5) { e.preventDefault(); box?.focus(); }
+          else if (!confirm("Reject this application?")) e.preventDefault();
+        }} className={`${btn} border border-red bg-white text-red hover:bg-red/5`}>
+          ✕ Reject
+        </button>
+      </div>
+      <button name="status" value="under_review" disabled={pending} onClick={() => setRejecting(false)} className="text-sm font-semibold text-muted hover:text-ink">
+        {pending ? "Saving…" : "Mark as under review"}
       </button>
       {!canApprove && <p className="text-xs text-muted">Membership approval is done by central admins.</p>}
       <Feedback state={state} />

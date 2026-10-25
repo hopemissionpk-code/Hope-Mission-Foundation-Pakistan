@@ -6,6 +6,7 @@ import { logout } from "@/app/admin/actions";
 import { useApi } from "@/lib/api-flags";
 import LogoutButton from "./LogoutButton";
 import { requireAdmin } from "@/lib/auth/session";
+import { db } from "@/lib/db";
 import { can, roleLabels, type Permission } from "@/lib/auth/roles";
 import AdminNav, { type NavItem } from "./AdminNav";
 
@@ -14,25 +15,33 @@ export const instant = false;
 export const metadata: Metadata = { title: { default: "Admin", template: "%s · Admin" }, robots: { index: false } };
 
 // Only modules that exist are listed; each phase adds its own entries.
-const nav: (NavItem & { permission: Permission })[] = [
+const waiting = { $in: ["pending", "under_review"] };
+
+// "pending" counts what still needs action (same filters as the dashboard alert cards) for the nav badge.
+const nav: (Omit<NavItem, "count"> & { permission: Permission; pending?: { collection: string; filter: object } })[] = [
   { href: "/admin", label: "Dashboard", group: "Overview", permission: "dashboard.view", icon: "grid" },
   { href: "/admin/analytics", label: "Analytics", group: "Overview", permission: "dashboard.view", icon: "chart" },
   { href: "/admin/visitors", label: "Visitors", group: "Overview", permission: "dashboard.view", icon: "eye" },
   { href: "/admin/tasks", label: "Task planner", group: "Overview", permission: "tasks.use", icon: "checklist" },
   { href: "/admin/projects", label: "Projects", group: "Manage", permission: "projects.manage", icon: "package" },
   { href: "/admin/chapters", label: "City chapters", group: "Manage", permission: "chapters.manage", icon: "pin" },
-  { href: "/admin/chapter-requests", label: "Chapter requests", group: "Manage", permission: "chapters.approve", icon: "flag" },
-  { href: "/admin/members", label: "Membership", group: "Manage", permission: "members.manage", icon: "users" },
-  { href: "/admin/volunteers", label: "Volunteers", group: "Manage", permission: "volunteers.manage", icon: "heart" },
-  { href: "/admin/donations", label: "Donations", group: "Manage", permission: "donations.view", icon: "store" },
-  { href: "/admin/messages", label: "Contact messages", group: "Manage", permission: "messages.manage", icon: "mail" },
+  { href: "/admin/chapter-requests", label: "Chapter requests", group: "Manage", permission: "chapters.approve", icon: "flag", pending: { collection: "chapterRequests", filter: { status: waiting } } },
+  { href: "/admin/members", label: "Membership", group: "Manage", permission: "members.manage", icon: "users", pending: { collection: "applications", filter: { kind: "member", status: waiting } } },
+  { href: "/admin/volunteers", label: "Volunteers", group: "Manage", permission: "volunteers.manage", icon: "heart", pending: { collection: "applications", filter: { kind: "volunteer", status: waiting } } },
+  { href: "/admin/donations", label: "Donations", group: "Manage", permission: "donations.view", icon: "store", pending: { collection: "donations", filter: { status: "pending" } } },
+  { href: "/admin/messages", label: "Contact messages", group: "Manage", permission: "messages.manage", icon: "mail", pending: { collection: "messages", filter: { read: false, status: { $ne: "spam" } } } },
   { href: "/admin/users", label: "Admin users", group: "System", permission: "admins.manage", icon: "shield" },
   { href: "/admin/audit", label: "Audit log", group: "System", permission: "audit.view", icon: "clipboard" },
 ];
 
 async function Shell({ children }: { children: React.ReactNode }) {
   const admin = await requireAdmin();
-  const items = nav.filter((n) => can(admin.role, n.permission)).map(({ permission: _, ...n }) => n);
+  const d = await db();
+  const items: NavItem[] = await Promise.all(nav.filter((n) => can(admin.role, n.permission)).map(async ({ permission: _, pending, ...n }) => ({
+    ...n,
+    // A failed count just hides the badge; it must not take the whole panel down.
+    count: pending ? await d.collection(pending.collection).countDocuments(pending.filter).catch(() => 0) : 0,
+  })));
   const sidebar = (
     <>
       <Link href="/admin" className="flex items-center gap-3 px-3">
@@ -76,6 +85,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
           </details>
         </header>
         <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-8 md:px-8">{children}</main>
+        <footer className="print:hidden border-t border-rule px-4 py-4 text-center text-xs text-muted md:px-8">Developed by <span className="font-bold text-green">TechCognify</span></footer>
       </div>
     </div>
   );

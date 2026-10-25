@@ -5,8 +5,9 @@ import { db } from "@/lib/db";
 import { chapterScope, requireAdmin } from "@/lib/auth/session";
 import { can } from "@/lib/auth/roles";
 import { departments } from "@/lib/content";
-import { Badge, History, inputClass, listParams, PageHeader, Pagination } from "../ui";
+import { Badge, History, inputClass, last30Group, listParams, PageHeader, Pagination, Panel, StatCards, trendStat, type Stat } from "../ui";
 import { DecisionForm, EditForm, ActiveToggle } from "./forms";
+import { BarList, Donut, num } from "../analytics/charts";
 import { buildFilter, statusLabels } from "./filters";
 
 type Kind = "member" | "volunteer";
@@ -23,10 +24,11 @@ export async function ApplicationsList({ kind, searchParams }: { kind: Kind; sea
   const { page } = listParams(sp);
   const { filter, q, status, department } = buildFilter(kind, sp, chapterScope(me));
   const col = (await db()).collection("applications");
-  const [rows, total, pending] = await Promise.all([
+  const [rows, total, pending, stats] = await Promise.all([
     col.find(filter, { projection: { name: 1, city: 1, department: 1, status: 1, active: 1, memberId: 1, createdAt: 1 } }).sort({ createdAt: -1 }).skip((page - 1) * PAGE).limit(PAGE).toArray(),
     col.countDocuments(filter),
     col.countDocuments({ kind, status: "pending", ...chapterScope(me) }),
+    teamStats(col, { kind, ...chapterScope(me) }),
   ]);
   const params = new URLSearchParams({ q, status, department });
   const qs = (n: number) => `${m.base}?${params}&page=${n}`;
@@ -34,6 +36,8 @@ export async function ApplicationsList({ kind, searchParams }: { kind: Kind; sea
   return (
     <div className="grid gap-6">
       <PageHeader title={m.title} intro={`${pending} application${pending === 1 ? "" : "s"} waiting for review. New applications arrive from the website form at /join/${kind}.`} />
+      <TeamInsights kind={kind} base={m.base} stats={stats} />
+      <h2 className="-mb-2 text-lg font-bold">All applications</h2>
       <form className="flex flex-wrap gap-2">
         <label className="sr-only" htmlFor="q">Search</label>
         <input id="q" name="q" defaultValue={q} placeholder={kind === "member" ? "Name, email, phone, city or ID" : "Name, email, phone or city"} className={`${inputClass} max-w-xs`} />
@@ -60,14 +64,15 @@ export async function ApplicationsList({ kind, searchParams }: { kind: Kind; sea
           <tbody className="divide-y divide-rule">
             {rows.length === 0 && <tr><td colSpan={6} className="px-4 py-10 text-center text-muted">{q || status || department ? "Nothing matches these filters." : "No applications yet."}</td></tr>}
             {rows.map((r) => (
-              <tr key={String(r._id)} className="transition hover:bg-mint/40">
-                <td className="px-4 py-3 font-semibold"><Link href={`${m.base}/${r._id}`} className="hover:text-green">{r.name}</Link></td>
+              <tr key={String(r._id)} className="relative cursor-pointer transition hover:bg-mint/40">
+                <td className="px-4 py-3 font-semibold"><Link href={`${m.base}/${r._id}`} className="text-green-dark after:absolute after:inset-0 after:content-[''] hover:underline">{r.name}</Link></td>
                 {kind === "member" && <td className="px-4 py-3 font-mono text-xs">{r.memberId ?? "—"}</td>}
                 <td className="px-4 py-3">{r.city}</td>
                 <td className="px-4 py-3">{r.department}</td>
                 <td className="px-4 py-3">
                   <Badge value={statusLabels[r.status]?.toLowerCase() ?? r.status} />
                   {r.status === "approved" && <span className="ml-1"><Badge value={r.active ? "active" : "inactive"} /></span>}
+                  {(r.status === "pending" || r.status === "under_review") && <span className="ml-2 text-xs font-bold text-green">Review →</span>}
                 </td>
                 <td className="px-4 py-3 text-muted">{r.createdAt.toLocaleDateString("en-PK")}</td>
               </tr>
@@ -133,5 +138,86 @@ export async function ApplicationDetail({ kind, params }: { kind: Kind; params: 
       </div>
       <History rows={history as never} />
     </div>
+  );
+}
+
+type Count = { _id: string | null; total: number; active: number; waiting: number };
+
+// One pass over this team's applications (already limited to the admin's chapter) for the summary above the list.
+async function teamStats(col: ReturnType<Awaited<ReturnType<typeof db>>["collection"]>, match: Record<string, unknown>) {
+  const sum = (cond: unknown) => ({ $sum: { $cond: [cond, 1, 0] } });
+  const counts = { total: { $sum: 1 }, active: sum({ $and: [{ $eq: ["$status", "approved"] }, { $eq: ["$active", true] }] }), waiting: sum({ $in: ["$status", ["pending", "under_review"]] }) };
+  const [r] = await col.aggregate<{ status: { _id: string; n: number }[]; departments: Count[]; cities: Count[]; recent: { last30: number; prev30: number }[] }>([
+    { $match: match },
+    { $facet: {
+      status: [{ $group: { _id: "$status", n: { $sum: 1 } } }],
+      departments: [{ $group: { _id: "$department", ...counts } }],
+      cities: [{ $group: { _id: "$city", ...counts } }, { $sort: { total: -1 } }, { $limit: 6 }],
+      recent: [{ $group: { _id: null, ...last30Group() } }],
+    } },
+  ]).toArray();
+  const status = Object.fromEntries(r.status.map((s) => [s._id, s.n])) as Record<string, number>;
+  return { status, departments: r.departments, cities: r.cities, recent: r.recent[0] ?? { last30: 0, prev30: 0 } };
+}
+
+function TeamInsights({ kind, base, stats }: { kind: Kind; base: string; stats: Awaited<ReturnType<typeof teamStats>> }) {
+  const s = stats.status;
+  const total = Object.values(s).reduce((a, b) => a + b, 0);
+  const active = stats.departments.reduce((a, d) => a + d.active, 0);
+  const waiting = (s.pending ?? 0) + (s.under_review ?? 0);
+  const decided = (s.approved ?? 0) + (s.rejected ?? 0);
+  const { last30, prev30 } = stats.recent;
+  const people = kind === "member" ? "members" : "volunteers";
+  const byDept = new Map(stats.departments.map((d) => [d._id ?? "", d]));
+  // Every department is listed, so empty teams stand out as gaps to recruit for.
+  const deptRows = [...new Set([...departments, ...byDept.keys()])].filter(Boolean)
+    .map((name) => ({ name, ...(byDept.get(name) ?? { total: 0, active: 0, waiting: 0 }) }))
+    .sort((a, b) => b.active - a.active || b.total - a.total);
+  const empty = deptRows.filter((d) => d.active === 0).length;
+  const kpis: Stat[] = [
+    { label: `Active ${people}`, value: num(active), note: `of ${num(total)} applications`, icon: "users" },
+    { label: "Waiting for review", value: num(waiting), note: waiting ? "Needs a decision" : "All caught up", icon: "clipboard", alert: waiting > 0, href: `${base}?status=pending` },
+    { label: "New in last 30 days", value: num(last30), icon: "chart", ...trendStat(last30, prev30) },
+    { label: "Approval rate", value: decided ? `${Math.round(((s.approved ?? 0) / decided) * 100)}%` : "—", note: `${num(s.approved ?? 0)} approved · ${num(s.rejected ?? 0)} rejected`, icon: "shield" },
+  ];
+
+  return (
+    <section aria-label="Team overview" className="grid gap-4">
+      <StatCards stats={kpis} />
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Panel className="lg:col-span-2" title="Team strength by department" aside={empty > 0 && <p className="text-xs font-semibold text-red">{empty} department{empty === 1 ? " has" : "s have"} no active {people} yet</p>}>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-[11px] font-bold uppercase tracking-wider text-muted">
+                <tr><th className="py-2 pr-3">Department</th><th className="px-3 py-2 text-right">Active</th><th className="px-3 py-2 text-right">Waiting</th><th className="py-2 pl-3 text-right">All applications</th></tr>
+              </thead>
+              <tbody className="divide-y divide-rule">
+                {deptRows.map((d) => (
+                  <tr key={d.name} className="relative transition hover:bg-mint/40">
+                    <td className="py-2 pr-3 font-semibold"><Link href={`${base}?department=${encodeURIComponent(d.name)}`} className="after:absolute after:inset-0 after:content-[''] hover:text-green hover:underline">{d.name}</Link></td>
+                    <td className={`px-3 py-2 text-right font-bold tabular-nums ${d.active ? "text-green" : "text-muted"}`}>{num(d.active)}</td>
+                    <td className={`px-3 py-2 text-right tabular-nums ${d.waiting ? "font-bold text-red" : "text-muted"}`}>{num(d.waiting)}</td>
+                    <td className="py-2 pl-3 text-right tabular-nums text-muted">{num(d.total)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
+        <div className="grid gap-4">
+          <Panel title="Application status">
+            <Donut title="Applications by status" rows={[
+              { label: "Approved", value: s.approved ?? 0, color: "#006D36" },
+              { label: "Waiting", value: waiting, color: "#C99A2E" },
+              { label: "Rejected", value: s.rejected ?? 0, color: "#B70509" },
+            ]} />
+          </Panel>
+          <Panel title="Top cities">
+            <BarList title="Applications by city" rows={stats.cities.map((c) => ({ label: c._id || "Unknown", value: c.total, note: `${c.active} active` }))} />
+          </Panel>
+        </div>
+      </div>
+    </section>
   );
 }

@@ -6,7 +6,8 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
   return (
     <>
       <SiteHeader />
-      <main className="flex-1">{children}</main>
+      {/* Clip here: side-sliding reveals start off-screen, and mobile Chrome ignores body clipping when sizing the page. */}
+      <main className="flex-1 overflow-x-clip">{children}</main>
       <SiteFooter />
       <VisitTracker />
     </>

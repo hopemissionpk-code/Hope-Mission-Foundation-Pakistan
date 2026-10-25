@@ -58,7 +58,7 @@ export default function Contact() {
       </section>
 
       {/* Message form: warm side panel beside the form, in one card */}
-      <section className="wrap py-20 md:py-24">
+      <section id="message" className="wrap scroll-mt-28 py-20 md:py-24">
         <div className="reveal grid overflow-hidden rounded-3xl border border-rule bg-white shadow-sm lg:grid-cols-[2fr_3fr]">
           <div className="relative overflow-hidden bg-gradient-to-br from-green to-green-dark p-8 text-white md:p-12">
             <div className="absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-lime/15 blur-2xl" aria-hidden />

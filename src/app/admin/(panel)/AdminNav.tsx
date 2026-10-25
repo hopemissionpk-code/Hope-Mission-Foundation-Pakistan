@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Icon from "@/components/Icon";
 
-export type NavItem = { href: string; label: string; group: string; icon: string };
+export type NavItem = { href: string; label: string; group: string; icon: string; count?: number };
 
 export default function AdminNav({ items }: { items: NavItem[] }) {
   const path = usePathname();
@@ -26,6 +26,7 @@ export default function AdminNav({ items }: { items: NavItem[] }) {
                 >
                   <Icon name={i.icon} className={`h-[18px] w-[18px] shrink-0 ${active(i.href) ? "text-green" : "text-lime/80"}`} />
                   {i.label}
+                  {!!i.count && <span aria-label={`${i.count} waiting`} className="ml-auto min-w-5 rounded-full bg-red px-1.5 py-0.5 text-center text-[11px] font-bold leading-none text-white">{i.count > 99 ? "99+" : i.count}</span>}
                 </Link>
               </li>
             ))}

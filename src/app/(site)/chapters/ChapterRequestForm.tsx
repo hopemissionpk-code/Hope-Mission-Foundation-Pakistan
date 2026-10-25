@@ -1,5 +1,6 @@
 "use client";
 
+import SubmitSuccess from "@/components/SubmitSuccess";
 import { useActionState, useState } from "react";
 import { submitChapterRequest } from "../actions";
 import { useApi } from "@/lib/api-flags";
@@ -18,7 +19,7 @@ export default function ChapterRequestForm() {
   const [province, setProvince] = useState("");
   const [needProvince, setNeedProvince] = useState(false);
   if (state?.ok) {
-    return <p role="status" className="rounded-2xl bg-mint p-8 text-lg font-semibold text-green">JazakAllah! Your chapter request has been received. Our central team will review it and contact you.</p>;
+    return <SubmitSuccess>Your chapter request has been received. Our central team will review it and contact you.</SubmitSuccess>;
   }
   return (
     <form action={action} className="grid gap-5 sm:grid-cols-2">

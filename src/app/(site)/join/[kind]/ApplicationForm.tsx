@@ -1,5 +1,6 @@
 "use client";
 
+import SubmitSuccess from "@/components/SubmitSuccess";
 import { useActionState, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { submitApplication } from "../../actions";
@@ -30,7 +31,7 @@ export default function ApplicationForm({ kind, departments }: { kind: "member" 
   const e = state?.fieldErrors ?? {};
   const [needProvince, setNeedProvince] = useState(false);
   if (state?.ok) {
-    return <p role="status" className="rounded-2xl bg-mint p-8 text-lg font-semibold text-green">JazakAllah! Your application has been received. Our team will review it and contact you on your phone or email.</p>;
+    return <SubmitSuccess>Your application has been received. Our team will review it and contact you on your phone or email.</SubmitSuccess>;
   }
   return (
     <form action={action} className="grid gap-5 sm:grid-cols-2">
