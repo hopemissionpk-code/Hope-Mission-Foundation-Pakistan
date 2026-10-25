@@ -6,14 +6,17 @@ const uri = process.env.DATABASE_URL;
 if (!uri) throw new Error("DATABASE_URL is not set");
 
 // One client per server instance; reused across hot reloads in dev.
-const g = globalThis as unknown as { mongo?: Promise<MongoClient> };
-const clientPromise = (g.mongo ??= new MongoClient(uri, { ignoreUndefined: true }).connect());
-
-let indexed: Promise<void> | undefined;
+// minPoolSize keeps connections warm: each new Atlas connection costs several round trips (TLS + auth).
+const g = globalThis as unknown as { mongo?: Promise<MongoClient>; indexed?: Promise<void> };
+const clientPromise = (g.mongo ??= new MongoClient(uri, { ignoreUndefined: true, minPoolSize: 5 }).connect());
 
 export async function db(): Promise<Db> {
   const d = (await clientPromise).db("hope_mission");
-  await (indexed ??= ensureIndexes(d));
+  // On globalThis too, so dev reloads don't redo index setup; a failure is cleared so the next request retries.
+  await (g.indexed ??= ensureIndexes(d).catch((e) => {
+    g.indexed = undefined;
+    throw e;
+  }));
   return d;
 }
 

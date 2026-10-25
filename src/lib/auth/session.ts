@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
@@ -18,12 +19,13 @@ export async function destroySession() {
   jar.delete(SESSION_COOKIE);
 }
 
-export async function currentAdmin(): Promise<Admin | null> {
+// cache(): the layout and the page both check the session; one lookup per request instead of two (each is 2 Atlas round trips).
+export const currentAdmin = cache(async (): Promise<Admin | null> => {
   await connection(); // per-request: reads the clock and the session
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   return sessionAdmin(await db(), token);
-}
+});
 
 // Call at the top of every admin page and server action.
 export async function requireAdmin(permission: Permission = "dashboard.view"): Promise<Admin> {
