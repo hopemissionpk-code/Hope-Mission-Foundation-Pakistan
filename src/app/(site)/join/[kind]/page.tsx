@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Eyebrow } from "@/components/ui";
@@ -19,7 +20,9 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/join/[kind]">): Promise<Metadata> {
   const { kind } = await params;
-  return { title: copy[kind as keyof typeof copy]?.title };
+  const c = copy[kind as keyof typeof copy];
+  if (!c) return {};
+  return pageMeta({ title: c.title, description: `${c.title} with Hope Mission Foundation Pakistan. Fill in the short form and our team will contact you.`, path: `/join/${kind}` });
 }
 
 export default async function JoinPage({ params }: PageProps<"/join/[kind]">) {

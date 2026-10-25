@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { Button, Eyebrow, PageIntro } from "@/components/ui";
 import PresidentMessage from "@/components/PresidentMessage";
 import StoryCarousel from "@/components/StoryCarousel";
@@ -10,7 +11,7 @@ import { org } from "@/lib/content";
 const intro =
   "Hope Mission Foundation Pakistan is a welfare-focused initiative dedicated to promoting compassion, social responsibility, human dignity, education, community welfare, and human rights. Our purpose is to support deserving individuals and families, encourage youth participation, and build stronger, more caring communities.";
 
-export const metadata: Metadata = { title: "About us", description: intro };
+export const metadata: Metadata = pageMeta({ title: "About us", description: intro, path: "/about" });
 
 // Follows the story text: education, welfare, healthcare, youth, humanitarian help.
 const storyPhotos = [

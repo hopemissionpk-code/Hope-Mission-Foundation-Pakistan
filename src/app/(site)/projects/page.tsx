@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { Button, PageIntro, PhotoSlot } from "@/components/ui";
 import { projects } from "@/lib/content";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Projects",
-  description: "Eleven projects in welfare, health, education, environment and human rights.",
-};
+  description: "Eleven Hope Mission projects across Pakistan in welfare, health, education, environment and human rights. See what we do and support a cause.",
+  path: "/projects",
+});
 
 export default function Projects() {
   return (

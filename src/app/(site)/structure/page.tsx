@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { Button, Eyebrow, PageIntro, PhotoSlot } from "@/components/ui";
 import Icon from "@/components/Icon";
 import PresidentMessage from "@/components/PresidentMessage";
 import { structure as s, team } from "@/lib/content";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Our structure",
-  description: "How Hope Mission Foundation Pakistan is organized, makes decisions and reports.",
-};
+  description: "How Hope Mission Foundation Pakistan is organized, makes decisions and reports: central leadership, departments and city chapters.",
+  path: "/structure",
+});
 
 const reportIcons = ["users", "message", "flag", "book"];
 

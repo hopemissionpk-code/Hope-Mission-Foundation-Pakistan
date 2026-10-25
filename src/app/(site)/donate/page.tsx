@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -7,10 +8,11 @@ import Icon from "@/components/Icon";
 import { donationCauses, donationMethods, org } from "@/lib/content";
 import DonateForm from "./DonateForm";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Donate",
-  description: "Donate to a Hope Mission project by bank or mobile wallet and get a receipt for your donation.",
-};
+  description: "Donate to Hope Mission Foundation Pakistan by UBL bank transfer, Easypaisa or JazzCash. Choose a project and get a receipt for your donation.",
+  path: "/donate",
+});
 
 const steps = [
   { title: "Send your donation", text: "Transfer any amount to our UBL account, Easypaisa or JazzCash." },

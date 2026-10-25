@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Fraunces } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
@@ -8,6 +9,7 @@ import Icon from "@/components/Icon";
 import InView from "@/components/InView";
 import ProjectSlider from "@/components/ProjectSlider";
 import { Button } from "@/components/ui";
+import { organizationJsonLd, pageMeta } from "@/lib/seo";
 import { belief, donateOptions, finalVision, focusAreas, impact, impactIsSample, impactPhotos, mission, org, projectAmountsAreSample, projects, promise, values, vision, whoWeAre } from "@/lib/content";
 
 // Serif for headlines; scoped to the home page so other routes don't download it.
@@ -125,9 +127,16 @@ function Heading({ eyebrow, title, lead, light }: { eyebrow: string; title: Reac
 // Editorial gallery spans: a big opener and a wide panel break up the grid.
 const gallerySpans = ["col-span-2 row-span-2", "", "", "", "", "col-span-2", "", ""];
 
+export const metadata: Metadata = pageMeta({
+  description: "Hope Mission Foundation Pakistan is a welfare, non-political, non-profit organization serving people across Pakistan through education, health, relief and human rights work. Donate, volunteer or join us.",
+  path: "/",
+});
+
 export default function Home() {
   return (
     <div className={fraunces.variable}>
+      {/* "<" escaped so the data can never close the script tag early. */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd).replace(/</g, "\\u003c") }} />
       <h1 className="sr-only">{org.name}: {org.taglineEn}</h1>
       <HeroCarousel slides={slides} />
 

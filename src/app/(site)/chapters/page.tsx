@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { Eyebrow, PageIntro } from "@/components/ui";
 import Icon from "@/components/Icon";
 import InView from "@/components/InView";
@@ -6,10 +7,11 @@ import Link from "next/link";
 import { chapter as c, org } from "@/lib/content";
 import ChapterRequestForm from "./ChapterRequestForm";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "City chapters",
-  description: "Open a Hope Mission chapter in your city: the team, the 30-day launch plan and the checklist.",
-};
+  description: "Open a Hope Mission chapter in your city: the team you need, the 30-day launch plan and the checklist. Apply to start a chapter.",
+  path: "/chapters",
+});
 
 const roleIcons = ["flag", "book", "package", "heart", "megaphone", "users"];
 const deptIcons = ["sprout", "package", "users", "megaphone", "flag"];

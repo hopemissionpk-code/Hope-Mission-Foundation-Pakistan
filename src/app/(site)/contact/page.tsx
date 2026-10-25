@@ -1,12 +1,13 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { Button, Eyebrow, PageIntro } from "@/components/ui";
 import Icon from "@/components/Icon";
 import ContactForm from "./ContactForm";
 import { brandColors, socialIcons } from "@/components/SiteFooter";
 import { org, socials } from "@/lib/content";
 
-export const metadata: Metadata = { title: "Contact", description: `Call ${org.phone} or email ${org.email}.` };
+export const metadata: Metadata = pageMeta({ title: "Contact", description: `Contact Hope Mission Foundation Pakistan: call or WhatsApp ${org.phone}, or email ${org.email}. Questions, partnerships and volunteering.`, path: "/contact" });
 
 // 0318-0749367 -> 923180749367 for wa.me links.
 const whatsapp = `https://wa.me/92${org.phone.replace(/\D/g, "").slice(1)}`;

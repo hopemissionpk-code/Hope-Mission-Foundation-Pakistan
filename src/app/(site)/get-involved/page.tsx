@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { Button, Eyebrow, PageIntro, PhotoSlot } from "@/components/ui";
 import Icon from "@/components/Icon";
 import { brandColors, socialIcons } from "@/components/SiteFooter";
 import { chapter, org, projects, socials } from "@/lib/content";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Get involved",
-  description: "Volunteer, become a member, or support the work of Hope Mission Foundation Pakistan.",
-};
+  description: "Volunteer, become a member, or support the work of Hope Mission Foundation Pakistan. Join a team in your city.",
+  path: "/get-involved",
+});
 
 const teams = [
   { name: "Activities Department", text: "Run welfare drives, medical camps, blood donation and plantation on the ground.", icon: "heart", form: org.groundTeamForm },
