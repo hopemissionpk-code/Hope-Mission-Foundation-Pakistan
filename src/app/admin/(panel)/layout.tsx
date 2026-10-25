@@ -85,7 +85,6 @@ async function Shell({ children }: { children: React.ReactNode }) {
           </details>
         </header>
         <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-8 md:px-8">{children}</main>
-        <footer className="print:hidden border-t border-rule px-4 py-4 text-center text-xs text-muted md:px-8">Design &amp; developed by <a href="https://www.techcognify.com/" target="_blank" rel="noopener noreferrer" className="font-bold text-green hover:underline">TechCognify</a></footer>
       </div>
     </div>
   );
