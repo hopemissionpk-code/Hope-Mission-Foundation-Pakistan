@@ -40,12 +40,13 @@ export function PageIntro({ eyebrow, title, photo, photoSrc, contain, children }
   if (photoSrc) {
     return (
       <section className="relative overflow-hidden bg-white">
-        <div className="intro-right absolute inset-y-0 right-0 w-full opacity-10 md:w-[70%] md:opacity-100">
-          <Image src={photoSrc} alt={photo} fill preload sizes="(min-width: 768px) 70vw, 100vw" className={contain ? "object-contain p-10 md:p-16" : "object-cover"} />
+        {/* Phones: image sits in its own block above the text instead of behind it, so nothing overlaps. */}
+        <div className="intro-right relative h-64 md:absolute md:inset-y-0 md:right-0 md:h-auto md:w-[70%]">
+          <Image src={photoSrc} alt={photo} fill preload sizes="(min-width: 768px) 70vw, 100vw" className={contain ? "object-contain p-6 md:p-16" : "object-cover"} />
         </div>
         {/* White wash from the left so the text stays readable over the photo. */}
-        <div className="absolute inset-0 bg-gradient-to-r from-white from-35% via-white/85 via-47% to-transparent to-62%" aria-hidden />
-        <div className="wrap relative py-24 md:py-36">
+        <div className="absolute inset-0 hidden bg-gradient-to-r from-white from-35% via-white/85 via-47% to-transparent to-62% md:block" aria-hidden />
+        <div className="wrap relative pb-16 pt-6 md:py-36">
           <div className="max-w-xl">{text}</div>
         </div>
       </section>
