@@ -498,7 +498,7 @@ describe("journey I: creating records", () => {
     }
     const slugs = (await env.db.collection("projects").find({ title: "E2E New Well" }).toArray()).map((p) => p.slug).sort();
     assert.deepEqual(slugs, ["e2e-new-well", "e2e-new-well-2"]);
-    assert.match(await b.path(), /^\/admin\/projects\/[0-9a-f]{24}/);
+    assert.equal(await b.path(), "/admin/projects");
   });
   e2e("project: end date before start date is refused and nothing is saved", async () => {
     await b.go("/admin/projects/new");

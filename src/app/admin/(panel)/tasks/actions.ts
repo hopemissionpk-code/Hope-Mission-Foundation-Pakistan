@@ -15,7 +15,7 @@ export async function createTask(_prev: ActionState, form: FormData): Promise<Ac
   const r = await core.createTask(await db(), me, formValues(form));
   if ("error" in r) return { error: r.error };
   revalidatePath("/admin/tasks");
-  redirect(`/admin/tasks/${r.id}`);
+  redirect("/admin/tasks");
 }
 
 export async function updateTask(id: string, _prev: ActionState, form: FormData): Promise<ActionState> {

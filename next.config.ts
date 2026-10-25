@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   images: { formats: ["image/avif", "image/webp"] },
   partialPrefetching: true,
+  // Admin lists must show new rows quickly; the default keeps prefetched pages in the browser for 5 minutes.
+  experimental: { staleTimes: { static: 30 } },
   // The Express API is served on this same origin, so the admin cookie and same-origin checks just work.
   // Off unless API_URL is set (e.g. http://localhost:4000).
   async rewrites() {

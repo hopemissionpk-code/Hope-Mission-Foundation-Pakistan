@@ -21,7 +21,7 @@ export async function createProject(_prev: FormState, form: FormData): Promise<F
   const r = await core.createProject(await db(), me, formValues(form));
   if ("error" in r) return { error: r.error };
   revalidateProjects();
-  redirect(`/admin/projects/${r.id}?saved=1`);
+  redirect("/admin/projects");
 }
 
 export async function updateProject(id: string, _prev: FormState, form: FormData): Promise<FormState> {
