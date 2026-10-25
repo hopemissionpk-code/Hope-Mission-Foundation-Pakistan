@@ -23,7 +23,14 @@ export async function POST(req: Request) {
     const host = new URL(clip(body?.referrer, 500)).hostname.replace(/^www\./, "");
     if (host !== new URL(req.url).hostname) source = host;
   } catch {}
-  const geo = (h: string) => decodeURIComponent(req.headers.get(h) ?? "");
+  // Vercel percent-encodes these; a malformed value is treated as unknown rather than crashing the view.
+  const geo = (h: string) => {
+    try {
+      return clip(decodeURIComponent(req.headers.get(h) ?? ""), 100);
+    } catch {
+      return "";
+    }
+  };
   await (await db()).collection("pageViews").insertOne(compact({
     at: new Date(),
     sessionId,

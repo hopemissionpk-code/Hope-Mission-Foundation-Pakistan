@@ -93,13 +93,61 @@ describe("POST /api/track", () => {
       assert.equal((await hit({ path: "/", sessionId: 42 })).status, 400);
     });
 
-    test("a malformed percent-encoded geo header does not crash the route", { todo: "BUG: decodeURIComponent throws URIError -> 500" }, async () => {
-      assert.equal((await hit(view, { "x-vercel-ip-city": "%E0%A4%A" })).status, 204);
+    describe("geo headers", () => {
+      const geo = { "x-forwarded-for": "203.0.113.40" };
+      const stored = async (headers: Record<string, string>) => {
+        const r = await hit(view, { ...geo, ...headers });
+        assert.equal(r.status, 204);
+        assert.equal(await r.text(), "");
+        const v = (await views()).at(-1)!;
+        return { city: v.city, region: v.region, country: v.country };
+      };
+      for (const bad of ["%E0%A4%A", "%", "%zz", "Lahore%", "%C0%AF", "%ED%A0%80"]) {
+        test(`malformed city ${JSON.stringify(bad)} is stored as unknown, the view still counts`, async () => {
+          const s = await stored({ "x-vercel-ip-city": bad, "x-vercel-ip-country": "PK" });
+          assert.equal(s.city ?? "", "");
+          assert.equal(s.country, "PK");
+        });
+      }
+      test("malformed region and country don't affect each other", async () => {
+        const s = await stored({ "x-vercel-ip-city": "Lahore", "x-vercel-ip-country-region": "%", "x-vercel-ip-country": "%E0" });
+        assert.deepEqual([s.city, s.region ?? "", s.country ?? ""], ["Lahore", "", ""]);
+      });
+      test("empty and missing headers store no location", async () => {
+        const s = await stored({ "x-vercel-ip-city": "" });
+        assert.deepEqual([s.city ?? "", s.region ?? "", s.country ?? ""], ["", "", ""]);
+      });
+      test("valid encoded values are decoded", async () => {
+        const s = await stored({ "x-vercel-ip-city": "S%C3%A3o%20Paulo", "x-vercel-ip-country-region": "SP", "x-vercel-ip-country": "BR" });
+        assert.deepEqual([s.city, s.region, s.country], ["São Paulo", "SP", "BR"]);
+      });
+      test("unusual values: plain text kept, encoded markup stored as inert text, overlong clipped", async () => {
+        assert.equal((await stored({ "x-vercel-ip-city": "Dera Ghazi Khan" })).city, "Dera Ghazi Khan");
+        assert.equal((await stored({ "x-vercel-ip-city": "%3Cscript%3Ex%3C%2Fscript%3E" })).city, "<script>x</script>");
+        assert.equal((await stored({ "x-vercel-ip-city": "%24ne" })).city, "$ne");
+        assert.equal((await stored({ "x-vercel-ip-city": "a".repeat(5000) })).city.length, 100);
+      });
+      test("a malformed header still uses up the rate limit (no bypass)", async () => {
+        const ip = { "x-forwarded-for": "203.0.113.41", "x-vercel-ip-city": "%" };
+        const before = (await views()).length;
+        for (let i = 0; i < 301; i++) assert.equal((await hit(view, ip)).status, 204);
+        assert.equal((await views()).length - before, 300);
+      });
     });
 
     test("a database failure rejects without storing a partial view", async () => {
       setDb({ collection: () => ({ insertOne: async () => { throw new Error("connection refused 10.0.0.5"); } }) } as unknown as Db);
       await assert.rejects(hit(view));
+    });
+  });
+
+  describe("limit boundary", () => {
+    test("sequential views: the 300th is stored, the 301st is dropped with 204", async () => {
+      const ip = { "x-forwarded-for": "203.0.113.20" };
+      for (let i = 0; i < 300; i++) assert.equal((await hit(view, ip)).status, 204);
+      assert.equal((await views()).length, 300);
+      assert.equal((await hit(view, ip)).status, 204);
+      assert.equal((await views()).length, 300);
     });
   });
 
@@ -144,6 +192,29 @@ describe("public form limits under abuse", () => {
     const probes = [];
     for (let i = 0; i < 10; i++) probes.push((await post(db, "/applications", volunteer)).status);
     assert.ok(probes.includes(429), `10 probes, statuses: ${probes.join(",")}`);
+  });
+
+  const chapterReq = { name: "Bilal Ahmed", email: "b@x.pk", phone: "+923001234567", city: "Sukkur", province: "Sindh", profession: "Engineer", teamSize: "8", plan: "Ration drives and blood donation camps every month.", consent: "on" };
+  for (const [path, body, collection] of [["/contact", contact, "messages"], ["/applications", volunteer, "applications"], ["/chapter-requests", chapterReq, "chapterRequests"]] as const) {
+    test(`${path}: limited requests store nothing, and another IP has its own limit`, async () => {
+      const db = await freshDb();
+      // Fresh email each time so applications/chapter requests aren't refused as duplicates.
+      const send = (i: number, ip = "203.0.113.7") =>
+        request(createApp({ db, allowedOrigins: [ORIGIN], proxySecret: SECRET })).post(`/api/v1${path}`)
+          .set("Origin", ORIGIN).set("x-hm-proxy-secret", SECRET).set("x-hm-client-ip", ip).send({ ...body, email: `p${i}@x.pk` });
+      for (let i = 0; i < 5; i++) assert.equal((await send(i)).status, 201);
+      const limited = await send(5);
+      assert.equal(limited.status, 429);
+      assert.equal(await db.collection(collection).countDocuments(), 5);
+      assert.equal((await send(6, "198.51.100.2")).status, 201);
+      assert.equal(await db.collection(collection).countDocuments(), 6);
+    });
+  }
+
+  test("invalid submissions are 400 and don't use up the limit", async () => {
+    const db = await freshDb();
+    for (let i = 0; i < 6; i++) assert.equal((await post(db, "/contact", { ...contact, email: "bad" })).status, 400);
+    assert.equal((await post(db, "/contact", contact)).status, 201);
   });
 
   test("a sequential 6th submission is still refused", async () => {
