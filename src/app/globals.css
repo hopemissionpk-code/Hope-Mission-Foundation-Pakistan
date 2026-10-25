@@ -172,3 +172,18 @@ body {
   .success-check { stroke-dasharray: 1; animation: check-draw 0.4s ease-out 0.85s both; }
   .success-text { animation: reveal-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.6s both; }
 }
+
+/* Phones: the viewport is short, so percentage ranges left tall cards half-faded and shifted while on screen.
+   Finish every scroll reveal within the first 200px of entry and keep side slides small. */
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal, .reveal-left, .reveal-right, .reveal-zoom, .reveal-word, .rise, .section-left, .section-right {
+      animation-range: entry 0px entry 200px;
+    }
+  }
+}
+@media (max-width: 767px) {
+  @keyframes reveal-left { from { opacity: 0; translate: -2rem 0; } }
+  @keyframes reveal-right { from { opacity: 0; translate: 2rem 0; } }
+  @keyframes reveal-up { from { opacity: 0; translate: 0 2rem; } }
+}

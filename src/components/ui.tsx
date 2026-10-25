@@ -40,7 +40,7 @@ export function PageIntro({ eyebrow, title, photo, photoSrc, contain, children }
   if (photoSrc) {
     return (
       <section className="relative overflow-hidden bg-white">
-        <div className="intro-right absolute inset-y-0 right-0 w-full md:w-[70%]">
+        <div className="intro-right absolute inset-y-0 right-0 w-full opacity-10 md:w-[70%] md:opacity-100">
           <Image src={photoSrc} alt={photo} fill preload sizes="(min-width: 768px) 70vw, 100vw" className={contain ? "object-contain p-10 md:p-16" : "object-cover"} />
         </div>
         {/* White wash from the left so the text stays readable over the photo. */}
