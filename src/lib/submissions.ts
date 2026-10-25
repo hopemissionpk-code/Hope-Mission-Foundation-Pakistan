@@ -23,12 +23,14 @@ export const formValues = (entries: Iterable<[string, unknown]>): FormValues =>
 export const isBot = (website: unknown) => Boolean(website);
 
 // False when this visitor has sent too many forms recently. Stores only a hash of the IP.
-async function allowSubmission(db: Db, form: string, ip: string): Promise<boolean> {
+// Insert first, then count: parallel requests each see the others' records, so the limit can't be raced.
+export async function allowSubmission(db: Db, form: string, ip: string, max = MAX_PER_HOUR): Promise<boolean> {
   const key = createHash("sha256").update(`${form}:${ip}`).digest("hex");
   const col = db.collection("publicSubmissions");
-  if ((await col.countDocuments({ key })) >= MAX_PER_HOUR) return false;
-  await col.insertOne({ key, at: new Date() });
-  return true;
+  const { insertedId } = await col.insertOne({ key, at: new Date() });
+  if ((await col.countDocuments({ key })) <= max) return true;
+  await col.deleteOne({ _id: insertedId });
+  return false;
 }
 
 const invalid = (error: z.ZodError, values: FormValues): SubmitResult => ({ error: "Please fix the highlighted fields.", status: 400, fieldErrors: z.flattenError(error).fieldErrors, values });
@@ -47,11 +49,12 @@ export async function submitApplication(db: Db, values: FormValues, ip: string):
   const p = parseApplication(values);
   if (!p.success) return invalid(p.error, values);
   const col = db.collection("applications");
+  // Limit before the duplicate check, so the check can't be used to probe emails without limit.
+  if (!(await allowSubmission(db, "application", ip))) return tooMany("Too many submissions from your connection. Please try again later.", values);
   // One open or approved application per email per kind.
   if (await col.findOne({ kind: p.data.kind, email: p.data.email, status: { $ne: "rejected" } }, { projection: { _id: 1 } })) {
     return duplicate("We already have an application with this email. Our team will contact you.", values);
   }
-  if (!(await allowSubmission(db, "application", ip))) return tooMany("Too many submissions from your connection. Please try again later.", values);
   const { consent: _, ...data } = p.data;
   await col.insertOne({ ...compact(data), consentAt: new Date(), status: "pending", active: false, createdAt: new Date() });
   return { ok: true };
@@ -61,10 +64,10 @@ export async function submitChapterRequest(db: Db, values: FormValues, ip: strin
   const p = parseChapterRequest(values);
   if (!p.success) return invalid(p.error, values);
   const col = db.collection("chapterRequests");
+  if (!(await allowSubmission(db, "chapter", ip))) return tooMany("Too many submissions from your connection. Please try again later.", values);
   if (await col.findOne({ email: p.data.email, status: { $in: ["pending", "under_review"] } }, { projection: { _id: 1 } })) {
     return duplicate("We already have an open chapter request with this email. Our team will contact you.", values);
   }
-  if (!(await allowSubmission(db, "chapter", ip))) return tooMany("Too many submissions from your connection. Please try again later.", values);
   const { consent: _, ...data } = p.data;
   await col.insertOne({ ...compact(data), consentAt: new Date(), status: "pending", createdAt: new Date() });
   return { ok: true };
