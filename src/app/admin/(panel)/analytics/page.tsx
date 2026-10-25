@@ -175,7 +175,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
                 <ul className="divide-y divide-rule text-sm">
                   {ops.recent.map((r) => (
                     <li key={String(r._id)} className="flex flex-wrap justify-between gap-2 py-2">
-                      <span><span className="font-semibold">{r.actorEmail}</span> · {r.action}</span>
+                      <span className="[overflow-wrap:anywhere]"><span className="font-semibold">{r.actorEmail}</span> · {r.action}</span>
                       <time className="text-muted">{r.at.toLocaleString("en-PK", { timeZone: "Asia/Karachi" })}</time>
                     </li>
                   ))}

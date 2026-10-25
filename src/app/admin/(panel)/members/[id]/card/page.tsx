@@ -18,10 +18,10 @@ export default async function CardPage({ params }: PageProps<"/admin/members/[id
   const chapter = m.chapterId ? await d.collection("chapters").findOne({ _id: m.chapterId }, { projection: { name: 1 } }) : null;
 
   return (
-    <div className="grid justify-items-start gap-6">
+    <div className="grid grid-cols-1 justify-items-start gap-6">
       <PrintButton />
       {/* Credit-card proportions; print CSS in globals.css hides the admin chrome */}
-      <article id="member-card" className="w-[85.6mm] overflow-hidden rounded-xl border border-rule bg-white text-ink shadow-lg print:shadow-none">
+      <article id="member-card" className="w-[85.6mm] max-w-full overflow-hidden rounded-xl border border-rule bg-white text-ink shadow-lg print:shadow-none">
         <header className="flex items-center gap-2 bg-green-dark px-4 py-2.5 text-white">
           <Image src="/logo.png" alt="" width={28} height={28} className="rounded-full bg-white" />
           <span className="text-xs font-bold leading-tight">Hope Mission Foundation Pakistan<br /><span className="font-normal text-lime">Membership card</span></span>

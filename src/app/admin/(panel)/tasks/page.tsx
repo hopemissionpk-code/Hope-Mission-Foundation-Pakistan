@@ -117,7 +117,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/admin/task
           <ul className="mt-2 grid gap-1 text-sm">
             {summary.recent.map((t) => (
               <li key={String(t._id)} className="flex justify-between gap-3">
-                <Link href={`/admin/tasks/${t._id}`} className="truncate font-semibold hover:text-green">{t.title}</Link>
+                <Link href={`/admin/tasks/${t._id}`} className="w-0 min-w-0 flex-1 truncate font-semibold hover:text-green">{t.title}</Link>
                 <Badge value={statusLabels[t.status].toLowerCase()} />
               </li>
             ))}

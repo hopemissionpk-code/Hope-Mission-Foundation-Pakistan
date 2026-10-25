@@ -53,8 +53,8 @@ async function Shell({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="print:hidden sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-rule bg-white/85 px-4 py-3 backdrop-blur md:px-8">
           <details className="relative lg:hidden">
-            <summary className="cursor-pointer list-none rounded-lg border border-rule px-3 py-2 text-sm font-semibold">Menu</summary>
-            <div className="absolute left-0 z-20 mt-2 w-64 rounded-2xl bg-gradient-to-b from-green-dark to-[#033a1f] p-4 text-white shadow-xl">{sidebar}</div>
+            <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-lg border border-rule px-4 text-sm font-semibold">Menu</summary>
+            <div className="absolute left-0 z-20 mt-2 max-h-[calc(100dvh-5rem)] w-64 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl bg-gradient-to-b from-green-dark to-[#033a1f] p-4 text-white shadow-xl">{sidebar}</div>
           </details>
           <Link href="/" className="hidden text-sm font-semibold text-muted hover:text-green lg:block">View public site ↗</Link>
           <details className="relative">
@@ -65,7 +65,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
               </span>
               <span aria-hidden className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-green to-lime font-bold text-white shadow-sm ring-2 ring-white">{admin.name.charAt(0).toUpperCase()}</span>
             </summary>
-            <div className="absolute right-0 z-20 mt-2 w-56 rounded-xl border border-rule bg-white p-2 shadow-lg">
+            <div className="absolute right-0 z-20 mt-2 w-56 max-w-[calc(100vw-2rem)] rounded-xl border border-rule bg-white p-2 shadow-lg">
               <p className="truncate px-3 py-2 text-xs text-muted">{admin.email}</p>
               {useApi.auth ? <LogoutButton /> : (
                 <form action={logout}>

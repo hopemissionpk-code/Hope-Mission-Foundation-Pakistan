@@ -35,7 +35,7 @@ export default async function TaskPage({ params }: PageProps<"/admin/tasks/[id]"
   return (
     <div className="grid gap-6">
       <PageHeader title={t.title} intro={`Created by ${name(t.creatorId)} · ${t.createdAt.toLocaleString("en-PK", pk)}`} />
-      <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="grid content-start gap-4">
           <section className="rounded-2xl border border-rule bg-white shadow-sm p-5">
             <div className="flex flex-wrap gap-2">

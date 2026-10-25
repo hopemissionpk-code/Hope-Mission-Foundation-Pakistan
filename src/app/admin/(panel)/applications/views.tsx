@@ -106,7 +106,7 @@ export async function ApplicationDetail({ kind, params }: { kind: Kind; params: 
   return (
     <div className="grid gap-6">
       <PageHeader title={a.name} intro={a.memberId ? `Membership ID ${a.memberId}` : statusLabels[a.status]} />
-      <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <dl className="grid gap-x-6 gap-y-3 rounded-2xl border border-rule bg-white shadow-sm p-5 text-sm sm:grid-cols-[10rem_1fr]">
           {rows.filter(([, v]) => v).map(([k, v]) => (
             <div key={k} className="contents"><dt className="font-semibold text-muted">{k}</dt><dd className="break-words">{String(v)}</dd></div>

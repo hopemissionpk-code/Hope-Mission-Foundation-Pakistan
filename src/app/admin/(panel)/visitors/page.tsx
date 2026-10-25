@@ -28,7 +28,7 @@ function Top({ title, rows }: { title: string; rows: { _id: string; n: number }[
         {rows.length === 0 && <li className="text-muted">No data yet.</li>}
         {rows.map((r) => (
           <li key={r._id} className="grid gap-1">
-            <span className="flex justify-between gap-3"><span className="truncate font-semibold">{r._id || "Unknown"}</span><span className="font-bold tabular-nums">{r.n}</span></span>
+            <span className="flex justify-between gap-3"><span className="w-0 min-w-0 flex-1 truncate font-semibold">{r._id || "Unknown"}</span><span className="font-bold tabular-nums">{r.n}</span></span>
             <span aria-hidden className="h-1.5 overflow-hidden rounded-full bg-paper"><span className="block h-full rounded-full bg-gradient-to-r from-green to-lime" style={{ width: `${(r.n / max) * 100}%` }} /></span>
           </li>
         ))}

@@ -55,7 +55,7 @@ function DonateForm({ causes, methods, project: presetProject, amount: presetAmo
               type="button"
               onClick={() => setAmount(String(a))}
               aria-pressed={amount === String(a)}
-              className={`rounded-full border px-3 py-1 text-xs font-bold tabular-nums transition ${amount === String(a) ? "border-green bg-green text-white shadow-md shadow-green/25" : "border-rule bg-white hover:border-green"}`}
+              className={`min-h-9 rounded-full border px-3.5 py-1.5 text-sm font-bold tabular-nums transition ${amount === String(a) ? "border-green bg-green text-white shadow-md shadow-green/25" : "border-rule bg-white hover:border-green"}`}
             >
               {a.toLocaleString("en-PK")}
             </button>

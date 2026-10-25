@@ -57,7 +57,7 @@ export function History({ rows }: { rows: { _id: unknown; at: Date; actorEmail: 
         <ul className="mt-3 divide-y divide-rule text-sm">
           {rows.map((r) => (
             <li key={String(r._id)} className="flex flex-wrap justify-between gap-2 py-2">
-              <span><span className="font-semibold">{r.actorEmail}</span> · {r.action}</span>
+              <span className="[overflow-wrap:anywhere]"><span className="font-semibold">{r.actorEmail}</span> · {r.action}</span>
               <time className="text-muted">{r.at.toLocaleString("en-PK")}</time>
             </li>
           ))}

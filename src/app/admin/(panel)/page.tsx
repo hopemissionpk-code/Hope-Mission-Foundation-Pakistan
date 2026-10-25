@@ -168,7 +168,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
             <ul className="mt-3 divide-y divide-rule text-sm">
               {recent.map((r) => (
                 <li key={String(r._id)} className="flex flex-wrap justify-between gap-2 py-2.5">
-                  <span><span className="font-semibold">{r.actorEmail}</span> · {r.action}{r.target ? ` · ${r.target}` : ""}</span>
+                  <span className="[overflow-wrap:anywhere]"><span className="font-semibold">{r.actorEmail}</span> · {r.action}{r.target ? ` · ${r.target}` : ""}</span>
                   <span className="text-muted"><LocalTime iso={r.at.toISOString()} /></span>
                 </li>
               ))}

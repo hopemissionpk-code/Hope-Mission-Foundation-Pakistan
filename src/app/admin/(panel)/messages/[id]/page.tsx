@@ -25,7 +25,7 @@ export default async function MessagePage({ params }: PageProps<"/admin/messages
   return (
     <div className="grid gap-6">
       <PageHeader title={m.topic} intro={`From ${m.name} · ${m.createdAt.toLocaleString("en-PK")}`} />
-      <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="grid content-start gap-4">
           <section className="rounded-2xl border border-rule bg-white shadow-sm p-5">
             <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[6rem_1fr]">

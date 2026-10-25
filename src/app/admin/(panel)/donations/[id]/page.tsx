@@ -34,7 +34,7 @@ export default async function DonationPage({ params }: PageProps<"/admin/donatio
   return (
     <div className="grid gap-6">
       <PageHeader title={`Receipt ${r.receiptNo}`} intro={`${r.name} · ${r.projectTitle}`} />
-      <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="grid content-start gap-4">
           <section className="rounded-2xl border border-rule bg-white shadow-sm p-5">
             <div className="flex items-center justify-between gap-4">

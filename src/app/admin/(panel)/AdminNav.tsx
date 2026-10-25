@@ -11,7 +11,8 @@ export default function AdminNav({ items }: { items: NavItem[] }) {
   const active = (href: string) => (href === "/admin" ? path === href : path.startsWith(href));
   const groups = [...new Set(items.map((i) => i.group))];
   return (
-    <nav aria-label="Admin" className="grid gap-6">
+    // On mobile the nav sits in a <details> drawer that stays mounted; close it after a link is tapped.
+    <nav aria-label="Admin" onClick={(e) => (e.target as Element).closest("a") && e.currentTarget.closest("details")?.removeAttribute("open")} className="grid gap-6">
       {groups.map((g) => (
         <div key={g}>
           <p className="px-3 text-[11px] font-bold uppercase tracking-widest text-white/50">{g}</p>
@@ -21,7 +22,7 @@ export default function AdminNav({ items }: { items: NavItem[] }) {
                 <Link
                   href={i.href}
                   aria-current={active(i.href) ? "page" : undefined}
-                  className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition ${active(i.href) ? "bg-white text-green-dark shadow-md shadow-black/10" : "text-white/80 hover:bg-white/10 hover:text-white"}`}
+                  className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${active(i.href) ? "bg-white text-green-dark shadow-md shadow-black/10" : "text-white/80 hover:bg-white/10 hover:text-white"}`}
                 >
                   <Icon name={i.icon} className={`h-[18px] w-[18px] shrink-0 ${active(i.href) ? "text-green" : "text-lime/80"}`} />
                   {i.label}

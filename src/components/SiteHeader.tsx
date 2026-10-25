@@ -63,12 +63,13 @@ export default function SiteHeader() {
 
         {/* No-JS mobile menu */}
         <details className="relative lg:hidden">
-          <summary className="cursor-pointer list-none rounded-full border border-navy/20 px-4 py-2 text-sm font-semibold">Menu</summary>
-          <nav aria-label="Main" className="absolute right-0 mt-2 flex w-56 flex-col rounded-xl border border-rule bg-white p-2 text-sm font-semibold shadow-lg">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-full border border-navy/20 px-5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-green">Menu</summary>
+          {/* Close after a link is tapped; the header stays mounted across client navigations. */}
+          <nav aria-label="Main" onClick={(e) => (e.target as Element).closest("a") && e.currentTarget.parentElement?.removeAttribute("open")} className="absolute right-0 z-40 mt-2 flex w-56 max-w-[calc(100vw-2.5rem)] flex-col rounded-xl border border-rule bg-white p-2 text-sm font-semibold shadow-lg">
             {nav.map((n) => (
-              <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined} className={`rounded-lg px-3 py-2.5 hover:bg-paper ${active(n.href) ? "bg-mint text-green" : ""}`}>{n.label}</Link>
+              <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined} className={`rounded-lg px-3 py-3 hover:bg-paper ${active(n.href) ? "bg-mint text-green" : ""}`}>{n.label}</Link>
             ))}
-            <Link href="/donate" className="mt-1 rounded-lg bg-red px-3 py-2.5 text-white">Donate now</Link>
+            <Link href="/donate" className="mt-1 rounded-lg bg-red px-3 py-3 text-white">Donate now</Link>
           </nav>
         </details>
       </div>
