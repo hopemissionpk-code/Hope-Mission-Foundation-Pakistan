@@ -70,12 +70,63 @@ describe("task validation", () => {
 });
 
 describe("task CRUD", () => {
-  test("fundraising targets: only public tasks with a goal are listed, without internal fields", async () => {
+  test("fundraising targets: only public tasks are listed, without internal fields", async () => {
     await create(people.central, { title: "Food packs", goal: "50000", raised: "1200", public: "on" });
-    await create(people.central, { title: "Hidden target", goal: "9000" });
+    await create(people.central, { title: "Hidden target", goal: "9000", public: "" });
     const rows = await tasks.publicTargets(db);
     assert.equal(rows.length, 1);
     assert.deepEqual({ ...rows[0], slug: "" }, { slug: "", title: "Food packs", text: "", photo: undefined, goal: 50000, raised: 1200 });
+    await db.collection("tasks").deleteMany({});
+  });
+  test("fundraising fields: goal and raised stored as numbers, public only when ticked, raised change audited", async () => {
+    const id = await create(people.central, { title: "Food packs", goal: "50000", raised: "0", public: "on" });
+    const off = await create(people.central, { title: "Internal job" });
+    assert.deepEqual([(await get(id))!.goal, (await get(id))!.raised, (await get(id))!.public], [50000, 0, true]);
+    assert.equal((await get(off))!.public, false);
+    assert.equal((await get(off))!.goal, undefined);
+    const r = await tasks.updateTask(db, people.central, id, { title: "Food packs", status: "in_progress", priority: "high", goal: "50000", raised: "7500", public: "on" });
+    assert.ok(!failed(r));
+    assert.equal((await get(id))!.raised, 7500);
+    const log = await db.collection("auditLogs").findOne({ action: "task.update", target: `task:${id}` });
+    assert.equal(log?.meta?.raised, 7500);
+    await db.collection("tasks").deleteMany({});
+  });
+  test("public targets: no goal shows as 0, sorted oldest first", async () => {
+    await create(people.central, { title: "First", public: "on" });
+    await create(people.central, { title: "Second", goal: "100", public: "on" });
+    const rows = await tasks.publicTargets(db);
+    assert.deepEqual(rows.map((r) => [r.title, r.goal, r.raised]), [["First", 0, 0], ["Second", 100, 0]]);
+    await db.collection("tasks").deleteMany({});
+  });
+  test("deleting a task deletes its uploaded photo", async () => {
+    const id = await create(people.central, { title: "Photo task", photoData: `data:image/jpeg;base64,${Buffer.from([0xff, 0xd8, 0xff, 9]).toString("base64")}` });
+    assert.equal(await db.collection("images").countDocuments(), 1);
+    assert.ok(!failed(await tasks.deleteTask(db, people.central, id)));
+    assert.equal(await db.collection("images").countDocuments(), 0);
+  });
+  test("a stale save is refused and stores no photo", async () => {
+    const id = await create(people.central, { title: "Stale photo" });
+    const r = await tasks.updateTask(db, people.central, id, { title: "Stale photo", status: "todo", priority: "medium", version: "2000-01-01T00:00:00.000Z", photoData: `data:image/jpeg;base64,${Buffer.from([0xff, 0xd8, 0xff, 7]).toString("base64")}` });
+    assert.ok(failed(r));
+    assert.equal(await db.collection("images").countDocuments(), 0);
+    await db.collection("tasks").deleteMany({});
+  });
+  test("card photo: stored on create, replaced and removed with the old image deleted, non-JPEG rejected", async () => {
+    const jpeg = (n: number) => `data:image/jpeg;base64,${Buffer.from([0xff, 0xd8, 0xff, n]).toString("base64")}`;
+    assert.ok(failed(await tasks.createTask(db, people.central, { title: "Bad photo", photoData: `data:image/jpeg;base64,${Buffer.from("<svg>").toString("base64")}` })));
+    const id = await create(people.central, { title: "With photo", photoData: jpeg(1) });
+    const first = (await get(id))!.photo as string;
+    assert.match(first, /^\/api\/images\/[0-9a-f]{24}$/);
+    const edit = async (v: Record<string, string>) => tasks.updateTask(db, people.central, id, { title: "With photo", status: "todo", priority: "medium", ...v });
+    await edit({ photoData: jpeg(2) });
+    const second = (await get(id))!.photo as string;
+    assert.notEqual(second, first);
+    assert.equal(await db.collection("images").countDocuments(), 1);
+    await edit({});
+    assert.equal((await get(id))!.photo, second, "saving without a new photo keeps it");
+    await edit({ removePhoto: "on" });
+    assert.equal((await get(id))!.photo, undefined);
+    assert.equal(await db.collection("images").countDocuments(), 0);
     await db.collection("tasks").deleteMany({});
   });
 

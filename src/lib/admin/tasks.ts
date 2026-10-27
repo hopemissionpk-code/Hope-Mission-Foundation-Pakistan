@@ -2,7 +2,7 @@
 // Who sees a task: its creator, its assignee, chapter admins for their chapter's tasks, and tasks.manage.
 // Who changes it: the creator and tasks.manage change anything; the assignee only moves it between
 // To Do, In Progress and In Review (never to or from Done).
-import { ObjectId, type Db, type Document, type Filter } from "mongodb";
+import { Binary, ObjectId, type Db, type Document, type Filter } from "mongodb";
 import { can } from "../auth/roles.ts";
 import type { Admin } from "../auth/scope.ts";
 import { escapeRegex } from "../filters.ts";
@@ -40,6 +40,16 @@ export const allowedMoves = (me: Admin, t: Pick<Task, "creatorId" | "assigneeId"
 // The due date is the end of that day in Pakistan.
 const dueAt = (d: string) => (d ? new Date(`${d}T23:59:59+05:00`) : undefined);
 const rupees = (n?: string) => (n ? Number(n) : undefined);
+// Saves an uploaded photo and returns its URL. Undefined: no new photo. A Fail: not a real JPEG.
+async function savePhoto(db: Db, dataUrl?: string): Promise<Fail | string | undefined> {
+  if (!dataUrl) return undefined;
+  const bytes = Buffer.from(dataUrl.slice(dataUrl.indexOf(",") + 1), "base64");
+  if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return fail("Photo must be a JPEG image.");
+  const { insertedId } = await db.collection("images").insertOne({ data: new Binary(bytes), type: "image/jpeg", createdAt: new Date() });
+  return `/api/images/${insertedId}`;
+}
+const uploaded = (photo?: string) => photo?.match(/^\/api\/images\/([0-9a-f]{24})$/)?.[1];
+
 const taskDefaults = { description: "", assigneeId: "", dueDate: "", category: "", goal: "", raised: "", public: "" };
 
 // Admins this admin may assign to: any active admin, or for a chapter admin, active admins of their chapter.
@@ -69,8 +79,10 @@ export async function createTask(db: Db, me: Admin, v: FormValues): Promise<Fail
   const assigneeId = await checkAssignee(db, me, p.data.assigneeId);
   if (assigneeId && !(assigneeId instanceof ObjectId)) return assigneeId;
   const { title, description, status, priority, category, dueDate, goal, raised } = p.data;
+  const photo = await savePhoto(db, p.data.photoData);
+  if (typeof photo === "object") return photo;
   const now = new Date();
-  const doc = compact({ title, description, status, priority, category, goal: rupees(goal), raised: rupees(raised), public: p.data.public === "on", assigneeId, dueAt: dueAt(dueDate), creatorId: me._id, chapterId: me.role === "chapter_manager" ? me.chapterId : undefined, createdAt: now, updatedAt: now });
+  const doc = compact({ title, description, status, priority, category, photo, goal: rupees(goal), raised: rupees(raised), public: p.data.public === "on", assigneeId, dueAt: dueAt(dueDate), creatorId: me._id, chapterId: me.role === "chapter_manager" ? me.chapterId : undefined, createdAt: now, updatedAt: now });
   const { insertedId } = await db.collection("tasks").insertOne(doc);
   await writeAudit(db, me, "task.create", `task:${insertedId}`, { status, priority, assigneeId: assigneeId && String(assigneeId) });
   return { id: String(insertedId) };
@@ -88,9 +100,17 @@ export async function updateTask(db: Db, me: Admin, id: string, v: FormValues): 
   const assigneeId = p.data.assigneeId === String(t.assigneeId ?? "") ? t.assigneeId : await checkAssignee(db, me, p.data.assigneeId);
   if (assigneeId && !(assigneeId instanceof ObjectId)) return assigneeId;
   const { title, description, status, priority, category, dueDate, goal, raised } = p.data;
-  const res = await db.collection("tasks").updateOne({ _id: t._id, updatedAt: t.updatedAt }, changes({ title, description, status, priority, category, goal: rupees(goal), raised: rupees(raised), public: p.data.public === "on", assigneeId, dueAt: dueAt(dueDate), updatedAt: new Date() }));
-  if (!res.matchedCount) return fail("Someone else changed this task since you opened it. Reload to see their changes.", 409);
-  const changed = { raised: rupees(raised) !== t.raised ? rupees(raised) : undefined, status: status !== t.status ? status : undefined, assigneeId: String(assigneeId ?? "") !== String(t.assigneeId ?? "") ? String(assigneeId ?? "none") : undefined };
+  const newPhoto = await savePhoto(db, p.data.photoData);
+  if (typeof newPhoto === "object") return newPhoto;
+  const photo = newPhoto ?? (p.data.removePhoto === "on" ? undefined : t.photo);
+  const res = await db.collection("tasks").updateOne({ _id: t._id, updatedAt: t.updatedAt }, changes({ title, description, status, priority, category, photo, goal: rupees(goal), raised: rupees(raised), public: p.data.public === "on", assigneeId, dueAt: dueAt(dueDate), updatedAt: new Date() }));
+  if (!res.matchedCount) {
+    if (uploaded(newPhoto)) await db.collection("images").deleteOne({ _id: new ObjectId(uploaded(newPhoto)) });
+    return fail("Someone else changed this task since you opened it. Reload to see their changes.", 409);
+  }
+  // The old upload is no longer used once replaced or removed.
+  if (photo !== t.photo && uploaded(t.photo)) await db.collection("images").deleteOne({ _id: new ObjectId(uploaded(t.photo)) });
+  const changed = { photo: photo !== t.photo ? (photo ? "changed" : "removed") : undefined, raised: rupees(raised) !== t.raised ? rupees(raised) : undefined, status: status !== t.status ? status : undefined, assigneeId: String(assigneeId ?? "") !== String(t.assigneeId ?? "") ? String(assigneeId ?? "none") : undefined };
   await writeAudit(db, me, "task.update", `task:${id}`, changed);
   return { ok: "Saved." };
 }
@@ -126,6 +146,7 @@ export async function deleteTask(db: Db, me: Admin, id: string): Promise<Fail | 
   if (!t) return fail("Task not found.", 404);
   if (!canEditAll(me, t)) return fail("Only the task's creator or a central admin can delete it.", 403);
   await db.collection("tasks").deleteOne({ _id: t._id });
+  if (uploaded(t.photo)) await db.collection("images").deleteOne({ _id: new ObjectId(uploaded(t.photo)) });
   await writeAudit(db, me, "task.delete", `task:${id}`, { title: t.title });
   return { ok: "Deleted." };
 }
@@ -161,8 +182,8 @@ export async function taskSummary(db: Db, me: Admin, now = new Date()) {
   return { total: Object.values(counts).reduce((a, b) => a + b, 0), counts, overdue, dueSoon, recent };
 }
 
-// Public fundraising targets for the home page cards: only the fields visitors may see.
+// Tasks shown as home page cards (new tasks are public by default): only the fields visitors may see.
 export async function publicTargets(db: Db) {
-  const rows = await db.collection<Task>("tasks").find({ public: true, goal: { $gt: 0 } }).sort({ createdAt: 1 }).toArray();
-  return rows.map((t) => ({ slug: String(t._id), title: t.title, text: t.description ?? "", photo: t.photo, goal: t.goal!, raised: t.raised ?? 0 }));
+  const rows = await db.collection<Task>("tasks").find({ public: true }).sort({ createdAt: 1 }).toArray();
+  return rows.map((t) => ({ slug: String(t._id), title: t.title, text: t.description ?? "", photo: t.photo, goal: t.goal ?? 0, raised: t.raised ?? 0 }));
 }

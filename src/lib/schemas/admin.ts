@@ -33,6 +33,9 @@ export const taskSchema = z.object({
   goal: z.union([z.literal(""), z.string().regex(/^\d{1,9}$/, "Goal must be a whole number of rupees.")]).optional(),
   raised: z.union([z.literal(""), z.string().regex(/^\d{1,9}$/, "Raised must be a whole number of rupees.")]).optional(),
   public: z.union([z.literal(""), z.literal("on")]).optional(),
+  // A photo resized to JPEG in the browser, sent as a data URL; about 1.1 MB of image at most.
+  photoData: z.union([z.literal(""), z.string().max(1_500_000, "Photo is too large.").regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/, "Photo must be an image.")]).optional(),
+  removePhoto: z.union([z.literal(""), z.literal("on")]).optional(),
 });
 export const taskStatusSchema = z.object({ status: z.enum(taskStatuses, { message: "Choose a status." }) });
 export const taskCommentSchema = z.object({ text: z.string().trim().min(1, "Write a comment first.").max(2000) });

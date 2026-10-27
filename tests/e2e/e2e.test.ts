@@ -44,7 +44,7 @@ const asAdmin = async (role: keyof Env["fx"]["admins"]) => { await b.clearCookie
 const NOT_FOUND = /could not be found/i;
 
 // ---------- 1. Every public page at three widths ----------
-const publicPages = ["/", "/about", "/projects", "/structure", "/chapters", "/get-involved", "/join/member", "/join/volunteer", "/contact", "/donate"];
+const publicPages = ["/", "/about", "/projects", "/ongoing-projects", "/structure", "/chapters", "/get-involved", "/join/member", "/join/volunteer", "/contact", "/donate"];
 const widths = [[375, 812, "mobile"], [768, 1024, "tablet"], [1366, 900, "desktop"]] as const;
 
 describe("public pages", () => {
@@ -487,6 +487,19 @@ describe("journey H: lists, details and roles", () => {
   });
 });
 
+describe("co-founder message", () => {
+  for (const page of ["/about", "/structure"]) {
+    e2e(`${page} shows the co-founder's message with his photo`, async () => {
+      await signedOut();
+      await b.go(page);
+      const t = await b.text();
+      assert.match(t, /Co-Founder’s Message/);
+      assert.match(t, /humanity is not merely a word; it is a responsibility/);
+      assert.ok(await b.eval<boolean>(`[...document.images].some((i) => i.alt === "Hafiz Talha Abubakar" && i.complete && i.naturalWidth > 0)`), "photo loads");
+    });
+  }
+});
+
 describe("journey I: creating records", () => {
   before(async () => { await asAdmin("super_admin"); await b.viewport(1366, 900); });
   const formWith = (field: string) => `main form:has([name=${field}])`;
@@ -528,6 +541,68 @@ describe("journey I: creating records", () => {
     await b.submit(formWith("priority"), { skipValidation: true });
     assert.equal(await env.db.collection("tasks").countDocuments({ title: "ab" }), 0);
     assert.match(await b.text(), /at least 3 characters/);
+  });
+  e2e("task with a goal and an uploaded photo appears as a card on the home page", async () => {
+    await b.go("/admin/tasks/new");
+    await b.fill(formWith("priority"), { title: "Test card", description: "Testing new target cards.", goal: "10000", raised: "2500" });
+    // Picks a real photo in the file input, as a user would.
+    await b.eval(`(async () => {
+      const blob = await (await fetch("/impact/children-meal.jpeg")).blob();
+      const dt = new DataTransfer();
+      dt.items.add(new File([blob], "card.jpg", { type: "image/jpeg" }));
+      const input = document.querySelector("main form input[type=file]");
+      input.files = dt.files;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    })()`);
+    for (let i = 0; i < 50 && !(await b.eval<string>(`document.querySelector("input[name=photoData]").value`)); i++) await new Promise((r) => setTimeout(r, 100));
+    await b.submit(formWith("priority"));
+    const task = await env.db.collection("tasks").findOne({ title: "Test card" });
+    assert.equal(task?.public, true, "new tasks are public by default");
+    assert.match(String(task?.photo), /^\/api\/images\/[0-9a-f]{24}$/);
+    await b.go("/");
+    const t = await b.text();
+    assert.match(t, /Test card/);
+    assert.match(t, /25% funded/);
+    // The card is below the fold and its photo lazy-loads, so bring it into view and wait.
+    const img = `[...document.images].find((i) => i.src.includes(encodeURIComponent(${JSON.stringify(task!.photo)})))`;
+    await b.eval(`${img}.scrollIntoView({ block: "center", inline: "center" })`);
+    let loaded = false;
+    for (let i = 0; i < 50 && !loaded; i++) { loaded = await b.eval<boolean>(`(() => { const i = ${img}; return i.complete && i.naturalWidth > 0; })()`); if (!loaded) await new Promise((r) => setTimeout(r, 100)); }
+    assert.ok(loaded, "card photo loads");
+    await b.screenshot(join(ARTIFACTS, "test-card-home.png"));
+  });
+  e2e("ongoing projects page: hero slide per project, cards in a grid with the totals", async () => {
+    await b.go("/ongoing-projects");
+    const t = await b.text();
+    assert.match(t, /Ongoing project · Rs 2,500 of Rs 10,000 raised/, "hero slide for the Test card");
+    assert.match(t, /Total target Rs 10,000 · Raised Rs 2,500/);
+    assert.ok(await b.eval<boolean>(`!!document.querySelector("section.bg-paper ul.grid")`), "cards are a grid");
+    assert.equal(await b.eval<number>(`document.querySelectorAll("section.bg-paper [aria-label='Next projects']").length`), 0, "no slider arrows in the grid");
+    const links = await b.eval<string[]>(`[...document.querySelectorAll("section.bg-paper article a")].map((a) => a.getAttribute("href"))`);
+    assert.ok(links.length && links.every((h) => h === "/donate#donate-form"), `targets link to donate only: ${links}`);
+    // A public task without a goal ("E2E follow-up") gets a card without a progress bar.
+    const noGoal = await b.eval<{ bar: boolean } | null>(`(() => { const a = [...document.querySelectorAll("section.bg-paper article")].find((x) => x.textContent.includes("E2E follow-up")); return a && { bar: !!a.querySelector("[role=progressbar]") }; })()`);
+    assert.deepEqual(noGoal, { bar: false });
+    assert.equal(await b.eval<number>("document.documentElement.scrollWidth - innerWidth"), 0, "no overflow");
+  });
+  e2e("home page: targets slider keeps its arrows and links to the ongoing page; nav says Ongoing Projects", async () => {
+    await b.go("/");
+    assert.match(await b.text(), /This Month's Targets/);
+    assert.ok(await b.eval<boolean>(`!!document.querySelector("[aria-label='Next projects']")`));
+    assert.ok(await b.eval<boolean>(`[...document.querySelectorAll("main a")].some((a) => a.getAttribute("href") === "/ongoing-projects" && /See all ongoing projects/.test(a.textContent))`));
+    assert.ok(await b.eval<boolean>(`[...document.querySelectorAll("nav[aria-label=Main] a")].some((a) => a.getAttribute("href") === "/ongoing-projects" && a.textContent.trim() === "Ongoing Projects")`));
+  });
+  e2e("task photo: edit form shows it, removing it leaves the card with a placeholder", async () => {
+    const task = (await env.db.collection("tasks").findOne({ title: "Test card" }))!;
+    await b.go(`/admin/tasks/${task._id}`);
+    assert.ok(await b.eval<boolean>(`!!document.querySelector("img[alt='Card photo preview']")`), "current photo previewed");
+    await b.eval(`(() => { const c = [...document.querySelectorAll("main input[type=checkbox]")].find((x) => x.closest("label")?.textContent.includes("Remove current photo")); c.click(); })()`);
+    await b.submit(formWith("priority"));
+    const after = (await env.db.collection("tasks").findOne({ _id: task._id }))!;
+    assert.equal(after.photo, undefined);
+    assert.equal(await env.db.collection("images").countDocuments(), 0, "old image deleted");
+    await b.go("/ongoing-projects");
+    assert.match(await b.text(), /Photo · Test card/, "card shows the placeholder");
   });
   e2e("approving a pending member assigns a member ID and audits it", async () => {
     await b.go(`/admin/members/${env.fx.pendingMember}`);

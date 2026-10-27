@@ -33,6 +33,7 @@ export const nav = [
   { href: "/", label: "Home" },
   { href: "/about", label: "About" },
   { href: "/projects", label: "Projects" },
+  { href: "/ongoing-projects", label: "Ongoing Projects" },
   { href: "/structure", label: "Our Structure" },
   { href: "/chapters", label: "City Chapters" },
   { href: "/get-involved", label: "Get Involved" },

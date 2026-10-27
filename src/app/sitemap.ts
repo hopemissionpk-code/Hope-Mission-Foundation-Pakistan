@@ -6,6 +6,7 @@ const pages: { path: string; priority: number; changeFrequency: "weekly" | "mont
   { path: "/", priority: 1, changeFrequency: "weekly" },
   { path: "/donate", priority: 0.9, changeFrequency: "weekly" },
   { path: "/projects", priority: 0.9, changeFrequency: "weekly" },
+  { path: "/ongoing-projects", priority: 0.9, changeFrequency: "weekly" },
   { path: "/about", priority: 0.8, changeFrequency: "monthly" },
   { path: "/get-involved", priority: 0.8, changeFrequency: "monthly" },
   { path: "/join/member", priority: 0.7, changeFrequency: "monthly" },
