@@ -38,7 +38,7 @@ export function createApp({ db, allowedOrigins, proxySecret }: AppOptions) {
   const api = express.Router();
   api.get("/health", (_req, res) => res.json({ ok: true }));
   api.use(publicRoutes(db, clientIp(proxySecret)));
-  api.use("/admin", authRoutes(db));
+  api.use("/admin", authRoutes(db, clientIp(proxySecret)));
   api.use("/admin", adminRoutes(db));
   app.use("/api/v1", api);
 

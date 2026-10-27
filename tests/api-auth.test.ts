@@ -144,6 +144,20 @@ describe("lockout", () => {
     assert.equal((await api.login("admin@x.pk")).status, 200);
   });
 
+  test("parallel wrong guesses cannot get past the limit", async () => {
+    const results = await Promise.all(Array.from({ length: 20 }, () => attemptLogin(db, "admin@x.pk", "wrong", "203.0.113.9")));
+    // Guesses that see each other may all back off, so fewer than 5 can get through, never more.
+    const checked = results.filter((r) => "code" in r && r.code === 401).length;
+    assert.ok(checked <= 5, `${checked} guesses were checked`);
+    assert.equal(await db.collection("loginAttempts").countDocuments({ email: "admin@x.pk" }), checked);
+  });
+
+  test("a stranger's failures do not lock the admin out from another IP", async () => {
+    for (let i = 0; i < 5; i++) await attemptLogin(db, "admin@x.pk", "wrong", "198.51.100.66");
+    assert.equal(((await attemptLogin(db, "admin@x.pk", PASSWORD, "198.51.100.66")) as { code?: number }).code, 429);
+    assert.ok("token" in (await attemptLogin(db, "admin@x.pk", PASSWORD, "203.0.113.5")));
+  });
+
   test("the window comes from a 900-second TTL on loginAttempts.at", async () => {
     const ttl = (await db.collection("loginAttempts").indexes()).find((i) => JSON.stringify(i.key) === '{"at":1}');
     assert.equal(ttl?.expireAfterSeconds, 900);
@@ -268,7 +282,7 @@ describe("Next and Express sessions are interchangeable", () => {
     // The Next action is loginSchema + attemptLogin + cookie; run the same sequence both ways.
     const steps = ["wrong", "wrong", PASSWORD];
     for (const pw of steps) {
-      const viaAction = await attemptLogin(a, "admin@x.pk", pw);
+      const viaAction = await attemptLogin(a, "admin@x.pk", pw, "203.0.113.1");
       const viaApi = await api.login("admin@x.pk", pw);
       assert.equal(viaApi.body.error, "error" in viaAction ? viaAction.error : undefined);
     }
@@ -286,8 +300,11 @@ describe("resolved risks", () => {
     const api = client(db);
     await addAdmin(db, "admin");
     const ago = (min: number) => new Date(Date.now() - min * 60e3);
-    // Five failures from 14 minutes ago still lock the account.
-    await db.collection("loginAttempts").insertMany([0, 1, 2, 3, 4].map(() => ({ email: "admin@x.pk", at: ago(14) })));
+    // Five failures from 14 minutes ago still lock the account (from the same IP as the real failure).
+    await api.login("admin@x.pk", "wrong");
+    const { ip } = (await db.collection("loginAttempts").findOne({ email: "admin@x.pk" }))!;
+    await db.collection("loginAttempts").insertMany([1, 2, 3, 4].map(() => ({ email: "admin@x.pk", ip, at: ago(14) })));
+    await db.collection("loginAttempts").updateMany({ email: "admin@x.pk" }, { $set: { at: ago(14) } });
     assert.equal((await api.login("admin@x.pk")).status, 429);
     // The same failures 16 minutes ago no longer count, even though the TTL monitor has not removed them yet.
     await db.collection("loginAttempts").updateMany({ email: "admin@x.pk" }, { $set: { at: ago(16) } });

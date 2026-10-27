@@ -573,7 +573,8 @@ describe("journey I: creating records", () => {
   });
   e2e("ongoing projects page: hero slide per project, cards in a grid with the totals", async () => {
     await b.go("/ongoing-projects");
-    const t = await b.text();
+    // textContent, not innerText: CSS uppercases eyebrows and hides the other carousel slides.
+    const t = await b.eval<string>("document.body.textContent");
     assert.match(t, /Ongoing project · Rs 2,500 of Rs 10,000 raised/, "hero slide for the Test card");
     assert.match(t, /Total target Rs 10,000 · Raised Rs 2,500/);
     assert.ok(await b.eval<boolean>(`!!document.querySelector("section.bg-paper ul.grid")`), "cards are a grid");
@@ -587,7 +588,7 @@ describe("journey I: creating records", () => {
   });
   e2e("home page: targets slider keeps its arrows and links to the ongoing page; nav says Ongoing Projects", async () => {
     await b.go("/");
-    assert.match(await b.text(), /This Month's Targets/);
+    assert.match(await b.text(), /This Month's Targets/i); // the eyebrow is uppercased by CSS
     assert.ok(await b.eval<boolean>(`!!document.querySelector("[aria-label='Next projects']")`));
     assert.ok(await b.eval<boolean>(`[...document.querySelectorAll("main a")].some((a) => a.getAttribute("href") === "/ongoing-projects" && /See all ongoing projects/.test(a.textContent))`));
     assert.ok(await b.eval<boolean>(`[...document.querySelectorAll("nav[aria-label=Main] a")].some((a) => a.getAttribute("href") === "/ongoing-projects" && a.textContent.trim() === "Ongoing Projects")`));

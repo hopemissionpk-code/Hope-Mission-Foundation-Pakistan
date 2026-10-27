@@ -7,13 +7,13 @@ import { attemptLogin, cookieOptions, endSession, SESSION_COOKIE, sessionAdmin }
 import { loginSchema } from "../lib/schemas/admin.ts";
 import { readCookie, requireAdmin } from "./auth.ts";
 
-export function authRoutes(db: Db) {
+export function authRoutes(db: Db, ipOf: (req: express.Request) => string) {
   const r = express.Router();
 
   r.post("/login", async (req, res) => {
     const p = loginSchema.safeParse({ email: req.body?.email, password: req.body?.password });
     if (!p.success) return res.status(400).json({ error: "Enter a valid email and password." });
-    const result = await attemptLogin(db, p.data.email, p.data.password);
+    const result = await attemptLogin(db, p.data.email, p.data.password, ipOf(req));
     if ("error" in result) return res.status(result.code).json({ error: result.error });
     // The token travels only in the httpOnly cookie, never in the body.
     // Secure whenever the site was reached over HTTPS, not only when NODE_ENV says production.

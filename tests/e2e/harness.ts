@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- untyped Chrome DevTools Protocol JSON */
 // E2E harness: the app (working tree, no .env) on its own port against an in-memory MongoDB,
 // driven through the Chrome already installed on the machine via the DevTools protocol.
 // No live database, no new dependencies. Used by tests/e2e/e2e.test.ts.
@@ -43,8 +44,16 @@ export async function startEnv() {
   execFileSync("cp", ["-al", join(ROOT, "node_modules"), join(dir, "node_modules")]);
   if (existsSync(join(dir, ".env"))) throw new Error("copy must not contain .env");
 
-  const env: NodeJS.ProcessEnv = { PATH: process.env.PATH, HOME: process.env.HOME, DATABASE_URL: uri, NEXT_TELEMETRY_DISABLED: "1", NODE_ENV: "development" };
-  const next = spawn(join(dir, "node_modules/.bin/next"), ["dev", "-p", String(PORT)], { cwd: dir, env, stdio: ["ignore", "pipe", "pipe"], detached: true });
+  // A production build once up front: no per-route compiling or HMR during the tests.
+  const env: NodeJS.ProcessEnv = { PATH: process.env.PATH, HOME: process.env.HOME, DATABASE_URL: uri, NEXT_TELEMETRY_DISABLED: "1", NODE_ENV: "production" };
+  // Async, not execFileSync: a blocked event loop stops draining mongod's log pipe, and the build's queries hang.
+  const build = spawn(join(dir, "node_modules/.bin/next"), ["build"], { cwd: dir, env, stdio: ["ignore", "pipe", "pipe"] });
+  let buildLog = "";
+  build.stdout!.on("data", (d) => (buildLog += d));
+  build.stderr!.on("data", (d) => (buildLog += d));
+  const code = await new Promise((r) => build.once("exit", r));
+  if (code !== 0) throw new Error(`next build failed:\n${buildLog.slice(-4000)}`);
+  const next = spawn(join(dir, "node_modules/.bin/next"), ["start", "-p", String(PORT)], { cwd: dir, env, stdio: ["ignore", "pipe", "pipe"], detached: true });
   let log = "";
   next.stdout!.on("data", (d) => (log += d));
   next.stderr!.on("data", (d) => (log += d));
@@ -58,7 +67,7 @@ export async function startEnv() {
     async stop() {
       const exited = new Promise((r) => next.once("exit", r));
       try { process.kill(-next.pid!, "SIGTERM"); } catch {}
-      // next dev keeps writing .next while shutting down; wait (then force) before deleting the copy.
+      // next start may still hold .next while shutting down; wait (then force) before deleting the copy.
       await Promise.race([exited, sleep(10000).then(() => { try { process.kill(-next.pid!, "SIGKILL"); } catch {} })]);
       await client.close();
       await mongo.stop();
@@ -229,8 +238,11 @@ export class Browser {
 
   async close() {
     try { this.ws.close(); } catch {}
+    // Waiting on "exit" alone hangs forever when Chrome has already exited, and the app is never stopped.
+    const gone = this.chrome.exitCode !== null || this.chrome.signalCode !== null;
+    const exited = gone ? Promise.resolve() : new Promise((r) => this.chrome.once("exit", r));
     this.chrome.kill();
-    await new Promise((r) => this.chrome.once("exit", r));
+    await exited;
     rmSync(this.profile, { recursive: true, force: true, maxRetries: 5 });
   }
 }

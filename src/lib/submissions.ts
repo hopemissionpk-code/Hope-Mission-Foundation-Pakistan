@@ -13,6 +13,8 @@ export type SubmitResult =
   | { ok?: undefined; error: string; status: 400 | 429; fieldErrors?: Record<string, string[] | undefined>; values: FormValues };
 
 const MAX_PER_HOUR = 5;
+// Donors often share one mobile-carrier IP, so a fundraising push must not hit the form limit.
+const MAX_DONATIONS_PER_HOUR = 50;
 
 // String fields only, without the honeypot: what the form refills itself with. Non-strings
 // (files, or objects like {"$ne": ""} sent as JSON) are dropped, so they can never reach a query.
@@ -22,15 +24,16 @@ export const formValues = (entries: Iterable<[string, unknown]>): FormValues =>
 // Hidden "website" field: humans leave it empty, most bots fill it.
 export const isBot = (website: unknown) => Boolean(website);
 
-// False when this visitor has sent too many forms recently. Stores only a hash of the IP.
-// Insert first, then count: parallel requests each see the others' records, so the limit can't be raced.
+// False when this visitor has sent too many forms this hour. Stores only a hash of the IP.
+// One counter per form, IP and clock hour, raised atomically: parallel requests each get their own
+// number, so exactly `max` get through (an earlier insert-then-count could turn a whole burst away).
+// The TTL index on `at` removes old counters.
 export async function allowSubmission(db: Db, form: string, ip: string, max = MAX_PER_HOUR): Promise<boolean> {
-  const key = createHash("sha256").update(`${form}:${ip}`).digest("hex");
-  const col = db.collection("publicSubmissions");
-  const { insertedId } = await col.insertOne({ key, at: new Date() });
-  if ((await col.countDocuments({ key })) <= max) return true;
-  await col.deleteOne({ _id: insertedId });
-  return false;
+  const hour = Math.floor(Date.now() / 3600e3);
+  const _id = createHash("sha256").update(`${form}:${ip}:${hour}`).digest("hex");
+  const counter = await db.collection<{ _id: string; n: number; at: Date }>("publicSubmissions")
+    .findOneAndUpdate({ _id }, { $inc: { n: 1 }, $setOnInsert: { at: new Date() } }, { upsert: true, returnDocument: "after" });
+  return counter!.n <= max;
 }
 
 const invalid = (error: z.ZodError, values: FormValues): SubmitResult => ({ error: "Please fix the highlighted fields.", status: 400, fieldErrors: z.flattenError(error).fieldErrors, values });
@@ -77,7 +80,7 @@ export async function submitChapterRequest(db: Db, values: FormValues, ip: strin
 export async function submitDonation(db: Db, values: FormValues, ip: string): Promise<SubmitResult> {
   const p = parseDonation(values);
   if (!p.success) return invalid(p.error, values);
-  if (!(await allowSubmission(db, "donation", ip))) return tooMany("Too many submissions from your connection. Please try again later.", values);
+  if (!(await allowSubmission(db, "donation", ip, MAX_DONATIONS_PER_HOUR))) return tooMany("Too many submissions from your connection. Please try again later.", values);
   const { project: slug, ...data } = p.data;
   const [counter, project] = await Promise.all([
     db.collection<{ _id: string; seq: number }>("counters").findOneAndUpdate({ _id: "donationReceipt" }, { $inc: { seq: 1 } }, { upsert: true, returnDocument: "after" }),
@@ -86,7 +89,8 @@ export async function submitDonation(db: Db, values: FormValues, ip: string): Pr
   ]);
   const createdAt = new Date();
   const token = randomBytes(16).toString("base64url");
-  const receiptNo = `HM-${createdAt.getFullYear()}-${String(counter!.seq).padStart(5, "0")}`;
+  // The year in Pakistan (UTC+5), not the server's UTC clock.
+  const receiptNo = `HM-${new Date(createdAt.getTime() + 5 * 3600e3).getUTCFullYear()}-${String(counter!.seq).padStart(5, "0")}`;
   await db.collection("donations").insertOne(compact({
     ...data,
     receiptNo,

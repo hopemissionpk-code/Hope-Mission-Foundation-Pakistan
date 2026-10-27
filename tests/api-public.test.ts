@@ -66,10 +66,12 @@ describe("public routes", () => {
         assert.equal(await db.collection(f.collection).countDocuments(), 0);
       });
 
-      test("the 6th submission from one IP within an hour is 429", async () => {
+      // Donations allow more: donors often share one mobile-carrier IP.
+      const limit = f.collection === "donations" ? 50 : 5;
+      test(`submission ${limit + 1} from one IP within an hour is 429`, async () => {
         const db = await freshDb();
         // Distinct emails so duplicate checks don't fire first.
-        for (let i = 0; i < 5; i++) assert.equal((await post(db, f.path, { ...f.body, email: `u${i}@x.pk` })).status, 201);
+        for (let i = 0; i < limit; i++) assert.equal((await post(db, f.path, { ...f.body, email: `u${i}@x.pk` })).status, 201);
         const r = await post(db, f.path, { ...f.body, email: "u9@x.pk" });
         assert.equal(r.status, 429);
         assert.match(r.body.error, /Too many/);
