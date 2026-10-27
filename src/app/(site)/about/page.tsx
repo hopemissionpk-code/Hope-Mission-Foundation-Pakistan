@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
 import { Button, Eyebrow, PageIntro } from "@/components/ui";
-import PresidentMessage from "@/components/PresidentMessage";
+import PresidentMessage, { CoFounderMessage } from "@/components/PresidentMessage";
 import StoryCarousel from "@/components/StoryCarousel";
 import Icon from "@/components/Icon";
 import Image from "next/image";
@@ -133,6 +133,7 @@ export default function About() {
       {/* President's message */}
       <section className="bg-white">
         <PresidentMessage />
+        <CoFounderMessage />
       </section>
 
       {/* Mission & vision: centered columns on a tinted band */}

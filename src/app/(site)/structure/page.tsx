@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
 import { Button, Eyebrow, PageIntro, PhotoSlot } from "@/components/ui";
 import Icon from "@/components/Icon";
-import PresidentMessage from "@/components/PresidentMessage";
+import PresidentMessage, { CoFounderMessage } from "@/components/PresidentMessage";
 import { structure as s, team } from "@/lib/content";
 
 export const metadata: Metadata = pageMeta({
@@ -28,6 +28,7 @@ export default function Structure() {
           <h2 className="mt-4 text-3xl font-extrabold md:text-4xl">The people behind the mission</h2>
         </div>
         <PresidentMessage className="mt-6 !px-0" />
+        <CoFounderMessage className="!px-0" />
         <div className="mt-14">
           {[1, 2, 3, 4].map((tier) => (
             <ul key={tier} className="flex flex-wrap justify-center gap-x-8 gap-y-10 border-t border-rule py-10 first:border-t-0">
