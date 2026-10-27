@@ -2,13 +2,13 @@ import { ObjectId, type Db } from "mongodb";
 import type { Admin } from "../auth/scope.ts";
 import { donationUpdateSchema } from "../schemas/admin.ts";
 import type { FormValues } from "../schemas/public.ts";
-import { fail, writeAudit, type Fail } from "./core.ts";
+import { fail, invalid, writeAudit, type Fail } from "./core.ts";
 
 // Finance confirms (or rejects) a donation once the payment is matched; the public receipt shows the result.
 export async function updateDonation(db: Db, me: Admin, id: string, v: FormValues): Promise<Fail | { ok: string; token: string }> {
   if (!ObjectId.isValid(id)) return fail("Invalid donation.", 404);
   const p = donationUpdateSchema.safeParse({ note: "", ...v });
-  if (!p.success) return fail(p.error.issues[0].message);
+  if (!p.success) return invalid(p.error);
   const { status, note } = p.data;
 
   const update: Record<string, unknown> = status === "verified"

@@ -7,7 +7,7 @@ import { requireAdmin } from "@/lib/auth/session";
 import * as core from "@/lib/admin/projects";
 import { formValues } from "@/lib/submissions";
 
-export type FormState = { error?: string } | undefined;
+export type FormState = { error?: string; field?: string } | undefined;
 
 function revalidateProjects() {
   revalidatePath("/admin/projects");
@@ -19,7 +19,7 @@ function revalidateProjects() {
 export async function createProject(_prev: FormState, form: FormData): Promise<FormState> {
   const me = await requireAdmin("projects.manage");
   const r = await core.createProject(await db(), me, formValues(form));
-  if ("error" in r) return { error: r.error };
+  if ("error" in r) return { error: r.error, field: r.field };
   revalidateProjects();
   redirect("/admin/projects");
 }
@@ -27,7 +27,7 @@ export async function createProject(_prev: FormState, form: FormData): Promise<F
 export async function updateProject(id: string, _prev: FormState, form: FormData): Promise<FormState> {
   const me = await requireAdmin("projects.manage");
   const r = await core.updateProject(await db(), me, id, formValues(form));
-  if ("error" in r) return { error: r.error };
+  if ("error" in r) return { error: r.error, field: r.field };
   revalidateProjects();
   redirect(`/admin/projects/${id}?saved=1`);
 }

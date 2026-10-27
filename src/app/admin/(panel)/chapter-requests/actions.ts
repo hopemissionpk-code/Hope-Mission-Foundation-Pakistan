@@ -6,13 +6,13 @@ import { requireAdmin } from "@/lib/auth/session";
 import * as core from "@/lib/admin/chapterRequests";
 import { formValues } from "@/lib/submissions";
 
-export type ActionState = { error?: string; ok?: string } | undefined;
+export type ActionState = { error?: string; field?: string; ok?: string } | undefined;
 
 // The logic lives in src/lib/admin/chapterRequests.ts, shared with the Express API.
 export async function decideRequest(id: string, _prev: ActionState, form: FormData): Promise<ActionState> {
   const me = await requireAdmin("chapters.approve");
   const r = await core.decideRequest(await db(), me, id, formValues(form));
-  if ("error" in r) return { error: r.error };
+  if ("error" in r) return { error: r.error, field: r.field };
   revalidatePath("/admin/chapter-requests");
   revalidatePath(`/admin/chapter-requests/${id}`);
   return { ok: r.ok };

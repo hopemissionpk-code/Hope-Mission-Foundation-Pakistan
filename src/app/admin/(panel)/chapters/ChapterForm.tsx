@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
 import { Field, inputClass } from "../ui";
 import type { FormState } from "./actions";
 import { positions, provinces } from "./options";
+import { useKeptForm } from "../useKeptForm";
 
 export type ChapterValues = Partial<Record<"name" | "city" | "province" | "address" | "phone" | "email" | "establishedAt" | "status", string>> & {
   duplicateException?: boolean;
@@ -12,11 +12,11 @@ export type ChapterValues = Partial<Record<"name" | "city" | "province" | "addre
 };
 
 export default function ChapterForm({ action, values = {}, submitLabel, canException }: { action: (s: FormState, f: FormData) => Promise<FormState>; values?: ChapterValues; submitLabel: string; canException: boolean }) {
-  const [state, formAction, pending] = useActionState(action, undefined);
+  const { state, pending, form } = useKeptForm(action);
   const v = values;
   const lead = (p: string) => v.leadership?.find((l) => l.position === p);
   return (
-    <form action={formAction} className="grid gap-6">
+    <form {...form} className="grid gap-6">
       <fieldset className="grid gap-4 rounded-2xl border border-rule bg-white shadow-sm p-5 sm:grid-cols-2">
         <legend className="px-1 font-bold">Chapter</legend>
         <Field label="Chapter name"><input name="name" required minLength={3} defaultValue={v.name} className={inputClass} /></Field>

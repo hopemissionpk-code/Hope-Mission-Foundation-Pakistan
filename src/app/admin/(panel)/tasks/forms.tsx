@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { priorityLabels, statusLabels, type TaskStatus } from "./options";
 import { Field, inputClass } from "../ui";
 import { commentTask, deleteTask, setTaskStatus, type ActionState } from "./actions";
+import { useKeptForm } from "../useKeptForm";
 
 export type TaskValues = Partial<Record<"title" | "description" | "status" | "priority" | "assigneeId" | "dueDate" | "category" | "goal" | "raised" | "photo" | "version", string>> & { public?: boolean };
 type Admins = { id: string; name: string }[];
@@ -63,10 +64,10 @@ function PhotoField({ current }: { current?: string }) {
 }
 
 export function TaskForm({ action, values = {}, admins, submitLabel }: { action: (s: ActionState, f: FormData) => Promise<ActionState>; values?: TaskValues; admins: Admins; submitLabel: string }) {
-  const [state, formAction, pending] = useActionState(action, undefined);
+  const { state, pending, form } = useKeptForm(action);
   const v = values;
   return (
-    <form action={formAction} className="grid gap-4 rounded-2xl border border-rule bg-white shadow-sm p-5 sm:grid-cols-2">
+    <form {...form} className="grid gap-4 rounded-2xl border border-rule bg-white shadow-sm p-5 sm:grid-cols-2">
       {v.version && <input type="hidden" name="version" value={v.version} />}
       <Field label="Title" wide><input name="title" required minLength={3} maxLength={140} defaultValue={v.title} className={inputClass} /></Field>
       <Field label="Description" wide><textarea name="description" rows={4} maxLength={5000} defaultValue={v.description} className={inputClass} /></Field>
@@ -102,10 +103,10 @@ export function TaskForm({ action, values = {}, admins, submitLabel }: { action:
 
 // Status-only change: what an assignee can do. Done is offered only to those allowed to set it.
 export function StatusForm({ id, status, allowDone }: { id: string; status: TaskStatus; allowDone: boolean }) {
-  const [state, action, pending] = useActionState(setTaskStatus.bind(null, id), undefined);
+  const { state, pending, form } = useKeptForm(setTaskStatus.bind(null, id));
   const options = Object.entries(statusLabels).filter(([k]) => allowDone || (k !== "done" && status !== "done") || k === status);
   return (
-    <form action={action} className="grid gap-3 rounded-2xl border border-rule bg-white shadow-sm p-5">
+    <form {...form} className="grid gap-3 rounded-2xl border border-rule bg-white shadow-sm p-5">
       <Field label="Move to">
         <select name="status" defaultValue={status} disabled={!allowDone && status === "done"} className={inputClass}>
           {options.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
@@ -118,9 +119,9 @@ export function StatusForm({ id, status, allowDone }: { id: string; status: Task
 }
 
 export function CommentForm({ id }: { id: string }) {
-  const [state, action, pending] = useActionState(commentTask.bind(null, id), undefined);
+  const { state, pending, form } = useKeptForm(commentTask.bind(null, id), { resetOnOk: true });
   return (
-    <form action={action} className="grid gap-2">
+    <form {...form} className="grid gap-2">
       <label className="sr-only" htmlFor="comment">Comment</label>
       <textarea id="comment" name="text" required maxLength={2000} rows={3} placeholder="Add a comment" className={inputClass} />
       <div className="flex items-center gap-3">

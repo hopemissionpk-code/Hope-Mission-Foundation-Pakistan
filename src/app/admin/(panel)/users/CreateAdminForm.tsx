@@ -1,15 +1,15 @@
 "use client";
 
-import { useActionState } from "react";
 import { roleLabels, roles } from "@/lib/auth/roles";
 import { createAdmin } from "./actions";
+import { useKeptForm } from "../useKeptForm";
 
 const input = "rounded-lg border border-rule px-3 py-2 font-normal focus:border-green focus:outline-none focus:ring-2 focus:ring-green/20";
 
 export default function CreateAdminForm({ chapters }: { chapters: { id: string; name: string }[] }) {
-  const [state, action, pending] = useActionState(createAdmin, undefined);
+  const { state, pending, form } = useKeptForm(createAdmin);
   return (
-    <form action={action} className="grid gap-4 sm:grid-cols-2">
+    <form {...form} className="grid gap-4 sm:grid-cols-2">
       <label className="grid gap-1.5 text-sm font-semibold">Full name<input name="name" required minLength={2} className={input} /></label>
       <label className="grid gap-1.5 text-sm font-semibold">Email<input name="email" type="email" required className={input} /></label>
       <label className="grid gap-1.5 text-sm font-semibold">

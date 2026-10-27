@@ -519,6 +519,10 @@ describe("journey I: creating records", () => {
     await b.submit(formWith("summary"));
     assert.equal(await b.path(), "/admin/projects/new");
     assert.equal(await env.db.collection("projects").countDocuments({ title: "E2E Bad Dates" }), 0);
+    // The typed values stay, and only the field at fault is highlighted and focused.
+    const f = await b.eval<{ title: string; summary: string; invalid: string[]; focused: string }>(`(() => { const f = ${JSON.stringify(formWith("summary"))}; const el = document.querySelector(f); return { title: el.elements.title.value, summary: el.elements.summary.value, invalid: [...el.querySelectorAll("[aria-invalid=true]")].map((x) => x.name), focused: document.activeElement?.name }; })()`);
+    assert.deepEqual(f, { title: "E2E Bad Dates", summary: "Dates in the wrong order here.", invalid: ["endDate"], focused: "endDate" });
+    assert.match(await b.text(), /End date cannot be before start date/);
   });
   e2e("chapter: valid → saved; a second active chapter in that city is refused", async () => {
     await b.go("/admin/chapters/new");

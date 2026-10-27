@@ -4,7 +4,7 @@ import { changes, compact } from "../models.ts";
 import { projectSchema } from "../schemas/admin.ts";
 import { slugify } from "../slug.ts";
 import type { FormValues } from "../schemas/public.ts";
-import { AdminError, fail, writeAudit, type Fail } from "./core.ts";
+import { AdminError, fail, invalid, writeAudit, type Fail } from "./core.ts";
 
 // The slug is never typed: it comes from the title on create and then stays fixed so shared links keep working.
 const parse = (v: FormValues, slug: string) => projectSchema.safeParse({ ...v, slug, featured: v.featured ?? undefined, published: v.published ?? undefined });
@@ -21,7 +21,7 @@ const dupError = (e: unknown) => ((e as { code?: number }).code === 11000 ? fail
 
 export async function createProject(db: Db, me: Admin, v: FormValues): Promise<Fail | { id: string }> {
   const p = parse(v, await uniqueSlug(db, String(v.title ?? "")));
-  if (!p.success) return fail(p.error.issues[0].message);
+  if (!p.success) return invalid(p.error);
   let id: ObjectId;
   try {
     id = (await db.collection("projects").insertOne(compact({ ...p.data, createdAt: new Date(), updatedAt: new Date(), createdBy: me._id }))).insertedId;
@@ -38,7 +38,7 @@ export async function updateProject(db: Db, me: Admin, id: string, v: FormValues
   const before = await col.findOne({ _id: new ObjectId(id) });
   if (!before) return fail("Project not found.", 404);
   const p = parse(v, before.slug);
-  if (!p.success) return fail(p.error.issues[0].message);
+  if (!p.success) return invalid(p.error);
   try {
     await col.updateOne({ _id: before._id }, changes({ ...p.data, updatedAt: new Date(), updatedBy: me._id }));
   } catch (e) {

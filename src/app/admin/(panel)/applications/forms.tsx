@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { Field, inputClass } from "../ui";
 import { decide, editRecord, setActive, type ActionState } from "./actions";
+import { useKeptForm } from "../useKeptForm";
 
 type Kind = "member" | "volunteer";
 
@@ -13,12 +14,12 @@ function Feedback({ state }: { state: ActionState }) {
 }
 
 export function DecisionForm({ kind, id, canApprove }: { kind: Kind; id: string; canApprove: boolean }) {
-  const [state, action, pending] = useActionState(decide.bind(null, kind, id), undefined);
+  const { state, pending, form } = useKeptForm(decide.bind(null, kind, id));
   // The clicked button's value is the decision; the note box is only required when rejecting.
   const [rejecting, setRejecting] = useState(false);
   const btn = "flex-1 rounded-xl px-4 py-2.5 text-sm font-bold shadow-sm transition disabled:opacity-60";
   return (
-    <form action={action} className="mt-4 grid gap-3 border-t border-rule pt-4">
+    <form {...form} className="mt-4 grid gap-3 border-t border-rule pt-4">
       <Field label={rejecting ? "Reason for rejection (required)" : "Notes (optional)"}>
         <textarea name="reason" rows={2} maxLength={500} required={rejecting} className={inputClass} />
       </Field>
@@ -60,9 +61,9 @@ export function ActiveToggle({ kind, id, active }: { kind: Kind; id: string; act
 }
 
 export function EditForm({ kind, id, values, chapters, departments }: { kind: Kind; id: string; values: Record<string, string>; chapters: { id: string; name: string }[]; departments: string[] }) {
-  const [state, action, pending] = useActionState(editRecord.bind(null, kind, id), undefined);
+  const { state, pending, form } = useKeptForm(editRecord.bind(null, kind, id));
   return (
-    <form action={action} className="grid gap-3 rounded-2xl border border-rule bg-white shadow-sm p-5">
+    <form {...form} className="grid gap-3 rounded-2xl border border-rule bg-white shadow-sm p-5">
       <h2 className="font-bold">Edit record</h2>
       <Field label="Phone"><input name="phone" required defaultValue={values.phone} className={inputClass} /></Field>
       <Field label="Email"><input name="email" type="email" required defaultValue={values.email} className={inputClass} /></Field>

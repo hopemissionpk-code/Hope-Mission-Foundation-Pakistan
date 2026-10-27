@@ -3,14 +3,14 @@ import type { Admin } from "../auth/scope.ts";
 import { changes } from "../models.ts";
 import { messageUpdateSchema } from "../schemas/admin.ts";
 import type { FormValues } from "../schemas/public.ts";
-import { AdminError, fail, writeAudit, type Fail } from "./core.ts";
+import { AdminError, fail, invalid, writeAudit, type Fail } from "./core.ts";
 
 export async function updateMessage(db: Db, me: Admin, id: string, v: FormValues): Promise<Fail | { ok: string }> {
   if (!ObjectId.isValid(id)) return fail("Invalid message.", 404);
   const p = messageUpdateSchema.safeParse({ assignedTo: "", note: "", read: "true", ...v });
-  if (!p.success) return fail(p.error.issues[0].message);
+  if (!p.success) return invalid(p.error);
   const { status, assignedTo, note, read } = p.data;
-  if (assignedTo && !ObjectId.isValid(assignedTo)) return fail("Invalid admin.");
+  if (assignedTo && !ObjectId.isValid(assignedTo)) return fail("Invalid admin.", 400, "assignedTo");
 
   const update: Record<string, unknown> = changes({ status, read: read === "true", assignedTo: assignedTo ? new ObjectId(assignedTo) : undefined, updatedAt: new Date() });
   // Notes are private and append-only.

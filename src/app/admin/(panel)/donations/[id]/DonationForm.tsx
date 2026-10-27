@@ -1,15 +1,15 @@
 "use client";
 
-import { useActionState } from "react";
 import { Field, inputClass } from "../../ui";
 import { updateDonation } from "../actions";
+import { useKeptForm } from "../../useKeptForm";
 
 const statuses = { pending: "Awaiting confirmation", verified: "Verified: payment received", rejected: "Rejected: payment not found" };
 
 export default function DonationForm({ id, status }: { id: string; status: string }) {
-  const [state, action, pending] = useActionState(updateDonation.bind(null, id), undefined);
+  const { state, pending, form } = useKeptForm(updateDonation.bind(null, id));
   return (
-    <form action={action} className="grid gap-3 rounded-2xl border border-rule bg-white shadow-sm p-5">
+    <form {...form} className="grid gap-3 rounded-2xl border border-rule bg-white shadow-sm p-5">
       <h2 className="font-bold">Confirm payment</h2>
       <p className="text-sm text-muted">Check the amount reached the account before verifying. The donor&rsquo;s receipt shows this status.</p>
       <Field label="Status">

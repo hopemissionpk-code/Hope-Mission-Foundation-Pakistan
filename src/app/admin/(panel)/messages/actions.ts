@@ -7,13 +7,13 @@ import { requireAdmin } from "@/lib/auth/session";
 import * as core from "@/lib/admin/messages";
 import { formValues } from "@/lib/submissions";
 
-export type ActionState = { error?: string; ok?: string } | undefined;
+export type ActionState = { error?: string; field?: string; ok?: string } | undefined;
 
 // The logic lives in src/lib/admin/messages.ts, shared with the Express API.
 export async function updateMessage(id: string, _prev: ActionState, form: FormData): Promise<ActionState> {
   const me = await requireAdmin("messages.manage");
   const r = await core.updateMessage(await db(), me, id, formValues(form));
-  if ("error" in r) return { error: r.error };
+  if ("error" in r) return { error: r.error, field: r.field };
   revalidatePath("/admin/messages");
   revalidatePath(`/admin/messages/${id}`);
   return { ok: r.ok };

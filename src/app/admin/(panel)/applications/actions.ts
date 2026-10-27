@@ -7,7 +7,7 @@ import * as core from "@/lib/admin/applications";
 import { kindPermission, type Kind } from "@/lib/admin/applications";
 import { formValues } from "@/lib/submissions";
 
-export type ActionState = { error?: string; ok?: string } | undefined;
+export type ActionState = { error?: string; field?: string; ok?: string } | undefined;
 
 const base = (kind: Kind) => (kind === "member" ? "/admin/members" : "/admin/volunteers");
 
@@ -20,7 +20,7 @@ function refresh(kind: Kind, id: string) {
 export async function decide(kind: Kind, id: string, _prev: ActionState, form: FormData): Promise<ActionState> {
   const me = await requireAdmin(kindPermission[kind]);
   const r = await core.decide(await db(), me, kind, id, formValues(form));
-  if ("error" in r) return { error: r.error };
+  if ("error" in r) return { error: r.error, field: r.field };
   refresh(kind, id);
   return { ok: r.ok };
 }
@@ -36,7 +36,7 @@ export async function setActive(kind: Kind, id: string, active: boolean) {
 export async function editRecord(kind: Kind, id: string, _prev: ActionState, form: FormData): Promise<ActionState> {
   const me = await requireAdmin(kindPermission[kind]);
   const r = await core.editRecord(await db(), me, kind, id, formValues(form));
-  if ("error" in r) return { error: r.error };
+  if ("error" in r) return { error: r.error, field: r.field };
   refresh(kind, id);
   return { ok: r.ok };
 }

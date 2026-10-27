@@ -5,7 +5,7 @@ import type { Admin } from "../auth/scope.ts";
 import { changes, compact } from "../models.ts";
 import { chapterSchema } from "../schemas/admin.ts";
 import type { FormValues } from "../schemas/public.ts";
-import { fail, writeAudit, type Fail } from "./core.ts";
+import { fail, invalid, writeAudit, type Fail } from "./core.ts";
 
 // Leadership arrives as lead_name_<i> / lead_phone_<i>, one pair per position.
 function parse(v: FormValues) {
@@ -25,19 +25,19 @@ function parse(v: FormValues) {
 const cityLock = (c: { city: string; status: string; duplicateException: boolean }) =>
   c.status === "active" && !c.duplicateException ? c.city.toLowerCase().replace(/\s+/g, " ") : undefined;
 
-const dupError = (e: unknown) => ((e as { code?: number }).code === 11000 ? fail("This city already has an active chapter. A Super Admin or Admin can allow an exception.", 409) : null);
+const dupError = (e: unknown) => ((e as { code?: number }).code === 11000 ? fail("This city already has an active chapter. A Super Admin or Admin can allow an exception.", 409, "city") : null);
 
 // id null creates (callers require chapters.approve); otherwise updates (chapters.manage).
 export async function saveChapter(db: Db, me: Admin, id: string | null, v: FormValues): Promise<Fail | { id: string }> {
   // Chapter admins may only edit their own chapter.
   if (id && me.role === "chapter_manager" && String(me.chapterId) !== id) return fail("You can only edit your own chapter.", 403);
   const { base, leadership } = parse(v);
-  if (!base.success) return fail(base.error.issues[0].message);
+  if (!base.success) return invalid(base.error);
   const data = base.data;
   // Only senior roles may approve a second active chapter in one city.
   const col = db.collection("chapters");
   if (!can(me.role, "settings.manage")) {
-    if (data.duplicateException) return fail("Only an Admin or Super Admin can allow a duplicate-city exception.", 403);
+    if (data.duplicateException) return fail("Only an Admin or Super Admin can allow a duplicate-city exception.", 403, "duplicateException");
     // The checkbox is hidden for this role, so keep whatever exception was already granted.
     if (id && ObjectId.isValid(id)) data.duplicateException = Boolean((await col.findOne({ _id: new ObjectId(id) }, { projection: { duplicateException: 1 } }))?.duplicateException);
   }

@@ -1,15 +1,15 @@
 "use client";
 
-import { useActionState } from "react";
 import { Field, inputClass } from "../../ui";
 import { updateMessage } from "../actions";
+import { useKeptForm } from "../../useKeptForm";
 
 const statuses = { new: "New", in_progress: "In progress", resolved: "Resolved", spam: "Spam" };
 
 export default function MessageForm({ id, status, assignedTo, admins }: { id: string; status: string; assignedTo: string; admins: { id: string; name: string }[] }) {
-  const [state, action, pending] = useActionState(updateMessage.bind(null, id), undefined);
+  const { state, pending, form } = useKeptForm(updateMessage.bind(null, id));
   return (
-    <form action={action} className="grid gap-3 rounded-2xl border border-rule bg-white shadow-sm p-5">
+    <form {...form} className="grid gap-3 rounded-2xl border border-rule bg-white shadow-sm p-5">
       <h2 className="font-bold">Handle message</h2>
       <Field label="Status">
         <select name="status" defaultValue={status} className={inputClass}>

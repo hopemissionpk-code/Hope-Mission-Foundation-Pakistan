@@ -10,7 +10,7 @@ import { changes, compact } from "../models.ts";
 import { taskPriorities, taskStatuses, type TaskStatus } from "../../app/admin/(panel)/tasks/options.ts";
 import { taskCommentSchema, taskSchema, taskStatusSchema } from "../schemas/admin.ts";
 import type { FormValues } from "../schemas/public.ts";
-import { fail, writeAudit, type Fail } from "./core.ts";
+import { fail, invalid, writeAudit, type Fail } from "./core.ts";
 
 export type Task = {
   _id: ObjectId; title: string; description?: string; status: TaskStatus; priority: (typeof taskPriorities)[number]; category?: string;
@@ -62,7 +62,7 @@ export async function assignable(db: Db, me: Admin) {
 async function checkAssignee(db: Db, me: Admin, id: string): Promise<Fail | ObjectId | undefined> {
   if (!id) return undefined;
   const ok = (await assignable(db, me)).some((a) => a._id.equals(new ObjectId(id)));
-  return ok ? new ObjectId(id) : fail("You can't assign tasks to that admin.", 403);
+  return ok ? new ObjectId(id) : fail("You can't assign tasks to that admin.", 403, "assigneeId");
 }
 
 // A task this admin may see, or null.
@@ -73,7 +73,7 @@ export async function findTask(db: Db, me: Admin, id: string) {
 
 export async function createTask(db: Db, me: Admin, v: FormValues): Promise<Fail | { id: string }> {
   const p = taskSchema.safeParse({ ...taskDefaults, status: "todo", priority: "medium", ...v });
-  if (!p.success) return fail(p.error.issues[0].message);
+  if (!p.success) return invalid(p.error);
   // Chapter admins' tasks belong to their chapter, so the chapter's other admins see them too.
   if (me.role === "chapter_manager" && !me.chapterId) return fail("You need an assigned chapter to create tasks.", 403);
   const assigneeId = await checkAssignee(db, me, p.data.assigneeId);
@@ -96,7 +96,7 @@ export async function updateTask(db: Db, me: Admin, id: string, v: FormValues): 
   // The form sends the updatedAt it was opened with, so a save never silently overwrites newer changes.
   if (v.version && v.version !== t.updatedAt.toISOString()) return fail("Someone else changed this task since you opened it. Reload to see their changes.", 409);
   const p = taskSchema.safeParse({ ...taskDefaults, ...v });
-  if (!p.success) return fail(p.error.issues[0].message);
+  if (!p.success) return invalid(p.error);
   const assigneeId = p.data.assigneeId === String(t.assigneeId ?? "") ? t.assigneeId : await checkAssignee(db, me, p.data.assigneeId);
   if (assigneeId && !(assigneeId instanceof ObjectId)) return assigneeId;
   const { title, description, status, priority, category, dueDate, goal, raised } = p.data;
@@ -120,7 +120,7 @@ export async function setTaskStatus(db: Db, me: Admin, id: string, v: FormValues
   const t = await findTask(db, me, id);
   if (!t) return fail("Task not found.", 404);
   const p = taskStatusSchema.safeParse(v);
-  if (!p.success) return fail(p.error.issues[0].message);
+  if (!p.success) return invalid(p.error);
   const { status } = p.data;
   if (status === t.status) return { ok: "Saved." };
   if (!canChangeStatus(me, t, status)) return fail("Only the task's creator or a central admin can mark it done or reopen it.", 403);
@@ -135,7 +135,7 @@ export async function commentTask(db: Db, me: Admin, id: string, v: FormValues):
   const t = await findTask(db, me, id);
   if (!t) return fail("Task not found.", 404);
   const p = taskCommentSchema.safeParse(v);
-  if (!p.success) return fail(p.error.issues[0].message);
+  if (!p.success) return invalid(p.error);
   await db.collection("tasks").updateOne({ _id: t._id }, { $push: { comments: { text: p.data.text, byId: me._id, by: me.name, at: new Date() } }, $set: { updatedAt: new Date() } } as never);
   await writeAudit(db, me, "task.comment", `task:${id}`);
   return { ok: "Comment added." };

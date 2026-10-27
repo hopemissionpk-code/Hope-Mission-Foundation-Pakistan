@@ -4,7 +4,7 @@ import type { Admin } from "../auth/scope.ts";
 import { changes, compact } from "../models.ts";
 import { adminCreateSchema, adminUpdateSchema } from "../schemas/admin.ts";
 import type { FormValues } from "../schemas/public.ts";
-import { AdminError, fail, writeAudit, type Fail } from "./core.ts";
+import { AdminError, fail, invalid, writeAudit, type Fail } from "./core.ts";
 
 // Only chapter admins carry a chapter; the id must be a real chapter.
 async function resolveChapter(db: Db, role: string, chapterId: string) {
@@ -17,12 +17,12 @@ async function resolveChapter(db: Db, role: string, chapterId: string) {
 
 export async function createAdmin(db: Db, me: Admin, v: FormValues): Promise<Fail | { ok: string }> {
   const parsed = adminCreateSchema.safeParse({ chapterId: "", ...v });
-  if (!parsed.success) return fail(parsed.error.issues[0].message);
+  if (!parsed.success) return invalid(parsed.error);
   const { password, chapterId, ...rest } = parsed.data;
   try {
     await db.collection("admins").insertOne(compact({ ...rest, chapterId: await resolveChapter(db, rest.role, chapterId), passwordHash: await hashPassword(password), active: true, createdAt: new Date(), createdBy: me._id }));
   } catch (e) {
-    if ((e as { code?: number }).code === 11000) return fail("An admin with this email already exists.", 409);
+    if ((e as { code?: number }).code === 11000) return fail("An admin with this email already exists.", 409, "email");
     throw e;
   }
   await writeAudit(db, me, "admin.create", rest.email, { role: rest.role });

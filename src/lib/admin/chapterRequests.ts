@@ -10,7 +10,7 @@ export async function decideRequest(db: Db, me: Admin, id: string, v: FormValues
   const p = decisionSchema.safeParse({ reason: "", ...v });
   if (!p.success) return fail("Choose a valid decision.");
   const { status, reason } = p.data;
-  if (status === "rejected" && reason.length < 5) return fail("Write a short reason for the rejection.");
+  if (status === "rejected" && reason.length < 5) return fail("Write a short reason for the rejection.", 400, "reason");
   // Only open requests can change; a second click on an already-decided request does nothing.
   const res = await db.collection("chapterRequests").updateOne(
     { _id: new ObjectId(id), status: { $in: ["pending", "under_review"] } },

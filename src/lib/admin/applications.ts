@@ -4,7 +4,7 @@ import { chapterScope, type Admin } from "../auth/scope.ts";
 import { changes } from "../models.ts";
 import { applicationEditSchema, decisionSchema } from "../schemas/admin.ts";
 import type { FormValues } from "../schemas/public.ts";
-import { AdminError, fail, failed, writeAudit, type Fail } from "./core.ts";
+import { AdminError, fail, invalid, failed, writeAudit, type Fail } from "./core.ts";
 
 export type Kind = "member" | "volunteer";
 export const kindPermission = { member: "members.manage", volunteer: "volunteers.manage" } as const;
@@ -30,7 +30,7 @@ export async function decide(db: Db, me: Admin, kind: Kind, id: string, v: FormV
   const p = decisionSchema.safeParse({ reason: "", ...v });
   if (!p.success) return fail("Choose a valid decision.");
   const { status, reason } = p.data;
-  if (status === "rejected" && reason.length < 5) return fail("Write a short reason for the rejection.");
+  if (status === "rejected" && reason.length < 5) return fail("Write a short reason for the rejection.", 400, "reason");
   if (kind === "member" && status === "approved" && !can(me.role, "chapters.approve")) return fail("Only central admins can approve memberships.", 403);
 
   const set: Record<string, unknown> = { status, decisionReason: reason, reviewedBy: me._id, reviewedByEmail: me.email, reviewedAt: new Date() };
@@ -57,10 +57,10 @@ export async function editRecord(db: Db, me: Admin, kind: Kind, id: string, v: F
   if (failed(r)) return r;
   const { app } = r;
   const p = applicationEditSchema.safeParse({ chapterId: "", expiresAt: "", ...v });
-  if (!p.success) return fail(p.error.issues[0].message);
+  if (!p.success) return invalid(p.error);
   const { chapterId, expiresAt, ...fields } = p.data;
   const chapter = await resolveChapter(db, me, chapterId);
-  if (chapter === false) return fail("You can only assign people to your own chapter.", 403);
+  if (chapter === false) return fail("You can only assign people to your own chapter.", 403, "chapterId");
   const update = { ...fields, chapterId: chapter, expiresAt: expiresAt ? new Date(expiresAt) : undefined };
   await db.collection("applications").updateOne({ _id: app._id }, changes(update));
   const changed = Object.keys(update).filter((k) => String(app[k] ?? "") !== String(update[k as keyof typeof update] ?? ""));

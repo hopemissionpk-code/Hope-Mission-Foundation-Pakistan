@@ -1,19 +1,20 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { slugify } from "@/lib/slug";
 import { Field, inputClass } from "../ui";
 import type { FormState } from "./actions";
+import { useKeptForm } from "../useKeptForm";
 
 export type ProjectValues = Partial<Record<"title" | "slug" | "summary" | "description" | "objectives" | "department" | "city" | "location" | "startDate" | "endDate" | "status" | "targetBeneficiaries" | "actualBeneficiaries" | "budget" | "coverImage" | "videoLinks", string>> & { featured?: boolean; published?: boolean };
 
 export default function ProjectForm({ action, values = {}, submitLabel }: { action: (s: FormState, f: FormData) => Promise<FormState>; values?: ProjectValues; submitLabel: string }) {
-  const [state, formAction, pending] = useActionState(action, undefined);
+  const { state, pending, form } = useKeptForm(action);
   const v = values;
   // Preview only: the server sets the slug from the title on create and never changes it after.
   const [title, setTitle] = useState(v.title ?? "");
   return (
-    <form action={formAction} className="grid gap-6">
+    <form {...form} className="grid gap-6">
       <fieldset className="grid gap-4 rounded-2xl border border-rule bg-white shadow-sm p-5 sm:grid-cols-2">
         <legend className="px-1 font-bold">Basics</legend>
         <Field label="Title"><input name="title" required minLength={3} maxLength={120} defaultValue={v.title} onChange={(e) => setTitle(e.target.value)} className={inputClass} /></Field>

@@ -99,7 +99,7 @@ export const projectSchema = z
     featured: z.literal("on").optional().transform(Boolean),
     published: z.literal("on").optional().transform(Boolean),
   })
-  .refine((p) => !p.startDate || !p.endDate || p.endDate >= p.startDate, { message: "End date cannot be before start date." });
+  .refine((p) => !p.startDate || !p.endDate || p.endDate >= p.startDate, { path: ["endDate"], message: "End date cannot be before start date." });
 
 export const adminCreateSchema = z.object({
   name: z.string().trim().min(2).max(80),

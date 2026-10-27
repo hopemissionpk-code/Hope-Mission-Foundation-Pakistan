@@ -6,13 +6,13 @@ import { requireAdmin } from "@/lib/auth/session";
 import * as core from "@/lib/admin/users";
 import { formValues } from "@/lib/submissions";
 
-export type FormState = { error?: string; ok?: string } | undefined;
+export type FormState = { error?: string; field?: string; ok?: string } | undefined;
 
 // The logic lives in src/lib/admin/users.ts, shared with the Express API.
 export async function createAdmin(_prev: FormState, form: FormData): Promise<FormState> {
   const me = await requireAdmin("admins.manage");
   const r = await core.createAdmin(await db(), me, formValues(form));
-  if ("error" in r) return { error: r.error };
+  if ("error" in r) return { error: r.error, field: r.field };
   revalidatePath("/admin/users");
   return { ok: r.ok };
 }

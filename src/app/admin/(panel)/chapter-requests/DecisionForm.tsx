@@ -1,14 +1,15 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { Field, inputClass } from "../ui";
 import { decideRequest } from "./actions";
+import { useKeptForm } from "../useKeptForm";
 
 export default function DecisionForm({ id }: { id: string }) {
-  const [state, action, pending] = useActionState(decideRequest.bind(null, id), undefined);
+  const { state, pending, form } = useKeptForm(decideRequest.bind(null, id));
   const [choice, setChoice] = useState("under_review");
   return (
-    <form action={action} className="mt-4 grid gap-3 border-t border-rule pt-4">
+    <form {...form} className="mt-4 grid gap-3 border-t border-rule pt-4">
       <Field label="Decision">
         <select name="status" value={choice} onChange={(e) => setChoice(e.target.value)} className={inputClass}>
           <option value="under_review">Mark under review</option>
