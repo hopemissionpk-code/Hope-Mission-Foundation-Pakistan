@@ -2,15 +2,18 @@ import type { Metadata } from "next";
 import { Fraunces } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
-import { Fragment } from "react";
+import { Fragment, Suspense } from "react";
+import { cacheTag } from "next/cache";
 import CountUp from "@/components/CountUp";
 import HeroCarousel, { type Slide } from "@/components/HeroCarousel";
 import Icon from "@/components/Icon";
 import InView from "@/components/InView";
 import ProjectSlider from "@/components/ProjectSlider";
 import { Button } from "@/components/ui";
+import { db } from "@/lib/db";
+import { publicTargets } from "@/lib/admin/tasks";
 import { organizationJsonLd, pageMeta } from "@/lib/seo";
-import { belief, donateOptions, finalVision, focusAreas, impact, impactIsSample, impactPhotos, mission, org, projectAmountsAreSample, projects, promise, values, vision, whoWeAre } from "@/lib/content";
+import { belief, donateOptions, finalVision, focusAreas, impact, impactIsSample, impactPhotos, mission, org, projects, promise, values, vision, whoWeAre } from "@/lib/content";
 
 // Serif for headlines; scoped to the home page so other routes don't download it.
 const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], style: ["normal", "italic"] });
@@ -38,6 +41,24 @@ const rise = (text: string) => {
     );
   });
 };
+
+// Targets cards: updated from the admin task planner, which refreshes the "targets" tag on every save.
+async function Targets() {
+  "use cache";
+  cacheTag("targets");
+  const targets = await publicTargets(await db());
+  if (!targets.length) return <ProjectSlider projects={projects} />;
+  const goal = targets.reduce((s, t) => s + t.goal, 0);
+  const raised = targets.reduce((s, t) => s + t.raised, 0);
+  return (
+    <>
+      <p className="mb-8 text-center text-sm font-semibold text-navy">
+        Total target <span className="font-extrabold">Rs {goal.toLocaleString("en-PK")}</span> · Raised <span className="font-extrabold text-green">Rs {raised.toLocaleString("en-PK")}</span>
+      </p>
+      <ProjectSlider projects={targets} targets />
+    </>
+  );
+}
 
 const project = (slug: string) => projects.find((p) => p.slug === slug)!;
 
@@ -281,17 +302,16 @@ export default function Home() {
       {/* Projects — card slider */}
       <section className="bg-white py-24 md:py-32">
         <div className="section-left wrap">
-          <Heading eyebrow="Our Projects" title={<>Every project answers a <em>real need.</em></>} lead="Choose a cause close to your heart. Every contribution reaches the people it was meant for." />
+          <Heading eyebrow="This Month's Targets" title={<>Be a reason for someone&apos;s <em>hope.</em></>} lead="Your contribution, no matter how small, can bring hope, dignity and relief to families in need." />
           <div className="reveal mt-6 text-center">
             <Link href="/projects" className="group inline-flex items-center gap-2 rounded-full border border-green/20 bg-mint px-5 py-2.5 text-sm font-bold text-green transition hover:bg-green hover:text-white">
               See all {projects.length} projects <span className="transition-transform group-hover:translate-x-1" aria-hidden>→</span>
             </Link>
           </div>
           <div className="reveal-right mt-14">
-            <ProjectSlider projects={projects} />
-            {projectAmountsAreSample && (
-              <p className="mt-2 text-center text-xs text-muted">Sample amounts shown for preview; to be updated with verified figures.</p>
-            )}
+            <Suspense fallback={<div className="h-[34rem]" />}>
+              <Targets />
+            </Suspense>
           </div>
         </div>
       </section>

@@ -5,7 +5,7 @@ import { priorityLabels, statusLabels, type TaskStatus } from "./options";
 import { Field, inputClass } from "../ui";
 import { commentTask, deleteTask, setTaskStatus, type ActionState } from "./actions";
 
-export type TaskValues = Partial<Record<"title" | "description" | "status" | "priority" | "assigneeId" | "dueDate" | "category" | "version", string>>;
+export type TaskValues = Partial<Record<"title" | "description" | "status" | "priority" | "assigneeId" | "dueDate" | "category" | "goal" | "raised" | "version", string>> & { public?: boolean };
 type Admins = { id: string; name: string }[];
 
 function Result({ state }: { state: ActionState }) {
@@ -40,6 +40,9 @@ export function TaskForm({ action, values = {}, admins, submitLabel }: { action:
       </Field>
       <Field label="Due date"><input name="dueDate" type="date" defaultValue={v.dueDate} className={inputClass} /></Field>
       <Field label="Project or category" wide hint="Optional, e.g. Ramadan iftar or Finance"><input name="category" maxLength={60} defaultValue={v.category} className={inputClass} /></Field>
+      <Field label="Fundraising goal (PKR)" hint="Optional"><input name="goal" type="number" min={0} step={1} defaultValue={v.goal} className={inputClass} /></Field>
+      <Field label="Raised so far (PKR)" hint="Add new funds here as they arrive"><input name="raised" type="number" min={0} step={1} defaultValue={v.raised} className={inputClass} /></Field>
+      <label className="flex items-center gap-2 text-sm font-semibold text-navy sm:col-span-2"><input type="checkbox" name="public" defaultChecked={v.public} className="h-4 w-4 accent-green" /> Show as a target card on the home page (needs a goal)</label>
       <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
         <button disabled={pending} className="rounded-xl bg-green px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-green/20 transition hover:bg-green-dark disabled:opacity-60">{pending ? "Saving…" : submitLabel}</button>
         <Result state={state} />

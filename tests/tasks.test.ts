@@ -59,7 +59,7 @@ describe("task validation", () => {
   const ok = { title: "Visit school", description: "", status: "todo", priority: "high", assigneeId: "", dueDate: "2026-11-01", category: "" };
   test("accepts a valid task", () => assert.ok(taskSchema.safeParse(ok).success));
   test("rejects bad values", () => {
-    for (const bad of [{ title: "ab" }, { status: "archived" }, { priority: "critical" }, { assigneeId: "nope" }, { dueDate: "01/11/2026" }, { title: "x".repeat(141) }]) {
+    for (const bad of [{ title: "ab" }, { status: "archived" }, { priority: "critical" }, { assigneeId: "nope" }, { dueDate: "01/11/2026" }, { title: "x".repeat(141) }, { goal: "-5" }, { raised: "12.5" }, { public: "yes" }]) {
       assert.ok(!taskSchema.safeParse({ ...ok, ...bad }).success, JSON.stringify(bad));
     }
   });
@@ -70,6 +70,15 @@ describe("task validation", () => {
 });
 
 describe("task CRUD", () => {
+  test("fundraising targets: only public tasks with a goal are listed, without internal fields", async () => {
+    await create(people.central, { title: "Food packs", goal: "50000", raised: "1200", public: "on" });
+    await create(people.central, { title: "Hidden target", goal: "9000" });
+    const rows = await tasks.publicTargets(db);
+    assert.equal(rows.length, 1);
+    assert.deepEqual({ ...rows[0], slug: "" }, { slug: "", title: "Food packs", text: "", photo: undefined, goal: 50000, raised: 1200 });
+    await db.collection("tasks").deleteMany({});
+  });
+
   test("create stores only whitelisted fields, sets creator and audits", async () => {
     const id = await create(people.finance, { priority: "urgent", dueDate: "2026-11-01", creatorId: String(people.central._id), chapterId: String(chB), comments: "x" } as never);
     const doc = (await get(id))!;

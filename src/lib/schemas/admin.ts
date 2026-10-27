@@ -29,6 +29,10 @@ export const taskSchema = z.object({
   assigneeId: z.string().refine((v) => v === "" || ObjectId.isValid(v), "Invalid assignee."),
   dueDate: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid due date.")]),
   category: z.string().trim().max(60),
+  // Fundraising target in PKR; tasks marked public show as cards on the home page.
+  goal: z.union([z.literal(""), z.string().regex(/^\d{1,9}$/, "Goal must be a whole number of rupees.")]).optional(),
+  raised: z.union([z.literal(""), z.string().regex(/^\d{1,9}$/, "Raised must be a whole number of rupees.")]).optional(),
+  public: z.union([z.literal(""), z.literal("on")]).optional(),
 });
 export const taskStatusSchema = z.object({ status: z.enum(taskStatuses, { message: "Choose a status." }) });
 export const taskCommentSchema = z.object({ text: z.string().trim().min(1, "Write a comment first.").max(2000) });

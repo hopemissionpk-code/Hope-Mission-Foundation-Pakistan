@@ -14,6 +14,7 @@ import { fail, writeAudit, type Fail } from "./core.ts";
 
 export type Task = {
   _id: ObjectId; title: string; description?: string; status: TaskStatus; priority: (typeof taskPriorities)[number]; category?: string;
+  goal?: number; raised?: number; public?: boolean; photo?: string;
   assigneeId?: ObjectId; creatorId: ObjectId; chapterId?: ObjectId; dueAt?: Date; createdAt: Date; updatedAt: Date;
   comments?: { text: string; byId: ObjectId; by: string; at: Date }[];
 };
@@ -38,6 +39,8 @@ export const allowedMoves = (me: Admin, t: Pick<Task, "creatorId" | "assigneeId"
 
 // The due date is the end of that day in Pakistan.
 const dueAt = (d: string) => (d ? new Date(`${d}T23:59:59+05:00`) : undefined);
+const rupees = (n?: string) => (n ? Number(n) : undefined);
+const taskDefaults = { description: "", assigneeId: "", dueDate: "", category: "", goal: "", raised: "", public: "" };
 
 // Admins this admin may assign to: any active admin, or for a chapter admin, active admins of their chapter.
 export async function assignable(db: Db, me: Admin) {
@@ -59,15 +62,15 @@ export async function findTask(db: Db, me: Admin, id: string) {
 }
 
 export async function createTask(db: Db, me: Admin, v: FormValues): Promise<Fail | { id: string }> {
-  const p = taskSchema.safeParse({ description: "", assigneeId: "", dueDate: "", category: "", status: "todo", priority: "medium", ...v });
+  const p = taskSchema.safeParse({ ...taskDefaults, status: "todo", priority: "medium", ...v });
   if (!p.success) return fail(p.error.issues[0].message);
   // Chapter admins' tasks belong to their chapter, so the chapter's other admins see them too.
   if (me.role === "chapter_manager" && !me.chapterId) return fail("You need an assigned chapter to create tasks.", 403);
   const assigneeId = await checkAssignee(db, me, p.data.assigneeId);
   if (assigneeId && !(assigneeId instanceof ObjectId)) return assigneeId;
-  const { title, description, status, priority, category, dueDate } = p.data;
+  const { title, description, status, priority, category, dueDate, goal, raised } = p.data;
   const now = new Date();
-  const doc = compact({ title, description, status, priority, category, assigneeId, dueAt: dueAt(dueDate), creatorId: me._id, chapterId: me.role === "chapter_manager" ? me.chapterId : undefined, createdAt: now, updatedAt: now });
+  const doc = compact({ title, description, status, priority, category, goal: rupees(goal), raised: rupees(raised), public: p.data.public === "on", assigneeId, dueAt: dueAt(dueDate), creatorId: me._id, chapterId: me.role === "chapter_manager" ? me.chapterId : undefined, createdAt: now, updatedAt: now });
   const { insertedId } = await db.collection("tasks").insertOne(doc);
   await writeAudit(db, me, "task.create", `task:${insertedId}`, { status, priority, assigneeId: assigneeId && String(assigneeId) });
   return { id: String(insertedId) };
@@ -80,14 +83,14 @@ export async function updateTask(db: Db, me: Admin, id: string, v: FormValues): 
   if (!canEditAll(me, t)) return fail("Only the task's creator or a central admin can edit it.", 403);
   // The form sends the updatedAt it was opened with, so a save never silently overwrites newer changes.
   if (v.version && v.version !== t.updatedAt.toISOString()) return fail("Someone else changed this task since you opened it. Reload to see their changes.", 409);
-  const p = taskSchema.safeParse({ description: "", assigneeId: "", dueDate: "", category: "", ...v });
+  const p = taskSchema.safeParse({ ...taskDefaults, ...v });
   if (!p.success) return fail(p.error.issues[0].message);
   const assigneeId = p.data.assigneeId === String(t.assigneeId ?? "") ? t.assigneeId : await checkAssignee(db, me, p.data.assigneeId);
   if (assigneeId && !(assigneeId instanceof ObjectId)) return assigneeId;
-  const { title, description, status, priority, category, dueDate } = p.data;
-  const res = await db.collection("tasks").updateOne({ _id: t._id, updatedAt: t.updatedAt }, changes({ title, description, status, priority, category, assigneeId, dueAt: dueAt(dueDate), updatedAt: new Date() }));
+  const { title, description, status, priority, category, dueDate, goal, raised } = p.data;
+  const res = await db.collection("tasks").updateOne({ _id: t._id, updatedAt: t.updatedAt }, changes({ title, description, status, priority, category, goal: rupees(goal), raised: rupees(raised), public: p.data.public === "on", assigneeId, dueAt: dueAt(dueDate), updatedAt: new Date() }));
   if (!res.matchedCount) return fail("Someone else changed this task since you opened it. Reload to see their changes.", 409);
-  const changed = { status: status !== t.status ? status : undefined, assigneeId: String(assigneeId ?? "") !== String(t.assigneeId ?? "") ? String(assigneeId ?? "none") : undefined };
+  const changed = { raised: rupees(raised) !== t.raised ? rupees(raised) : undefined, status: status !== t.status ? status : undefined, assigneeId: String(assigneeId ?? "") !== String(t.assigneeId ?? "") ? String(assigneeId ?? "none") : undefined };
   await writeAudit(db, me, "task.update", `task:${id}`, changed);
   return { ok: "Saved." };
 }
@@ -156,4 +159,10 @@ export async function taskSummary(db: Db, me: Admin, now = new Date()) {
   ]);
   const counts = Object.fromEntries(taskStatuses.map((s) => [s, byStatus.find((r) => r._id === s)?.n ?? 0])) as Record<TaskStatus, number>;
   return { total: Object.values(counts).reduce((a, b) => a + b, 0), counts, overdue, dueSoon, recent };
+}
+
+// Public fundraising targets for the home page cards: only the fields visitors may see.
+export async function publicTargets(db: Db) {
+  const rows = await db.collection<Task>("tasks").find({ public: true, goal: { $gt: 0 } }).sort({ createdAt: 1 }).toArray();
+  return rows.map((t) => ({ slug: String(t._id), title: t.title, text: t.description ?? "", photo: t.photo, goal: t.goal!, raised: t.raised ?? 0 }));
 }

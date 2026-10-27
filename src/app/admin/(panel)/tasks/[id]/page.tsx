@@ -58,7 +58,7 @@ export default async function TaskPage({ params }: PageProps<"/admin/tasks/[id]"
                 action={updateTask.bind(null, id)}
                 admins={options}
                 submitLabel="Save changes"
-                values={{ title: t.title, description: t.description, status: t.status, priority: t.priority, assigneeId: t.assigneeId ? String(t.assigneeId) : "", dueDate: t.dueAt?.toLocaleDateString("en-CA", pk), category: t.category, version: t.updatedAt.toISOString() }}
+                values={{ title: t.title, description: t.description, status: t.status, priority: t.priority, assigneeId: t.assigneeId ? String(t.assigneeId) : "", dueDate: t.dueAt?.toLocaleDateString("en-CA", pk), category: t.category, goal: t.goal?.toString(), raised: t.raised?.toString(), public: t.public, version: t.updatedAt.toISOString() }}
               />
             </section>
           )}

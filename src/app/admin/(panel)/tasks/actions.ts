@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/session";
@@ -15,6 +15,7 @@ export async function createTask(_prev: ActionState, form: FormData): Promise<Ac
   const r = await core.createTask(await db(), me, formValues(form));
   if ("error" in r) return { error: r.error };
   revalidatePath("/admin/tasks");
+  updateTag("targets");
   redirect("/admin/tasks");
 }
 
@@ -23,6 +24,7 @@ export async function updateTask(id: string, _prev: ActionState, form: FormData)
   const r = await core.updateTask(await db(), me, id, formValues(form));
   if ("error" in r) return { error: r.error };
   revalidatePath("/admin/tasks");
+  updateTag("targets");
   revalidatePath(`/admin/tasks/${id}`);
   return { ok: r.ok };
 }
@@ -32,6 +34,7 @@ export async function setTaskStatus(id: string, _prev: ActionState, form: FormDa
   const r = await core.setTaskStatus(await db(), me, id, formValues(form));
   if ("error" in r) return { error: r.error };
   revalidatePath("/admin/tasks");
+  updateTag("targets");
   revalidatePath(`/admin/tasks/${id}`);
   return { ok: r.ok };
 }
@@ -49,5 +52,6 @@ export async function deleteTask(id: string): Promise<ActionState> {
   const r = await core.deleteTask(await db(), me, id);
   if ("error" in r) return { error: r.error };
   revalidatePath("/admin/tasks");
+  updateTag("targets");
   redirect("/admin/tasks");
 }

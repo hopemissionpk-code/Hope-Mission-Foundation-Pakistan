@@ -8,7 +8,8 @@ type Project = { slug: string; title: string; text: string; photo?: string; goal
 
 const pkr = (n: number) => `Rs ${n.toLocaleString("en-PK")}`;
 
-export default function ProjectSlider({ projects }: { projects: Project[] }) {
+// targets: fundraising targets from the task planner, which have no project page to link to.
+export default function ProjectSlider({ projects, targets }: { projects: Project[]; targets?: boolean }) {
   const track = useRef<HTMLUListElement>(null);
   // Scroll by one card width (card + gap).
   const scroll = (dir: 1 | -1) => {
@@ -37,9 +38,9 @@ export default function ProjectSlider({ projects }: { projects: Project[] }) {
                   <h3 className="font-display text-2xl font-semibold leading-snug text-navy">{p.title}</h3>
                   <p className="mt-3 text-sm leading-relaxed text-muted">
                     {p.text}{" "}
-                    <Link href={`/projects#${p.slug}`} className="font-semibold text-green underline decoration-green/30 underline-offset-4 hover:decoration-green">
+                    {!targets && <Link href={`/projects#${p.slug}`} className="font-semibold text-green underline decoration-green/30 underline-offset-4 hover:decoration-green">
                       Learn more
-                    </Link>
+                    </Link>}
                   </p>
 
                   <div className="mt-auto pt-7">
@@ -51,10 +52,10 @@ export default function ProjectSlider({ projects }: { projects: Project[] }) {
                       <span className="text-right"><span className="block font-bold text-navy/70">{pkr(p.goal)}</span><span className="text-xs text-muted">goal</span></span>
                     </div>
                     <Link
-                      href={`/donate?project=${p.slug}#donate-form`}
+                      href={targets ? "/donate#donate-form" : `/donate?project=${p.slug}#donate-form`}
                       className="mt-6 flex items-center justify-center gap-2 rounded-full bg-navy px-5 py-3 text-sm font-bold text-white transition hover:bg-red"
                     >
-                      Support this project <span className="transition-transform group-hover:translate-x-1" aria-hidden>→</span>
+                      {targets ? "Support this target" : "Support this project"} <span className="transition-transform group-hover:translate-x-1" aria-hidden>→</span>
                     </Link>
                   </div>
                 </div>
