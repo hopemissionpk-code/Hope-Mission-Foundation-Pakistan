@@ -187,3 +187,11 @@ body {
   @keyframes reveal-right { from { opacity: 0; translate: 2rem 0; } }
   @keyframes reveal-up { from { opacity: 0; translate: 0 2rem; } }
 }
+
+/* Form errors: outline only the fields that failed, either the browser's own check (after the user
+   touched or submitted the field) or a server message rendered next to the field. */
+:is(input, select, textarea):not([type="radio"], [type="checkbox"]):user-invalid,
+:is(label, fieldset):has(> [role="alert"]) :is(input, select, textarea):not([type="radio"], [type="checkbox"]) {
+  border-color: var(--color-red) !important;
+  background-color: #fff5f5;
+}

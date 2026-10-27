@@ -295,7 +295,10 @@ describe("admin API: business rules and audit", () => {
 
   test("projects: unique slug, date order, safe deletion, change list audited", async () => {
     const base = { title: "New well", slug: "clean-water", summary: "A new water well.", description: "", objectives: "", department: "", city: "", location: "", status: "planned", coverImage: "", videoLinks: "" };
-    assert.equal((await call("post", "/projects", s.cookies.project_manager, base)).status, 409);
+    // The slug comes from the title, so a second "Clean water" gets a numbered slug instead of a clash.
+    const dup = await call("post", "/projects", s.cookies.project_manager, { ...base, title: "Clean water" });
+    assert.equal(dup.status, 201);
+    assert.equal((await db.collection("projects").findOne({ _id: new ObjectId(dup.body.id) }))?.slug, "clean-water-2");
     assert.equal((await call("post", "/projects", s.cookies.project_manager, { ...base, slug: "new-well", startDate: "2026-02-01", endDate: "2026-01-01" })).status, 400);
     const created = await call("post", "/projects", s.cookies.project_manager, { ...base, slug: "new-well" });
     assert.equal(created.status, 201);

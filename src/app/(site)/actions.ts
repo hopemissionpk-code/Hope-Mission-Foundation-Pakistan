@@ -20,7 +20,14 @@ type Submit = (d: Awaited<ReturnType<typeof db>>, values: Record<string, string>
 async function run(submit: Submit, form: FormData): Promise<SubmitResult> {
   // Bots get a fake success and nothing is stored.
   if (submissions.isBot(form.get("website"))) return { ok: true };
-  return submit(await db(), submissions.formValues(form), await clientIp());
+  const values = submissions.formValues(form);
+  try {
+    return await submit(await db(), values, await clientIp());
+  } catch (err) {
+    // A database or network failure keeps the visitor's input instead of crashing to the error page.
+    console.error("public form submit failed", err);
+    return { error: "We could not save your form right now. Please try again in a moment.", status: 400, values };
+  }
 }
 
 const state = (r: SubmitResult): PublicFormState => (r.ok ? { ok: true } : { error: r.error, fieldErrors: r.fieldErrors, values: r.values });
