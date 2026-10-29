@@ -1,12 +1,12 @@
 import { PhotoSlot } from "@/components/ui";
 
 // A leader's portrait beside their message, used on About and Structure.
-function Message({ heading, name, role, photo, className = "", children }: { heading: string; name: string; role: string; photo: string; className?: string; children: React.ReactNode }) {
+function Message({ heading, name, role, photo, aspect = "aspect-[4/3]", className = "", children }: { heading: string; name: string; role: string; photo: string; aspect?: string; className?: string; children: React.ReactNode }) {
   return (
     <div className={`wrap grid items-start gap-10 border-b-2 border-green py-16 md:grid-cols-[1fr_3fr] md:gap-12 md:py-20 ${className}`}>
       <div className="rise relative mr-5 mt-5">
         <span className="absolute -left-5 -top-5 h-full w-full rounded-lg border-2 border-green" aria-hidden />
-        <PhotoSlot label={name} src={photo} className="aspect-[4/3] rounded-lg" sizes="(min-width: 768px) 25vw, 100vw" />
+        <PhotoSlot label={name} src={photo} className={`${aspect} rounded-lg`} sizes="(min-width: 768px) 25vw, 100vw" />
       </div>
       <div className="rise leading-loose text-ink">
         <h2 className="text-3xl font-extrabold md:text-4xl">{heading}</h2>
@@ -19,7 +19,7 @@ function Message({ heading, name, role, photo, className = "", children }: { hea
 
 export function CoFounderMessage({ className = "" }: { className?: string }) {
   return (
-    <Message heading="Co-Founder’s Message" name="Hafiz Talha Abubakar" role="Co-Founder" photo="/team/hafiz-talha-abubakar.jpeg" className={className}>
+    <Message heading="Co-Founder’s Message" name="Hafiz Talha Abubakar" role="Co-Founder" photo="/team/hafiz-talha-abubakar-portrait.jpeg" aspect="aspect-[5/7]" className={className}>
       <p className="mt-6">
         At Hope Mission Foundation Pakistan, we believe humanity is not merely a word; it is a responsibility. It calls us to stand beside those who suffer, speak for those whose voices go unheard, and bring hope to those who feel forgotten.
       </p>

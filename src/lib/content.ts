@@ -114,8 +114,8 @@ export const promise =
 // Photos live in public/team/<slug>.jpeg; tier is the row in the team hierarchy (1 = top).
 export const team = [
   { tier: 1, name: "Ayesha Tufail", role: "Founder & President", photo: "/team/ayesha-tufail.jpeg", message: "Leading Hope Mission with one belief: every person deserves dignity, opportunity and hope." },
-  { tier: 2, name: "Hafiz Rooman Khalid", role: "Vice President", photo: "/team/hafiz-rooman-khalid.jpeg", message: "Supporting our leadership and teams so every plan turns into real help for people in need." },
-  { tier: 1, name: "Hafiz Talha Abubakar", role: "Co-Founder & General Secretary", photo: "/team/hafiz-talha-abubakar.jpeg", message: "Keeping our work organized, our records clear and every chapter connected to the mission." },
+  { tier: 2, name: "Hafiz Rooman Khalid", role: "Vice President", photo: "/team/hafiz-rooman-khalid-portrait.jpeg", message: "Supporting our leadership and teams so every plan turns into real help for people in need." },
+  { tier: 1, name: "Hafiz Talha Abubakar", role: "Co-Founder & General Secretary", photo: "/team/hafiz-talha-abubakar-portrait.jpeg", message: "Keeping our work organized, our records clear and every chapter connected to the mission." },
   { tier: 3, name: "Huzaifa Iqbal", role: "Joint Secretary", photo: "/team/huzaifa-iqbal.jpeg", message: "Coordinating meetings, documentation and follow-ups so nothing we promise is left undone." },
   { tier: 3, name: "Esha Fatima", role: "Finance Secretary", photo: "/team/esha-fatima.jpeg", message: "Every rupee is a trust. I make sure donations are recorded honestly and reach the people they are meant for." },
   { tier: 3, name: "Hanan Ahmed", role: "Information Secretary & Social Media Head", photo: "/team/hanan-ahmed.jpeg", message: "Sharing our work truthfully and using social media as a voice for kindness and the oppressed." },
