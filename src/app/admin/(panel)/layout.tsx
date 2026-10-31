@@ -62,7 +62,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
         {sidebar}
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="print:hidden sticky top-0 z-30 flex items-center justify-between gap-4 mx-4 mt-4 rounded-2xl border border-white/80 bg-white/85 px-4 py-3 shadow-lg shadow-black/5 backdrop-blur-xl md:mx-8 md:px-6">
+        <header className="print:hidden sticky top-0 z-30 flex items-center justify-between gap-4 mx-4 mt-4 rounded-2xl border border-black/5 bg-white px-4 py-3 shadow-sm md:mx-8 md:px-6">
           <details className="relative lg:hidden">
             <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-lg border border-rule px-4 text-sm font-semibold">Menu</summary>
             <div className="absolute left-0 z-20 mt-2 max-h-[calc(100dvh-5rem)] w-64 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl bg-gradient-to-b from-green-dark to-[#033a1f] p-4 text-white shadow-xl">{sidebar}</div>

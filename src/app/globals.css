@@ -197,7 +197,8 @@ body {
   background-color: #fff5f5;
 }
 
-/* Admin panel: faded logo behind frosted-glass cards. Scoped so the public site is untouched. */
+/* Admin panel: solid white cards on a soft green-cream background, logo as a small corner watermark.
+   Scoped so the public site is untouched. Cards are opaque so nothing behind them shows through. */
 .admin-glass {
   position: relative;
   isolation: isolate;
@@ -206,42 +207,47 @@ body {
 .admin-glass::before {
   content: "";
   position: fixed;
-  inset: -40px;
+  inset: 0;
   z-index: -1;
-  /* Faded foundation logo in the middle of a soft green-cream wash. */
   background:
-    linear-gradient(rgb(250 248 242 / 0.35), rgb(250 248 242 / 0.35)),
-    url("/logo.png") center / min(70vmin, 640px) no-repeat,
-    radial-gradient(circle at 20% 10%, rgb(0 109 54 / 0.12), transparent 50%),
-    radial-gradient(circle at 85% 90%, rgb(183 5 9 / 0.08), transparent 45%),
-    var(--color-paper);
+    radial-gradient(circle at 15% 0%, rgb(0 109 54 / 0.10), transparent 45%),
+    radial-gradient(circle at 100% 100%, rgb(183 5 9 / 0.06), transparent 40%),
+    #f4f3ee;
+}
+/* Faint logo pinned to the bottom-right corner, under the content. */
+.admin-glass::after {
+  content: "";
+  position: fixed;
+  right: -60px;
+  bottom: -60px;
+  z-index: -1;
+  width: 340px;
+  height: 340px;
+  background: url("/logo.png") center / contain no-repeat;
+  opacity: 0.07;
+  pointer-events: none;
 }
 .admin-glass main .bg-white {
-  background-color: rgb(255 255 255 / 0.72);
-  backdrop-filter: blur(6px);
-  border-color: rgb(255 255 255 / 0.9);
-  box-shadow: 0 10px 40px -14px rgb(0 0 0 / 0.25), inset 0 1px 0 rgb(255 255 255 / 0.9);
+  background-color: #fff;
+  border-color: rgb(0 0 0 / 0.06);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -12px rgb(36 46 56 / 0.18);
 }
 .admin-glass main .bg-white:is(.rounded-2xl, .rounded-xl) {
-  border-radius: 1.5rem;
+  border-radius: 1.25rem;
   transition: transform 0.2s, box-shadow 0.2s;
 }
 .admin-glass main a.bg-white:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 18px 44px -14px rgb(0 0 0 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.9);
-}
-.admin-glass main :is(.bg-paper, .bg-paper\/70) {
-  background-color: rgb(248 246 240 / 0.85);
+  transform: translateY(-3px);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.04), 0 16px 32px -14px rgb(36 46 56 / 0.28);
 }
 .admin-glass main thead, .admin-glass main tr:hover {
-  background-color: rgb(245 243 236 / 0.9);
+  background-color: #f6f5f0;
 }
 .admin-glass :is(input, select, textarea) {
-  background-color: rgb(255 255 255 / 0.95);
-  border-color: rgb(220 218 210);
+  background-color: #fff;
 }
 @media print {
-  .admin-glass::before { display: none; }
+  .admin-glass::before, .admin-glass::after { display: none; }
   .admin-glass main .bg-white { backdrop-filter: none; box-shadow: none; background: white; }
 }
 
