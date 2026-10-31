@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { z } from "zod";
-import { parseApplication, parseChapterRequest, parseContact, parseDonation } from "../src/lib/schemas/public.ts";
+import { parseApplication, parseBloodCamp, parseBloodDonor, parseBloodRequest, parseChapterRequest, parseContact, parseDonation } from "../src/lib/schemas/public.ts";
 import { adminCreateSchema, chapterSchema, decisionSchema, projectSchema } from "../src/lib/schemas/admin.ts";
 
 const errors = (r: { success: boolean; error?: z.ZodError }): Record<string, string[] | undefined> => (r.success ? {} : z.flattenError(r.error!).fieldErrors);
@@ -19,6 +19,24 @@ describe("public form schemas", () => {
     const r = parseContact(contact);
     assert.ok(r.success);
     assert.equal(r.data.email, "ali@gmail.com");
+  });
+
+  test("blood donor: CNIC is stored without dashes; age, CNIC and group are checked", () => {
+    const donor = { name: "Ali Raza", address: "House 5, Street 2", city: "Lahore", cnic: "42101-1234567-1", age: "25", phone: "03001234567", bloodGroup: "O+" };
+    const r = parseBloodDonor(donor);
+    assert.ok(r.success);
+    assert.equal(r.data.cnic, "4210112345671");
+    const e = errors(parseBloodDonor({ ...donor, cnic: "123", age: "16", bloodGroup: "C+" }));
+    assert.ok(e.cnic && e.age && e.bloodGroup);
+  });
+
+  test("blood camp and blood request: required fields and limits", () => {
+    assert.ok(parseBloodCamp({ name: "Ali Raza", phone: "03001234567", institution: "GC Lahore", city: "Lahore", date: "2999-01-01", donors: "50" }).success);
+    const camp = errors(parseBloodCamp({ name: "Ali Raza", phone: "03001234567", institution: "GC Lahore", city: "Lahore", date: "2000-01-01", donors: "3" }));
+    assert.ok(camp.date && camp.donors);
+    const need = { patientName: "Sara Khan", bloodGroup: "B-", units: "2", hospital: "Mayo Hospital", city: "Lahore", name: "Ali Raza", phone: "03001234567" };
+    assert.ok(parseBloodRequest(need).success);
+    assert.ok(errors(parseBloodRequest({ ...need, units: "0", hospital: "" })).units);
   });
 
   test("contact: shows the same messages as the website", () => {

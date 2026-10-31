@@ -71,9 +71,46 @@ const donationSchema = z.object({
   reference: text(60),
 });
 
+export const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
+
+const bloodDonorSchema = z.object({
+  name,
+  address: req(5, 200, "your address"),
+  town: text(80),
+  city,
+  cnic: z.string().trim().regex(/^\d{5}-?\d{7}-?\d$/, "Enter your CNIC, e.g. 42101-1234567-1.").transform((c) => c.replace(/-/g, "")),
+  age: z.coerce.number({ message: "Enter your age." }).int("Enter a whole number.").min(18, "Donors must be at least 18.").max(65, "Donors must be 65 or younger."),
+  phone,
+  bloodGroup: z.enum(bloodGroups, { message: "Select your blood group." }),
+});
+
+const bloodCampSchema = z.object({
+  name,
+  phone,
+  institution: req(2, 120, "your school, college, university or office"),
+  city,
+  date: z.coerce.date({ message: "Choose a preferred date." }).refine((d) => d >= new Date(new Date().toDateString()), "Choose a date from today onwards."),
+  donors: z.coerce.number({ message: "Enter a number." }).int("Enter a whole number.").min(10, "Enter at least 10.").max(2000, "Enter 2000 or fewer."),
+  note: text(1000),
+});
+
+const bloodRequestSchema = z.object({
+  patientName: name,
+  bloodGroup: z.enum(bloodGroups, { message: "Select the blood group needed." }),
+  units: z.coerce.number({ message: "Enter a number." }).int("Enter a whole number.").min(1, "Enter at least 1.").max(20, "Enter 20 or fewer."),
+  hospital: req(2, 120, "the hospital name"),
+  city,
+  name,
+  phone,
+  note: text(1000),
+});
+
 // Each parser fills the defaults the form leaves out, exactly as the server actions always have.
 export const parseContact = (v: FormValues) => contactSchema.safeParse(v);
 export const parseApplication = (v: FormValues) =>
   applicationSchema.safeParse({ dateOfBirth: "", profession: "", education: "", skills: "", chapterPreference: "", availability: "", experience: "", ...v, consent: v.consent ?? undefined });
 export const parseChapterRequest = (v: FormValues) => chapterRequestSchema.safeParse({ ...v, consent: v.consent ?? undefined });
 export const parseDonation = (v: FormValues) => donationSchema.safeParse({ reference: "", ...v, amount: v.amount?.replace(/[,\s]/g, "") });
+export const parseBloodDonor = (v: FormValues) => bloodDonorSchema.safeParse({ town: "", ...v });
+export const parseBloodCamp = (v: FormValues) => bloodCampSchema.safeParse({ note: "", ...v });
+export const parseBloodRequest = (v: FormValues) => bloodRequestSchema.safeParse({ note: "", ...v });

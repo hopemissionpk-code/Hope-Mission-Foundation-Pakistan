@@ -44,6 +44,18 @@ export async function submitChapterRequest(_prev: PublicFormState, form: FormDat
   return state(await run(submissions.submitChapterRequest, form));
 }
 
+export async function submitBloodDonor(_prev: PublicFormState, form: FormData): Promise<PublicFormState> {
+  return state(await run(submissions.submitBloodDonor, form));
+}
+
+export async function submitBloodCamp(_prev: PublicFormState, form: FormData): Promise<PublicFormState> {
+  return state(await run(submissions.submitBloodCamp, form));
+}
+
+export async function submitBloodRequest(_prev: PublicFormState, form: FormData): Promise<PublicFormState> {
+  return state(await run(submissions.submitBloodRequest, form));
+}
+
 // Records the donation and opens its receipt.
 export async function submitDonation(_prev: PublicFormState, form: FormData): Promise<PublicFormState> {
   const r = await run(submissions.submitDonation, form);

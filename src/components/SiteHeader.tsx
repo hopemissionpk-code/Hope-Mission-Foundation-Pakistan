@@ -43,7 +43,7 @@ export default function SiteHeader() {
 
       {/* Main bar */}
       <div className="wrap flex items-center justify-between gap-6 py-3">
-        <Link href="/" className="flex items-center gap-3">
+        <Link href="/" className="flex shrink-0 items-center gap-3 lg:mr-8">
           <Image src="/logo.png" alt="" width={72} height={72} priority className="h-14 w-14 md:h-16 md:w-16" />
           <span className="leading-tight">
             <span className="block text-lg font-extrabold text-green md:text-xl">Hope Mission</span>

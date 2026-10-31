@@ -6,7 +6,7 @@ import type { Db } from "mongodb";
 import { z } from "zod";
 import { donationCauses } from "./content.ts";
 import { compact } from "./models.ts";
-import { parseApplication, parseChapterRequest, parseContact, parseDonation, type FormValues } from "./schemas/public.ts";
+import { parseApplication, parseBloodCamp, parseBloodDonor, parseBloodRequest, parseChapterRequest, parseContact, parseDonation, type FormValues } from "./schemas/public.ts";
 
 export type SubmitResult =
   | { ok: true; token?: string; receiptNo?: string }
@@ -75,6 +75,30 @@ export async function submitChapterRequest(db: Db, values: FormValues, ip: strin
   await col.insertOne({ ...compact(data), consentAt: new Date(), status: "pending", createdAt: new Date() });
   return { ok: true };
 }
+
+export async function submitBloodDonor(db: Db, values: FormValues, ip: string): Promise<SubmitResult> {
+  const p = parseBloodDonor(values);
+  if (!p.success) return invalid(p.error, values);
+  if (!(await allowSubmission(db, "bloodDonor", ip))) return tooMany("Too many submissions from your connection. Please try again later.", values);
+  // One registration per CNIC.
+  if (await db.collection("bloodDonors").findOne({ cnic: p.data.cnic }, { projection: { _id: 1 } })) {
+    return { error: "Please fix the highlighted fields.", status: 400, fieldErrors: { cnic: ["This CNIC is already registered as a donor."] }, values };
+  }
+  await db.collection("bloodDonors").insertOne({ ...compact(p.data), createdAt: new Date() });
+  return { ok: true };
+}
+
+// Camp hosting requests and urgent patient requests share one collection, told apart by `type`.
+async function submitBloodNeed(db: Db, values: FormValues, ip: string, type: "camp" | "patient"): Promise<SubmitResult> {
+  const p = type === "camp" ? parseBloodCamp(values) : parseBloodRequest(values);
+  if (!p.success) return invalid(p.error, values);
+  // Urgent requests get a higher limit: one family may ask for several patients.
+  if (!(await allowSubmission(db, `blood-${type}`, ip, type === "patient" ? 10 : MAX_PER_HOUR))) return tooMany("Too many submissions from your connection. Please call us instead.", values);
+  await db.collection("bloodRequests").insertOne({ ...compact(p.data), type, status: "new", createdAt: new Date() });
+  return { ok: true };
+}
+export const submitBloodCamp = (db: Db, values: FormValues, ip: string) => submitBloodNeed(db, values, ip, "camp");
+export const submitBloodRequest = (db: Db, values: FormValues, ip: string) => submitBloodNeed(db, values, ip, "patient");
 
 // Records the donation as pending (finance verifies the payment) and returns its receipt token.
 export async function submitDonation(db: Db, values: FormValues, ip: string): Promise<SubmitResult> {

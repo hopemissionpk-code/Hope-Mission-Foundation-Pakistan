@@ -44,7 +44,7 @@ const asAdmin = async (role: keyof Env["fx"]["admins"]) => { await b.clearCookie
 const NOT_FOUND = /could not be found/i;
 
 // ---------- 1. Every public page at three widths ----------
-const publicPages = ["/", "/about", "/projects", "/ongoing-projects", "/structure", "/chapters", "/get-involved", "/join/member", "/join/volunteer", "/contact", "/donate"];
+const publicPages = ["/", "/about", "/projects", "/ongoing-projects", "/blood-donation", "/blood-donation/register", "/blood-donation/host-camp", "/blood-donation/need-blood", "/structure", "/chapters", "/get-involved", "/join/member", "/join/volunteer", "/contact", "/donate"];
 const widths = [[375, 812, "mobile"], [768, 1024, "tablet"], [1366, 900, "desktop"]] as const;
 
 describe("public pages", () => {

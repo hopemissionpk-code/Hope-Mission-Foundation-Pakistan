@@ -38,7 +38,7 @@ export function CoFounderMessage({ className = "" }: { className?: string }) {
 
 export default function PresidentMessage({ className = "" }: { className?: string }) {
   return (
-    <Message heading="President’s Message" name="Ayesha Tufail" role="Founder & President" photo="/team/ayesha-tufail.jpeg" className={className}>
+    <Message heading="President’s Message" name="Ayesha Tufail" role="Founder & President" photo="/team/ayesha-tufail.jpeg" aspect="aspect-[3/4]" className={className}>
         <p className="mt-6">
           At Hope Mission Foundation Pakistan, our mission is guided by compassion, humanity, and the belief that every individual deserves dignity, opportunity, and hope. We strive to support deserving families, promote education, improve access to healthcare, empower youth and women, and raise awareness about human rights and social responsibility.
         </p>

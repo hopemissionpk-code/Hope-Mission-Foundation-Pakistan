@@ -43,6 +43,9 @@ async function ensureIndexes(d: Db) {
     d.collection("publicSubmissions").createIndex({ at: 1 }, { expireAfterSeconds: 60 * 60 }),
     d.collection("publicSubmissions").createIndex({ key: 1 }),
     d.collection("chapterRequests").createIndex({ status: 1, createdAt: -1 }),
+    d.collection("bloodDonors").createIndex({ cnic: 1 }, { unique: true }),
+    d.collection("bloodDonors").createIndex({ bloodGroup: 1, createdAt: -1 }),
+    d.collection("bloodRequests").createIndex({ type: 1, createdAt: -1 }),
     // Receipts are opened by an unguessable token; receipt numbers are shown to people.
     d.collection("donations").createIndex({ token: 1 }, { unique: true }),
     d.collection("donations").createIndex({ receiptNo: 1 }, { unique: true }),

@@ -28,6 +28,7 @@ const nav: (Omit<NavItem, "count"> & { permission: Permission; pending?: { colle
   { href: "/admin/chapter-requests", label: "Chapter requests", group: "Manage", permission: "chapters.approve", icon: "flag", pending: { collection: "chapterRequests", filter: { status: waiting } } },
   { href: "/admin/members", label: "Membership", group: "Manage", permission: "members.manage", icon: "users", pending: { collection: "applications", filter: { kind: "member", status: waiting } } },
   { href: "/admin/volunteers", label: "Volunteers", group: "Manage", permission: "volunteers.manage", icon: "heart", pending: { collection: "applications", filter: { kind: "volunteer", status: waiting } } },
+  { href: "/admin/blood-donors", label: "Blood donation", group: "Manage", permission: "volunteers.manage", icon: "heart", pending: { collection: "bloodRequests", filter: { status: "new" } } },
   { href: "/admin/donations", label: "Donations", group: "Manage", permission: "donations.view", icon: "store", pending: { collection: "donations", filter: { status: "pending" } } },
   { href: "/admin/messages", label: "Contact messages", group: "Manage", permission: "messages.manage", icon: "mail", pending: { collection: "messages", filter: { read: false, status: { $ne: "spam" } } } },
   { href: "/admin/users", label: "Admin users", group: "System", permission: "admins.manage", icon: "shield" },
