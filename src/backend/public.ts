@@ -23,6 +23,9 @@ export function publicRoutes(db: Db, ipOf: (req: Request) => string) {
   r.post("/applications", handle(submissions.submitApplication));
   r.post("/chapter-requests", handle(submissions.submitChapterRequest));
   r.post("/donations", handle(submissions.submitDonation));
+  r.post("/blood-donors", handle(submissions.submitBloodDonor));
+  r.post("/blood-camps", handle(submissions.submitBloodCamp));
+  r.post("/blood-requests", handle(submissions.submitBloodRequest));
 
   r.get("/donations/receipt/:token", async (req, res) => {
     const { token } = req.params;

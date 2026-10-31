@@ -5,6 +5,7 @@ import express, { type Request, type Response } from "express";
 import { ObjectId, type Db, type Document, type Filter } from "mongodb";
 import { buildFilter, statusLabels } from "../app/admin/(panel)/applications/filters.ts";
 import * as applications from "../lib/admin/applications.ts";
+import { markBloodRequestHandled } from "../lib/admin/blood.ts";
 import { decideRequest } from "../lib/admin/chapterRequests.ts";
 import { writeAudit } from "../lib/admin/core.ts";
 import { saveChapter } from "../lib/admin/chapters.ts";
@@ -111,6 +112,27 @@ export function adminRoutes(db: Db) {
   });
 
   // ---- Messages ----------------------------------------------------------------------------
+  // Blood donation: donors (filter by group), and camp / urgent patient requests.
+  r.get("/blood-donors", auth("volunteers.manage"), async (req, res) => {
+    const PAGE = 25;
+    const { page, q: text } = listParams(q(req));
+    const group = String(req.query.group ?? "");
+    const filter: Filter<Document> = /^(A|B|AB|O)[+-]$/.test(group) ? { bloodGroup: group } : {};
+    if (text) Object.assign(filter, search(["name", "city", "town", "phone", "cnic"], text));
+    const col = db.collection("bloodDonors");
+    const [rows, total] = await Promise.all([col.find(filter).sort({ createdAt: -1 }).skip((page - 1) * PAGE).limit(PAGE).toArray(), col.countDocuments(filter)]);
+    res.json({ rows, total, page, pages: pages(total, PAGE) });
+  });
+  r.get("/blood-requests", auth("volunteers.manage"), async (req, res) => {
+    const PAGE = 25;
+    const { page } = listParams(q(req));
+    const filter = { type: req.query.type === "camp" ? "camp" : "patient" };
+    const col = db.collection("bloodRequests");
+    const [rows, total] = await Promise.all([col.find(filter).sort({ status: -1, createdAt: -1 }).skip((page - 1) * PAGE).limit(PAGE).toArray(), col.countDocuments(filter)]);
+    res.json({ rows, total, page, pages: pages(total, PAGE) });
+  });
+  r.post("/blood-requests/:id/handled", auth("volunteers.manage"), async (req, res) => reply(res, await markBloodRequestHandled(db, me(res), param(req))));
+
   r.get("/messages", auth("messages.manage"), async (req, res) => {
     const PAGE = 25;
     const { page, q: text, status } = listParams(q(req));

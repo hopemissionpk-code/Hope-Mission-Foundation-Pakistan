@@ -6,6 +6,7 @@ export const useApi = {
   chapterRequest: false,
   donation: false,
   receipt: false,
+  blood: false,
   // Admin sign-in/sign-out through the API. Sessions are shared, so switching back logs nobody out.
   auth: false,
 };

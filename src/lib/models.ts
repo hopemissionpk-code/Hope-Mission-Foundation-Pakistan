@@ -22,6 +22,8 @@ export const models: Record<string, ReturnType<typeof model>> = {
   chapterRequests: model({ name: str, email: str, phone: str, city: str, province: str, teamSize: { bsonType: ["int", "long", "double"], minimum: 1 }, plan: str, status: reviewStatus, consentAt: date, createdAt: date }),
   messages: model({ name: str, email: str, topic: str, message: str, status: oneOf(["new", "in_progress", "resolved", "spam"]), read: bool, createdAt: date }),
   donations: model({ receiptNo: str, token: str, projectSlug: str, projectTitle: str, name: str, whatsapp: str, amount: { bsonType: ["int", "long", "double"], minimum: 1 }, method: str, status: oneOf(["pending", "verified", "rejected"]), createdAt: date }),
+  bloodDonors: model({ name: str, address: str, town: str, city: str, cnic: str, age: { bsonType: ["int", "long", "double"], minimum: 18, maximum: 65 }, phone: str, bloodGroup: oneOf(["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]), createdAt: date }),
+  bloodRequests: model({ type: oneOf(["camp", "patient"]), name: str, phone: str, city: str, note: str, status: oneOf(["new", "handled"]), createdAt: date }),
   pageViews: model({ at: date, sessionId: str, path: str, device: str }),
   // Admin portal
   chapters: model({ name: str, city: str, province: str, status: oneOf(["active", "inactive"]), leadership: { bsonType: "array" }, published: bool, updatedAt: date }),

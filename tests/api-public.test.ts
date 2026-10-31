@@ -215,3 +215,30 @@ describe("old action vs new route parity", () => {
     });
   }
 });
+
+describe("blood donation routes", () => {
+  const donor = { name: "Ali Raza", address: "House 5, Street 2", town: "Model Town", city: "Lahore", cnic: "42101-1234567-1", age: "25", phone: "03001234567", bloodGroup: "O+" };
+  const camp = { name: "Ali Raza", phone: "03001234567", institution: "GC Lahore", city: "Lahore", date: "2999-01-01", donors: "50", note: "Main hall, 9am" };
+  const need = { patientName: "Sara Khan", bloodGroup: "B-", units: "2", hospital: "Mayo Hospital", city: "Lahore", name: "Ali Raza", phone: "03001234567", note: "Ward 3, by tonight" };
+
+  for (const [path, body, collection] of [["/blood-donors", donor, "bloodDonors"], ["/blood-camps", camp, "bloodRequests"], ["/blood-requests", need, "bloodRequests"]] as const) {
+    test(`${path}: valid is stored (passing the database model), missing field is 400 with values kept`, async () => {
+      const db = await freshDb();
+      assert.equal((await post(db, path, body)).status, 201);
+      assert.equal(await db.collection(collection).countDocuments(), 1);
+      const r = await post(db, path, { ...body, city: "" }, "203.0.113.9");
+      assert.equal(r.status, 400);
+      assert.ok(r.body.fieldErrors.city);
+      assert.equal(r.body.values.name, body.name);
+    });
+  }
+
+  test("a CNIC can register only once", async () => {
+    const db = await freshDb();
+    assert.equal((await post(db, "/blood-donors", donor)).status, 201);
+    const r = await post(db, "/blood-donors", { ...donor, cnic: "4210112345671" });
+    assert.equal(r.status, 400);
+    assert.deepEqual(r.body.fieldErrors.cnic, ["This CNIC is already registered as a donor."]);
+  });
+});
+

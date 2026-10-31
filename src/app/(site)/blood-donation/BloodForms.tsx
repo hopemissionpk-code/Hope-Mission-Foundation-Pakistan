@@ -4,9 +4,14 @@ import SubmitSuccess from "@/components/SubmitSuccess";
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 import { submitBloodCamp, submitBloodDonor, submitBloodRequest, type PublicFormState } from "../actions";
 import { rules } from "@/lib/form-rules";
+import { useApi } from "@/lib/api-flags";
+import { postForm } from "@/lib/api-form";
 import { bloodGroups } from "@/lib/schemas/public";
 
 // Type-to-search list; any other city can still be typed.
+// Donor, camp and patient forms go to the Express API when useApi.blood is on, else the server actions.
+const api = (path: string, action: Action) => (useApi.blood ? postForm(`/api/v1${path}`) : action);
+
 const cities = ["Karachi", "Lahore", "Islamabad", "Rawalpindi", "Faisalabad", "Multan", "Peshawar", "Quetta", "Hyderabad", "Gujranwala", "Sialkot", "Bahawalpur", "Sargodha", "Sukkur", "Larkana", "Abbottabad", "Mardan", "Gujrat", "Sahiwal", "Sheikhupura", "Rahim Yar Khan", "Jhang", "Dera Ghazi Khan", "Muzaffarabad", "Mirpur", "Gilgit", "Skardu"];
 
 const input = "w-full border-2 border-rule bg-white px-4 py-3 font-normal outline-none transition focus:border-green aria-[invalid=true]:border-red";
@@ -104,7 +109,7 @@ const noteInput = (v: Record<string, string>, e: Record<string, string[] | undef
 export function DonorForm() {
   return (
     <>
-      <BloodForm submit={submitBloodDonor} button="Register as donor" success="You are now in our blood donor network. We will call you when a patient near you needs your blood group." fields={(v, e) => <>
+      <BloodForm submit={api("/blood-donors", submitBloodDonor)} button="Register as donor" success="You are now in our blood donor network. We will call you when a patient near you needs your blood group." fields={(v, e) => <>
         <Field label="Name" ur="نام" required error={e.name}>{nameInput("name", v, e)}</Field>
         <Field label="Address" ur="پتہ" required error={e.address}><input name="address" defaultValue={v.address} required minLength={5} maxLength={200} autoComplete="street-address" aria-invalid={!!e.address} className={input} /></Field>
         <Field label="Town" ur="قصبہ" required error={e.town}><input name="town" defaultValue={v.town} required minLength={2} maxLength={80} aria-invalid={!!e.town} className={input} /></Field>
@@ -122,7 +127,7 @@ export function DonorForm() {
 export function CampForm() {
   return (
     <>
-      <BloodForm submit={submitBloodCamp} button="Request a blood camp" success="We have your camp request. Our team will call you to plan the date and arrangements." fields={(v, e) => <>
+      <BloodForm submit={api("/blood-camps", submitBloodCamp)} button="Request a blood camp" success="We have your camp request. Our team will call you to plan the date and arrangements." fields={(v, e) => <>
         <Field label="Your Name" ur="نام" required error={e.name}>{nameInput("name", v, e)}</Field>
         <Field label="Contact Number" ur="رابطہ نمبر" required error={e.phone}>{phoneInput(v, e)}</Field>
         <Field label="Institution / Office" ur="ادارہ" required error={e.institution}><input name="institution" defaultValue={v.institution} required minLength={2} maxLength={120} placeholder="e.g. Government College Lahore" aria-invalid={!!e.institution} className={input} /></Field>
@@ -138,7 +143,7 @@ export function CampForm() {
 export function RequestForm() {
   return (
     <>
-      <BloodForm submit={submitBloodRequest} button="Request blood" success="Your request has reached our team. We are contacting donors and will call you shortly. For emergencies also call 0318-0749367." fields={(v, e) => <>
+      <BloodForm submit={api("/blood-requests", submitBloodRequest)} button="Request blood" success="Your request has reached our team. We are contacting donors and will call you shortly. For emergencies also call 0318-0749367." fields={(v, e) => <>
         <Field label="Patient Name" ur="مریض کا نام" required error={e.patientName}>{nameInput("patientName", v, e, "Patient's name")}</Field>
         <Field label="Blood Group Needed" ur="خون کا گروپ" required error={e.bloodGroup}>{groupSelect("Select Blood Group", v, e)}</Field>
         <Field label="Bags Needed" ur="بوتلیں" required error={e.units}><input name="units" defaultValue={v.units} type="number" required min={1} max={20} placeholder="e.g. 2" aria-invalid={!!e.units} className={`${input} text-center`} /></Field>
