@@ -18,13 +18,13 @@ export const metadata: Metadata = { title: { default: "Admin", template: "%s · 
 const waiting = { $in: ["pending", "under_review"] };
 
 // "pending" counts what still needs action (same filters as the dashboard alert cards) for the nav badge.
-const nav: (Omit<NavItem, "count"> & { permission: Permission; pending?: { collection: string; filter: object } })[] = [
+const nav: (Omit<NavItem, "count"> & { permission: Permission; pending?: { collection: string; filter: object }; hideFor?: Permission })[] = [
   { href: "/admin", label: "Dashboard", group: "Overview", permission: "dashboard.view", icon: "grid" },
   { href: "/admin/analytics", label: "Analytics", group: "Overview", permission: "dashboard.view", icon: "chart" },
   { href: "/admin/visitors", label: "Visitors", group: "Overview", permission: "dashboard.view", icon: "eye" },
   { href: "/admin/tasks", label: "Monthly Tasks", group: "Overview", permission: "tasks.use", icon: "checklist" },
-  { href: "/admin/chapters", label: "City chapters", group: "Manage", permission: "chapters.manage", icon: "pin" },
-  { href: "/admin/chapter-requests", label: "Chapter requests", group: "Manage", permission: "chapters.approve", icon: "flag", pending: { collection: "chapterRequests", filter: { status: waiting } } },
+  { href: "/admin/chapters", label: "City chapters", group: "Manage", permission: "chapters.manage", hideFor: "chapters.approve", icon: "pin" },
+  { href: "/admin/chapter-requests", label: "City chapters", group: "Manage", permission: "chapters.approve", icon: "flag", pending: { collection: "chapterRequests", filter: { status: waiting } } },
   { href: "/admin/members", label: "Membership", group: "Manage", permission: "members.manage", icon: "users", pending: { collection: "applications", filter: { kind: "member", status: waiting } } },
   { href: "/admin/volunteers", label: "Volunteers", group: "Manage", permission: "volunteers.manage", icon: "heart", pending: { collection: "applications", filter: { kind: "volunteer", status: waiting } } },
   { href: "/admin/blood-donors", label: "Blood donation", group: "Manage", permission: "volunteers.manage", icon: "heart", pending: { collection: "bloodRequests", filter: { status: "new" } } },
@@ -37,7 +37,7 @@ const nav: (Omit<NavItem, "count"> & { permission: Permission; pending?: { colle
 async function Shell({ children }: { children: React.ReactNode }) {
   const admin = await requireAdmin();
   const d = await db();
-  const items: NavItem[] = await Promise.all(nav.filter((n) => can(admin.role, n.permission)).map(async ({ permission: _, pending, ...n }) => ({
+  const items: NavItem[] = await Promise.all(nav.filter((n) => can(admin.role, n.permission) && !(n.hideFor && can(admin.role, n.hideFor))).map(async ({ permission: _, hideFor: __, pending, ...n }) => ({
     ...n,
     // A failed count just hides the badge; it must not take the whole panel down.
     count: pending ? await d.collection(pending.collection).countDocuments(pending.filter).catch(() => 0) : 0,

@@ -126,6 +126,41 @@ export async function donationAnalytics(db: Db, me: Admin, range: RangeKey, now 
   };
 }
 
+// ---- City-wise chapters ------------------------------------------------------------------
+// One row per city: its chapter (if any), president, active members/volunteers, and open/total requests.
+// Chapter admins see only their own chapter's city; requests are counted only for chapters.approve.
+export type CityRow = { city: string; chapterId?: string; chapter?: string; status?: string; president?: string; members: number; volunteers: number; requests: number; waiting: number };
+export async function chaptersByCity(db: Db, me: Admin): Promise<CityRow[] | null> {
+  if (!can(me.role, "chapters.manage")) return null;
+  const withRequests = can(me.role, "chapters.approve");
+  const [chapters, people, requests] = await Promise.all([
+    db.collection("chapters").find(chapterScope(me, "_id"), { projection: { name: 1, city: 1, status: 1, leadership: 1 } }).toArray(),
+    db.collection("applications").aggregate<{ _id: { chapterId: unknown; kind: string }; n: number }>([
+      { $match: { status: "approved", active: true, chapterId: { $exists: true }, ...chapterScope(me) } },
+      { $group: { _id: { chapterId: "$chapterId", kind: "$kind" }, n: { $sum: 1 } } },
+    ]).toArray(),
+    withRequests ? db.collection("chapterRequests").aggregate<{ _id: string; n: number; waiting: number }>([
+      { $group: { _id: { $toLower: { $trim: { input: "$city" } } }, n: { $sum: 1 }, waiting: { $sum: { $cond: [{ $in: ["$status", ["pending", "under_review"]] }, 1, 0] } }, city: { $first: "$city" } } },
+    ]).toArray() as Promise<{ _id: string; n: number; waiting: number; city: string }[]> : Promise.resolve([] as { _id: string; n: number; waiting: number; city: string }[]),
+  ]);
+  const count = (id: unknown, kind: string) => people.find((p) => String(p._id.chapterId) === String(id) && p._id.kind === kind)?.n ?? 0;
+  const rows = new Map<string, CityRow>();
+  for (const c of chapters) {
+    const key = String(c.city).trim().toLowerCase();
+    rows.set(key, {
+      city: c.city, chapterId: String(c._id), chapter: c.name, status: c.status,
+      president: (c.leadership as { position: string; name: string }[] | undefined)?.find((l) => l.position === "President")?.name,
+      members: count(c._id, "member"), volunteers: count(c._id, "volunteer"), requests: 0, waiting: 0,
+    });
+  }
+  for (const r of requests) {
+    const row = rows.get(r._id) ?? { city: r.city, members: 0, volunteers: 0, requests: 0, waiting: 0 };
+    rows.set(r._id, { ...row, requests: r.n, waiting: r.waiting });
+  }
+  // Cities with a running chapter first, then by how much activity they have.
+  return [...rows.values()].sort((a, b) => Number(!!b.chapterId) - Number(!!a.chapterId) || b.members + b.volunteers + b.requests - (a.members + a.volunteers + a.requests) || a.city.localeCompare(b.city));
+}
+
 // ---- Members, volunteers, chapters --------------------------------------------------------
 // Chapter admins see only records assigned to their chapter (the same rule as their lists).
 export async function peopleAnalytics(db: Db, me: Admin, now = new Date()) {

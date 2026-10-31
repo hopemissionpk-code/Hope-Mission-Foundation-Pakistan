@@ -2,16 +2,18 @@ import Link from "next/link";
 import type { Filter, Document } from "mongodb";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/session";
+import { chaptersByCity } from "@/lib/admin/analytics";
+import CityTable from "../chapters/CityTable";
 import { Badge, escapeRegex, inputClass, last30Group, listParams, PageHeader, Pagination, Panel, StatCards, trendStat } from "../ui";
 import { BarList, Donut, num } from "../analytics/charts";
 import { statusLabels } from "../applications/filters";
 
 export const instant = false;
-export const metadata = { title: "Chapter requests" };
+export const metadata = { title: "City chapters & requests" };
 const PAGE = 25;
 
 export default async function ChapterRequestsPage({ searchParams }: PageProps<"/admin/chapter-requests">) {
-  await requireAdmin("chapters.approve");
+  const me = await requireAdmin("chapters.approve");
   const sp = await searchParams;
   const { page, q, status } = listParams(sp);
   const filter: Filter<Document> = {};
@@ -19,7 +21,7 @@ export default async function ChapterRequestsPage({ searchParams }: PageProps<"/
   if (status) filter.status = status;
 
   const col = (await db()).collection("chapterRequests");
-  const [rows, total, open, [st]] = await Promise.all([
+  const [rows, total, open, [st], cities] = await Promise.all([
     col.find(filter, { projection: { name: 1, city: 1, province: 1, teamSize: 1, status: 1, createdAt: 1 } }).sort({ createdAt: -1 }).skip((page - 1) * PAGE).limit(PAGE).toArray(),
     col.countDocuments(filter),
     col.countDocuments({ status: { $in: ["pending", "under_review"] } }),
@@ -30,6 +32,7 @@ export default async function ChapterRequestsPage({ searchParams }: PageProps<"/
       cities: [{ $group: { _id: "$city", n: { $sum: 1 } } }, { $sort: { n: -1 } }, { $limit: 6 }],
       recent: [{ $group: { _id: null, ...last30Group() } }],
     } }]).toArray(),
+    chaptersByCity(await db(), me),
   ]);
   const by = Object.fromEntries(st.status.map((x) => [x._id, x]));
   const approved = by.approved?.n ?? 0, rejected = by.rejected?.n ?? 0;
@@ -38,7 +41,7 @@ export default async function ChapterRequestsPage({ searchParams }: PageProps<"/
 
   return (
     <div className="grid gap-6">
-      <PageHeader title="Chapter requests" intro={`${open} request${open === 1 ? "" : "s"} waiting for review. Requests arrive from the form on the public Chapters page.`} />
+      <PageHeader title="City chapters & requests" intro={`${open} request${open === 1 ? "" : "s"} waiting for review. Requests arrive from the form on the public Chapters page; approve one, then create its chapter.`} action={{ href: "/admin/chapters/new", label: "New chapter" }} />
       <StatCards stats={[
         { label: "Waiting for review", value: num(open), note: open ? "Needs a decision" : "All caught up", icon: "flag", alert: open > 0, href: "/admin/chapter-requests?status=pending" },
         { label: "Approved requests", value: num(approved), note: `${num(by.approved?.team ?? 0)} people in their teams`, icon: "pin" },
@@ -54,6 +57,11 @@ export default async function ChapterRequestsPage({ searchParams }: PageProps<"/
           { label: "Rejected", value: rejected, color: "#B70509" },
         ]} /></Panel>
       </div>
+      <div className="-mb-2 flex flex-wrap items-end justify-between gap-2">
+        <h2 className="text-lg font-bold">City-wise chapters</h2>
+        <Link href="/admin/chapters" className="text-sm font-bold text-green hover:underline">Manage all chapters →</Link>
+      </div>
+      <CityTable rows={cities ?? []} showRequests />
       <h2 className="-mb-2 text-lg font-bold">All requests</h2>
       <form className="flex flex-wrap gap-2">
         <label className="sr-only" htmlFor="q">Search</label>

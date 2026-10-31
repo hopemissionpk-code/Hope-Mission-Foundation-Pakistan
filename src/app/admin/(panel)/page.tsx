@@ -3,12 +3,13 @@ import Link from "next/link";
 import { chapterScope, requireAdmin } from "@/lib/auth/session";
 import { can, type Permission } from "@/lib/auth/roles";
 import { Badge } from "./ui";
+import CityTable from "./chapters/CityTable";
 import { statusLabels } from "./applications/filters";
 import LocalTime from "./visitors/LocalTime";
 import { Suspense } from "react";
 import Icon from "@/components/Icon";
 import TrafficCard, { loadTraffic, TrafficSkeleton } from "./analytics/TrafficCard";
-import { donationStatus, submissionAnalytics, trafficRangeKey } from "@/lib/admin/analytics";
+import { chaptersByCity, donationStatus, submissionAnalytics, trafficRangeKey } from "@/lib/admin/analytics";
 import { Donut, pkr, statusColor } from "./analytics/charts";
 import SubmissionsChart from "./analytics/SubmissionsChart";
 
@@ -46,7 +47,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
   const allowed = feeds.filter((f) => can(admin.role, f.permission));
   const traffic = trafficRangeKey((await searchParams).traffic);
   loadTraffic(traffic).catch(() => {}); // start now; TrafficCard shows any error
-  const [counts, recent, denied, submissions, formSeries, donations] = await Promise.all([
+  const [counts, recent, denied, submissions, formSeries, donations, cities] = await Promise.all([
     Promise.all(cards.map((c) => d.collection(c.collection).countDocuments(c.filter ?? {}))),
     can(admin.role, "audit.view") ? d.collection("auditLogs").find().sort({ at: -1 }).limit(8).toArray() : [],
     searchParams.then((s) => s.denied === "1"),
@@ -60,6 +61,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
     // each returns only what this role may see.
     submissionAnalytics(d, admin, "30d"),
     donationStatus(d, admin, "30d"),
+    chaptersByCity(d, admin),
   ]);
 
   return (
@@ -93,6 +95,16 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
           );
         })}
       </ul>
+
+      {cities && (
+        <section aria-labelledby="h-cities" className="grid gap-4">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <h2 id="h-cities" className="text-lg font-extrabold">City chapters</h2>
+            <Link href={can(admin.role, "chapters.approve") ? "/admin/chapter-requests" : "/admin/chapters"} className="text-sm font-bold text-green hover:underline">All cities →</Link>
+          </div>
+          <CityTable rows={cities} limit={8} showRequests={can(admin.role, "chapters.approve")} />
+        </section>
+      )}
 
       <section aria-labelledby="h-charts" className="grid gap-4">
         <div className="flex flex-wrap items-end justify-between gap-2">

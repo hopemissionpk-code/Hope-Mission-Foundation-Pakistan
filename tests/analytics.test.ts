@@ -249,3 +249,30 @@ describe("website traffic", () => {
     assert.equal(a.trafficRangeKey("2y"), "30d");
   });
 });
+
+describe("city-wise chapters", () => {
+  test("one row per city: chapter, president, active people and open requests; chapter admins see only theirs", async () => {
+    await db.collection("chapters").insertMany([
+      { _id: chA, name: "HM Lahore", city: "Lahore", province: "Punjab", status: "active", published: true, leadership: [{ position: "President", name: "Sara" }], updatedAt: NOW },
+      { _id: chB, name: "HM Karachi", city: "Karachi", province: "Sindh", status: "active", published: true, leadership: [], updatedAt: NOW },
+    ]);
+    await db.collection("applications").insertMany([
+      app("member", "approved", NOW, { chapterId: chA }), app("member", "approved", NOW, { chapterId: chA }),
+      app("volunteer", "approved", NOW, { chapterId: chA }), app("member", "pending", NOW, { chapterId: chA }),
+      app("member", "approved", NOW, { chapterId: chB }),
+    ]);
+    const req = (city: string, status: string) => ({ name: "Bilal", email: "b@x.pk", phone: "03001234567", city, province: "Punjab", teamSize: 5, plan: "Ration drives every month.", status, consentAt: NOW, createdAt: NOW });
+    await db.collection("chapterRequests").insertMany([req(" lahore ", "approved"), req("Multan", "pending"), req("Multan", "rejected")]);
+
+    const rows = (await a.chaptersByCity(db, admin("admin")))!;
+    assert.deepEqual(rows.map((r) => r.city), ["Lahore", "Karachi", "Multan"]);
+    const lahore = rows[0];
+    assert.deepEqual([lahore.president, lahore.members, lahore.volunteers, lahore.requests, lahore.waiting], ["Sara", 2, 1, 1, 0], "request city matched despite case and spaces");
+    assert.equal(rows[1].president, undefined);
+    assert.deepEqual([rows[2].chapterId, rows[2].requests, rows[2].waiting], [undefined, 2, 1]);
+
+    const own = (await a.chaptersByCity(db, admin("chapter_manager", { chapterId: chB })))!;
+    assert.deepEqual(own.map((r) => [r.city, r.members, r.requests]), [["Karachi", 1, 0]], "no other cities, no requests");
+    assert.equal(await a.chaptersByCity(db, admin("finance_officer")), null);
+  });
+});
