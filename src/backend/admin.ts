@@ -11,7 +11,6 @@ import { writeAudit } from "../lib/admin/core.ts";
 import { saveChapter } from "../lib/admin/chapters.ts";
 import { updateDonation } from "../lib/admin/donations.ts";
 import { deleteSpam, updateMessage } from "../lib/admin/messages.ts";
-import * as projects from "../lib/admin/projects.ts";
 import * as tasks from "../lib/admin/tasks.ts";
 import * as users from "../lib/admin/users.ts";
 import { can, type Permission } from "../lib/auth/roles.ts";
@@ -38,9 +37,6 @@ const search = (fields: string[], text: string) => ({ $or: fields.map((f) => ({ 
 
 // Same cards and feeds as the dashboard page (src/app/admin/(panel)/page.tsx).
 const cards = [
-  { label: "Projects", collection: "projects" },
-  { label: "Ongoing projects", collection: "projects", filter: { status: "ongoing" } },
-  { label: "Completed projects", collection: "projects", filter: { status: "completed" } },
   { label: "Active city chapters", collection: "chapters", filter: { status: "active" } },
   { label: "Active members", collection: "applications", filter: { kind: "member", status: "approved", active: true } },
   { label: "Pending membership applications", collection: "applications", filter: { kind: "member", status: { $in: ["pending", "under_review"] } } },
@@ -292,40 +288,6 @@ export function adminRoutes(db: Db) {
 
   r.post("/chapters", auth("chapters.approve"), async (req, res) => reply(res, await saveChapter(db, me(res), null, body(req)), 201));
   r.patch("/chapters/:id", auth("chapters.manage"), async (req, res) => reply(res, await saveChapter(db, me(res), param(req), body(req))));
-
-  // ---- Projects ----------------------------------------------------------------------------
-  const projectSorts: Record<string, Record<string, 1 | -1>> = { updated: { updatedAt: -1 }, title: { title: 1 }, start: { startDate: -1 } };
-  r.get("/projects", auth("projects.manage"), async (req, res) => {
-    const PAGE = 20;
-    const sp = q(req);
-    const { page, q: text, status } = listParams(sp);
-    const sort = typeof sp.sort === "string" && projectSorts[sp.sort] ? sp.sort : "updated";
-    const filter: Filter<Document> = {};
-    if (text) Object.assign(filter, search(["title", "city", "department"], text));
-    if (status === "draft") filter.published = false;
-    else if (status) filter.status = status;
-    const col = db.collection("projects");
-    const [rows, total] = await Promise.all([
-      col.find(filter, { projection: { title: 1, city: 1, status: 1, published: 1, featured: 1, updatedAt: 1 } }).sort(projectSorts[sort]).skip((page - 1) * PAGE).limit(PAGE).toArray(),
-      col.countDocuments(filter),
-    ]);
-    res.json({ rows, total, page, pages: pages(total, PAGE) });
-  });
-
-  r.get("/projects/:id", auth("projects.manage"), async (req, res) => {
-    const _id = oid(param(req));
-    if (!_id) return notFound(res);
-    const [record, auditHistory] = await Promise.all([db.collection("projects").findOne({ _id }), history(db, `project:${param(req)}`, 20)]);
-    if (!record) return notFound(res);
-    res.json({ record, history: auditHistory });
-  });
-
-  r.post("/projects", auth("projects.manage"), async (req, res) => reply(res, await projects.createProject(db, me(res), body(req)), 201));
-  r.patch("/projects/:id", auth("projects.manage"), async (req, res) => reply(res, await projects.updateProject(db, me(res), param(req), body(req))));
-  r.delete("/projects/:id", auth("projects.manage"), async (req, res) => {
-    if (!(await projects.deleteProject(db, me(res), param(req)))) return notFound(res);
-    res.status(204).end();
-  });
 
   // ---- Donations ---------------------------------------------------------------------------
   r.get("/donations", auth("donations.view"), async (req, res) => {

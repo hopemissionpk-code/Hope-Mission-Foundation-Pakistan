@@ -3,16 +3,15 @@ import { Suspense } from "react";
 import TrafficCard, { loadTraffic, TrafficSkeleton } from "./TrafficCard";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/session";
-import { donationAnalytics, operationsAnalytics, peopleAnalytics, projectAnalytics, rangeKey, ranges, trafficRangeKey } from "@/lib/admin/analytics";
+import { donationAnalytics, operationsAnalytics, peopleAnalytics, rangeKey, ranges, trafficRangeKey } from "@/lib/admin/analytics";
 import { statusLabels } from "../applications/filters";
 import { PageHeader } from "../ui";
-import { BarList, Donut, Empty, LineChart, num, pkr, Progress, shortLabel, statusColor } from "./charts";
+import { BarList, Donut, Empty, LineChart, num, pkr, shortLabel, statusColor } from "./charts";
 import SubmissionsChart from "./SubmissionsChart";
 
 export const instant = false;
 export const metadata = { title: "Analytics" };
 
-const projectStatus: Record<string, string> = { planned: "Planned", ongoing: "Ongoing", completed: "Completed", archived: "Archived" };
 const requestColors: Record<string, string> = { pending: "#C99A2E", under_review: "#5B8DB8", approved: "#006D36", rejected: "#B70509" };
 const toRows = (counts: Record<string, number>, labels: Record<string, string>, colors?: Record<string, string>) =>
   Object.entries(labels).map(([k, label]) => ({ label, value: counts[k] ?? 0, color: colors?.[k] }));
@@ -52,9 +51,8 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
   const traffic = trafficRangeKey(sp.traffic);
   loadTraffic(traffic).catch(() => {}); // start now; TrafficCard shows any error
   const d = await db();
-  const [donations, projects, people, ops] = await Promise.all([
+  const [donations, people, ops] = await Promise.all([
     donationAnalytics(d, me, range),
-    projectAnalytics(d, me),
     peopleAnalytics(d, me),
     operationsAnalytics(d, me, range),
   ]);
@@ -102,29 +100,6 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
             </Card>
           </div>
           {donations.invalid > 0 && <p role="note" className="rounded-lg bg-red/10 px-4 py-3 text-sm font-semibold text-red">{num(donations.invalid)} donation record(s) in this period have a missing or invalid amount and are left out of every total.</p>}
-        </section>
-      )}
-
-      {projects && (
-        <section aria-labelledby="h-projects" className="grid gap-4">
-          <h2 id="h-projects" className="text-lg font-extrabold">Projects</h2>
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Card title="Projects by status">
-              <Donut title="Projects by status" rows={toRows(projects.statuses, projectStatus)} />
-            </Card>
-            {projects.withFunds && (
-              <Card title="Verified funds against budget" intro="All-time verified donations for each project, next to the budget entered on the project. Projects without a budget are not shown.">
-                {projects.projects.some((p) => p.budget) ? (
-                  <div className="grid gap-3">{projects.projects.filter((p) => p.budget).map((p) => <Progress key={p.title} label={p.title} value={p.raised ?? 0} max={p.budget!} format={pkr} />)}</div>
-                ) : <Empty text="No project has a budget entered yet." />}
-              </Card>
-            )}
-            <Card title="People served against target" intro="Uses the beneficiary counts entered on each project. Projects missing either number are not shown.">
-              {projects.projects.some((p) => p.target && p.served !== undefined) ? (
-                <div className="grid gap-3">{projects.projects.filter((p) => p.target && p.served !== undefined).map((p) => <Progress key={p.title} label={p.title} value={p.served!} max={p.target!} />)}</div>
-              ) : <Empty text="No project has both a target and a served count yet." />}
-            </Card>
-          </div>
         </section>
       )}
 

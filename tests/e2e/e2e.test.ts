@@ -396,7 +396,7 @@ const adminPages = () => {
   return ["/admin", "/admin/analytics", "/admin/visitors", "/admin/audit", "/admin/users", "/admin/members", `/admin/members/${f.member}`, `/admin/members/${f.member}/card`,
     "/admin/volunteers", `/admin/volunteers/${f.volunteer}`, "/admin/donations", `/admin/donations/${f.donation}`, "/admin/messages", `/admin/messages/${f.message}`,
     "/admin/chapters", "/admin/chapters/new", `/admin/chapters/${f.chapter}`, "/admin/chapter-requests", `/admin/chapter-requests/${f.request}`,
-    "/admin/projects", "/admin/projects/new", `/admin/projects/${f.project}`, "/admin/tasks", "/admin/tasks/new", `/admin/tasks/${f.task}`];
+    "/admin/tasks", "/admin/tasks/new", `/admin/tasks/${f.task}`];
 };
 
 describe("admin pages at three widths", () => {
@@ -423,7 +423,7 @@ describe("admin pages at three widths", () => {
 
 describe("journey H: lists, details and roles", () => {
   before(async () => { await asAdmin("super_admin"); await b.viewport(1366, 900); });
-  for (const section of ["members", "volunteers", "donations", "messages", "chapters", "chapter-requests", "projects", "tasks"]) {
+  for (const section of ["members", "volunteers", "donations", "messages", "chapters", "chapter-requests", "tasks"]) {
     e2e(`${section}: clicking the first row opens that record`, async () => {
       await b.go(`/admin/${section}`);
       await b.hydrated("main");
@@ -432,7 +432,7 @@ describe("journey H: lists, details and roles", () => {
       await b.settle();
       assert.equal(await b.path(), href);
       const id = href!.split("/").at(-1)!;
-      const coll = { members: "applications", volunteers: "applications", donations: "donations", messages: "messages", chapters: "chapters", "chapter-requests": "chapterRequests", projects: "projects", tasks: "tasks" }[section]!;
+      const coll = { members: "applications", volunteers: "applications", donations: "donations", messages: "messages", chapters: "chapters", "chapter-requests": "chapterRequests", tasks: "tasks" }[section]!;
       const rec = await env.db.collection(coll).findOne({ _id: new ObjectId(id) });
       const label = String(rec?.receiptNo ?? rec?.title ?? rec?.name);
       assert.ok((await b.text()).includes(label), `page shows ${label}`);
@@ -443,7 +443,7 @@ describe("journey H: lists, details and roles", () => {
     assert.ok((await b.text()).includes("<img src=x onerror=alert(1)>"));
     assert.equal(await b.eval<number>(`document.querySelectorAll('main img[src="x"]').length`), 0);
   });
-  for (const p of ["/admin/members/0123456789abcdef01234567", "/admin/members/not-an-id", "/admin/donations/0123456789abcdef01234567", "/admin/projects/%24ne", "/admin/tasks/0123456789abcdef01234567"]) {
+  for (const p of ["/admin/members/0123456789abcdef01234567", "/admin/members/not-an-id", "/admin/donations/0123456789abcdef01234567", "/admin/tasks/0123456789abcdef01234567"]) {
     e2e(`nonexistent or malformed id ${p} shows not found`, async () => {
       await b.go(p);
       assert.match(await b.text(), NOT_FOUND);
@@ -457,8 +457,8 @@ describe("journey H: lists, details and roles", () => {
   // Data each role must not see; finance officers are allowed donations.
   const secret = (role: string) => role === "finance_officer" ? /approved@e2e\.test|HMF-E2E-0001|scrypt\$/ : /HM-2026-90001|E2E Donor|approved@e2e\.test|scrypt\$/;
   const blocked: Record<string, string[]> = {
-    content_manager: ["/admin/donations", "/admin/users", "/admin/audit", "/admin/members", "/admin/chapters/new", "/admin/projects/new"],
-    finance_officer: ["/admin/projects/new", "/admin/members", "/admin/users"],
+    content_manager: ["/admin/donations", "/admin/users", "/admin/audit", "/admin/members", "/admin/chapters/new"],
+    finance_officer: ["/admin/members", "/admin/users"],
     chapter_manager: ["/admin/chapters/new", "/admin/donations", "/admin/chapter-requests"],
     reports_reviewer: ["/admin/members", "/admin/donations", "/admin/messages"],
   };
@@ -503,27 +503,6 @@ describe("co-founder message", () => {
 describe("journey I: creating records", () => {
   before(async () => { await asAdmin("super_admin"); await b.viewport(1366, 900); });
   const formWith = (field: string) => `main form:has([name=${field}])`;
-  e2e("project: valid → saved with an auto web address; same title → -2", async () => {
-    for (const _ of [1, 2]) {
-      await b.go("/admin/projects/new");
-      await b.fill(formWith("summary"), { title: "E2E New Well", summary: "A new well created by the e2e suite." });
-      await b.submit(formWith("summary"));
-    }
-    const slugs = (await env.db.collection("projects").find({ title: "E2E New Well" }).toArray()).map((p) => p.slug).sort();
-    assert.deepEqual(slugs, ["e2e-new-well", "e2e-new-well-2"]);
-    assert.equal(await b.path(), "/admin/projects");
-  });
-  e2e("project: end date before start date is refused and nothing is saved", async () => {
-    await b.go("/admin/projects/new");
-    await b.fill(formWith("summary"), { title: "E2E Bad Dates", summary: "Dates in the wrong order here.", startDate: "2026-02-01", endDate: "2026-01-01" });
-    await b.submit(formWith("summary"));
-    assert.equal(await b.path(), "/admin/projects/new");
-    assert.equal(await env.db.collection("projects").countDocuments({ title: "E2E Bad Dates" }), 0);
-    // The typed values stay, and only the field at fault is highlighted and focused.
-    const f = await b.eval<{ title: string; summary: string; invalid: string[]; focused: string }>(`(() => { const f = ${JSON.stringify(formWith("summary"))}; const el = document.querySelector(f); return { title: el.elements.title.value, summary: el.elements.summary.value, invalid: [...el.querySelectorAll("[aria-invalid=true]")].map((x) => x.name), focused: document.activeElement?.name }; })()`);
-    assert.deepEqual(f, { title: "E2E Bad Dates", summary: "Dates in the wrong order here.", invalid: ["endDate"], focused: "endDate" });
-    assert.match(await b.text(), /End date cannot be before start date/);
-  });
   e2e("chapter: valid → saved; a second active chapter in that city is refused", async () => {
     await b.go("/admin/chapters/new");
     await b.fill(formWith("province"), { name: "E2E Multan", city: "Multan", province: "Punjab" });

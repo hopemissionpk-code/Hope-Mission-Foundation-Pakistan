@@ -11,7 +11,6 @@ import * as appCore from "../src/lib/admin/applications.ts";
 import { saveChapter } from "../src/lib/admin/chapters.ts";
 import { updateDonation } from "../src/lib/admin/donations.ts";
 import { updateMessage } from "../src/lib/admin/messages.ts";
-import { createProject } from "../src/lib/admin/projects.ts";
 import { testDb } from "./test-db.ts";
 
 const ORIGIN = "http://localhost:3000";
@@ -110,11 +109,6 @@ const routes: [method: "get" | "post" | "patch" | "delete", path: string, permis
   ["get", `/chapters/${NOPE}`, "chapters.manage"],
   ["post", "/chapters", "chapters.approve", {}],
   ["patch", `/chapters/${NOPE}`, "chapters.manage", {}],
-  ["get", "/projects", "projects.manage"],
-  ["get", `/projects/${NOPE}`, "projects.manage"],
-  ["post", "/projects", "projects.manage", {}],
-  ["patch", `/projects/${NOPE}`, "projects.manage", {}],
-  ["delete", `/projects/${NOPE}`, "projects.manage"],
   ["get", "/donations", "donations.view"],
   ["get", `/donations/${NOPE}`, "donations.view"],
   ["patch", `/donations/${NOPE}`, "donations.verify", { status: "verified" }],
@@ -171,7 +165,7 @@ describe("admin API: authentication and permissions", () => {
   });
 
   test("invalid and unknown ids are 404, never 500", async () => {
-    for (const p of ["/messages/xyz", "/members/xyz", "/chapters/xyz", "/projects/xyz", "/donations/xyz", "/chapter-requests/xyz", "/members/xyz/card"]) {
+    for (const p of ["/messages/xyz", "/members/xyz", "/chapters/xyz", "/donations/xyz", "/chapter-requests/xyz", "/members/xyz/card"]) {
       assert.equal((await call("get", p, s.cookies.super_admin)).status, 404, p);
     }
   });
@@ -333,24 +327,6 @@ describe("admin API: business rules and audit", () => {
     assert.equal((await audits("chapter.create")).length, 1);
   });
 
-  test("projects: unique slug, date order, safe deletion, change list audited", async () => {
-    const base = { title: "New well", slug: "clean-water", summary: "A new water well.", description: "", objectives: "", department: "", city: "", location: "", status: "planned", coverImage: "", videoLinks: "" };
-    // The slug comes from the title, so a second "Clean water" gets a numbered slug instead of a clash.
-    const dup = await call("post", "/projects", s.cookies.project_manager, { ...base, title: "Clean water" });
-    assert.equal(dup.status, 201);
-    assert.equal((await db.collection("projects").findOne({ _id: new ObjectId(dup.body.id) }))?.slug, "clean-water-2");
-    assert.equal((await call("post", "/projects", s.cookies.project_manager, { ...base, slug: "new-well", startDate: "2026-02-01", endDate: "2026-01-01" })).status, 400);
-    const created = await call("post", "/projects", s.cookies.project_manager, { ...base, slug: "new-well" });
-    assert.equal(created.status, 201);
-    await call("patch", `/projects/${created.body.id}`, s.cookies.project_manager, { ...base, slug: "new-well", title: "Newer well" });
-    assert.deepEqual((await audits("project.update"))[0].meta.changed.includes("title"), true);
-    assert.equal((await call("delete", `/projects/${s.published}`, s.cookies.project_manager)).status, 409);
-    await db.collection("donations").updateOne({ _id: s.donation }, { $set: { projectId: s.draft } });
-    assert.equal((await call("delete", `/projects/${s.draft}`, s.cookies.project_manager)).status, 409);
-    assert.equal((await call("delete", `/projects/${created.body.id}`, s.cookies.project_manager)).status, 204);
-    assert.equal((await audits("project.delete")).length, 1);
-  });
-
   test("admin users: password rule, unique email, no self-edit, deactivation ends sessions", async () => {
     const sa = s.cookies.super_admin;
     assert.equal((await call("post", "/users", sa, { name: "New", email: "new@x.pk", role: "admin", password: "short" })).status, 400);
@@ -431,12 +407,8 @@ describe("admin API: old action vs new route parity", () => {
     await compare(a, b, "messages", sa.message, sb.message);
   });
 
-  test("project and chapter creation", async () => {
+  test("chapter creation", async () => {
     const { a, b, admin, sb, call } = await pair();
-    const project = { title: "New well", slug: "new-well", summary: "A new water well.", description: "", objectives: "One\nTwo", department: "", city: "Thar", location: "", status: "planned", coverImage: "", videoLinks: "", published: "on" };
-    const pa = await createProject(a, admin, project);
-    const pb = await call("post", "/projects", sb.cookies.admin, project);
-    await compare(a, b, "projects", new ObjectId((pa as { id: string }).id), new ObjectId(pb.body.id));
     const chapter = { name: "HM Multan", city: "Multan", province: "Punjab", address: "", phone: "", email: "", status: "active", published: "on", lead_name_1: "Sara", lead_phone_1: "03001234567" };
     const ca = await saveChapter(a, admin, null, chapter);
     const cb = await call("post", "/chapters", sb.cookies.admin, chapter);

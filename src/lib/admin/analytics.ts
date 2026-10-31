@@ -126,44 +126,6 @@ export async function donationAnalytics(db: Db, me: Admin, range: RangeKey, now 
   };
 }
 
-// ---- Projects (projects.manage; funds also need donations.view) --------------------------
-const projectStatusRows = (db: Db) => db.collection("projects").aggregate<{ _id: string; n: number }>([{ $group: { _id: "$status", n: { $sum: 1 } } }]).toArray();
-
-// Just the counts by status: one query, for the dashboard card.
-export async function projectStatuses(db: Db, me: Admin) {
-  if (!can(me.role, "projects.manage")) return null;
-  return Object.fromEntries((await projectStatusRows(db)).map((s) => [s._id, s.n])) as Record<string, number>;
-}
-
-export async function projectAnalytics(db: Db, me: Admin) {
-  if (!can(me.role, "projects.manage")) return null;
-  const withFunds = can(me.role, "donations.view");
-  const [statuses, list, funds] = await Promise.all([
-    projectStatusRows(db),
-    db.collection("projects").find({ status: { $ne: "archived" } }, { projection: { title: 1, status: 1, budget: 1, targetBeneficiaries: 1, actualBeneficiaries: 1 } }).sort({ updatedAt: -1 }).limit(20).toArray(),
-    // All-time verified funds per project (not limited to the selected range).
-    withFunds ? db.collection("donations").aggregate<{ _id: unknown; amount: number }>([
-      { $match: { status: "verified", ...validAmount, projectId: { $exists: true } } },
-      { $group: { _id: "$projectId", amount: { $sum: "$amount" } } },
-    ]).toArray() : [],
-  ]);
-  const raised = new Map(funds.map((f) => [String(f._id), f.amount]));
-  const num = (v: unknown) => (typeof v === "number" && v > 0 ? v : undefined);
-  return {
-    statuses: Object.fromEntries(statuses.map((s) => [s._id, s.n])) as Record<string, number>,
-    withFunds,
-    projects: list.map((p) => ({
-      title: p.title as string,
-      status: p.status as string,
-      budget: num(p.budget),
-      raised: withFunds ? raised.get(String(p._id)) ?? 0 : undefined,
-      // Progress only where both numbers were entered.
-      target: num(p.targetBeneficiaries),
-      served: num(p.targetBeneficiaries) ? (typeof p.actualBeneficiaries === "number" ? p.actualBeneficiaries : undefined) : undefined,
-    })),
-  };
-}
-
 // ---- Members, volunteers, chapters --------------------------------------------------------
 // Chapter admins see only records assigned to their chapter (the same rule as their lists).
 export async function peopleAnalytics(db: Db, me: Admin, now = new Date()) {

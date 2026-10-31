@@ -8,7 +8,7 @@ import LocalTime from "./visitors/LocalTime";
 import { Suspense } from "react";
 import Icon from "@/components/Icon";
 import TrafficCard, { loadTraffic, TrafficSkeleton } from "./analytics/TrafficCard";
-import { donationStatus, projectStatuses, submissionAnalytics, trafficRangeKey } from "@/lib/admin/analytics";
+import { donationStatus, submissionAnalytics, trafficRangeKey } from "@/lib/admin/analytics";
 import { Donut, pkr, statusColor } from "./analytics/charts";
 import SubmissionsChart from "./analytics/SubmissionsChart";
 
@@ -19,9 +19,6 @@ export const metadata = { title: "Dashboard" };
 // Counts come straight from the collections; each fills in as its module ships.
 // Each card links to its list; "alert" cards turn red when something is waiting.
 const cards = [
-  { label: "Projects", collection: "projects", icon: "package", href: "/admin/projects" },
-  { label: "Ongoing projects", collection: "projects", filter: { status: "ongoing" }, icon: "sprout", href: "/admin/projects" },
-  { label: "Completed projects", collection: "projects", filter: { status: "completed" }, icon: "heart", href: "/admin/projects" },
   { label: "Active city chapters", collection: "chapters", filter: { status: "active" }, icon: "pin", href: "/admin/chapters" },
   { label: "Active members", collection: "applications", filter: { kind: "member", status: "approved", active: true }, icon: "users", href: "/admin/members" },
   { label: "Active volunteers", collection: "applications", filter: { kind: "volunteer", status: "approved", active: true }, icon: "users", href: "/admin/volunteers" },
@@ -31,7 +28,6 @@ const cards = [
   { label: "Donations awaiting confirmation", collection: "donations", filter: { status: "pending" }, icon: "heart", href: "/admin/donations", alert: true },
   { label: "Unread contact messages", collection: "messages", filter: { read: false, status: { $ne: "spam" } }, icon: "mail", href: "/admin/messages", alert: true },
 ];
-const projectStatus: Record<string, string> = { planned: "Planned", ongoing: "Ongoing", completed: "Completed", archived: "Archived" };
 
 // Every public form, newest first; each admin sees only the kinds their role manages.
 const feeds: { type: string; permission: Permission; collection: string; filter?: object; href: string; scoped?: boolean }[] = [
@@ -50,7 +46,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
   const allowed = feeds.filter((f) => can(admin.role, f.permission));
   const traffic = trafficRangeKey((await searchParams).traffic);
   loadTraffic(traffic).catch(() => {}); // start now; TrafficCard shows any error
-  const [counts, recent, denied, submissions, formSeries, donations, projects] = await Promise.all([
+  const [counts, recent, denied, submissions, formSeries, donations] = await Promise.all([
     Promise.all(cards.map((c) => d.collection(c.collection).countDocuments(c.filter ?? {}))),
     can(admin.role, "audit.view") ? d.collection("auditLogs").find().sort({ at: -1 }).limit(8).toArray() : [],
     searchParams.then((s) => s.denied === "1"),
@@ -61,10 +57,9 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
       return rows.map((r) => ({ ...r, type: f.type, href: `${f.href}/${r._id}` }));
     })).then((lists) => lists.flat().sort((a, b) => +b.createdAt - +a.createdAt).slice(0, FEED)),
     // The same calculations as /admin/analytics, for the last 30 days, limited to what this page shows;
-    // each returns only what this role may see. Projects are shown only in place of donations.
+    // each returns only what this role may see.
     submissionAnalytics(d, admin, "30d"),
     donationStatus(d, admin, "30d"),
-    can(admin.role, "donations.view") ? null : projectStatuses(d, admin),
   ]);
 
   return (
@@ -108,7 +103,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
           <Suspense fallback={<TrafficSkeleton />}>
             <TrafficCard range={traffic} href={(r) => `/admin?traffic=${r}`} className="lg:col-span-2" />
           </Suspense>
-          {donations ? (
+          {donations && (
             <div className="grid min-w-0 content-start gap-3 rounded-2xl border border-rule bg-white p-5 shadow-sm">
               <div>
                 <h3 className="font-bold">Donations</h3>
@@ -116,11 +111,6 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
               </div>
               <p className="text-3xl font-extrabold tabular-nums text-green">{pkr(donations.verified.amount)}<span className="ml-2 text-xs font-semibold text-muted">verified</span></p>
               <Donut title="Donations by status, last 30 days" format={pkr} rows={(["verified", "pending", "rejected"] as const).map((s) => ({ label: s === "pending" ? "Awaiting" : s[0].toUpperCase() + s.slice(1), value: donations[s].amount, color: statusColor[s] }))} />
-            </div>
-          ) : projects && (
-            <div className="grid min-w-0 content-start gap-3 rounded-2xl border border-rule bg-white p-5 shadow-sm">
-              <h3 className="font-bold">Projects by status</h3>
-              <Donut title="Projects by status" rows={Object.entries(projectStatus).map(([k, label]) => ({ label, value: projects[k] ?? 0 }))} />
             </div>
           )}
           {formSeries.length > 0 && (

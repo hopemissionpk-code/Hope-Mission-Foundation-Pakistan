@@ -111,26 +111,8 @@ describe("donation analytics", () => {
     }
   });
 
-  test("project funds use verified money only; donor details are never returned", async () => {
-    const pid = (await db.collection("projects").insertOne({ title: "Clean water", slug: "water", summary: "Wells for Thar villages", status: "ongoing", published: true, createdAt: NOW, budget: 100000, targetBeneficiaries: 500, actualBeneficiaries: 120 })).insertedId;
-    await db.collection("projects").insertOne({ title: "No numbers", slug: "none", summary: "A project without targets", status: "planned", published: false, createdAt: NOW });
-    await db.collection("donations").insertMany([
-      donation(30000, "verified", new Date("2026-11-14T10:00:00Z"), { projectId: pid, projectTitle: "Clean water" }),
-      donation(50000, "pending", new Date("2026-11-14T10:00:00Z"), { projectId: pid, projectTitle: "Clean water" }),
-    ]);
-    const p = (await a.projectAnalytics(db, admin("admin")))!;
-    const water = p.projects.find((x) => x.title === "Clean water")!;
-    assert.equal(water.raised, 30000);
-    assert.equal(water.budget, 100000);
-    assert.equal(water.served, 120);
-    const none = p.projects.find((x) => x.title === "No numbers")!;
-    assert.equal(none.budget, undefined);
-    assert.equal(none.target, undefined);
-    assert.deepEqual(p.statuses, { ongoing: 1, planned: 1 });
-    // A project admin sees projects but no money.
-    const pm = (await a.projectAnalytics(db, admin("project_manager")))!;
-    assert.equal(pm.withFunds, false);
-    assert.equal(pm.projects[0].raised, undefined);
+  test("donor details are never returned", async () => {
+    await db.collection("donations").insertOne(donation(30000, "verified", new Date("2026-11-14T10:00:00Z"), { projectTitle: "Clean water" }));
     const d = (await a.donationAnalytics(db, admin("admin"), "7d", NOW))!;
     assert.ok(!JSON.stringify(d).includes("Donor") && !JSON.stringify(d).includes("0300"));
   });

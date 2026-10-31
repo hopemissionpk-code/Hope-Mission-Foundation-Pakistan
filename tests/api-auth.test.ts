@@ -218,7 +218,7 @@ describe("permissions after a real login", () => {
   test("each role gets exactly what roles.ts grants", async () => {
     const db = await freshDb();
     const api = client(db);
-    const checks: [string, Permission][] = [["/messages", "messages.manage"], ["/donations", "donations.view"], ["/users", "admins.manage"], ["/audit", "audit.view"], ["/chapter-requests", "chapters.approve"], ["/projects", "projects.manage"], ["/members", "members.manage"], ["/dashboard", "dashboard.view"]];
+    const checks: [string, Permission][] = [["/messages", "messages.manage"], ["/donations", "donations.view"], ["/users", "admins.manage"], ["/audit", "audit.view"], ["/chapter-requests", "chapters.approve"], ["/members", "members.manage"], ["/dashboard", "dashboard.view"]];
     for (const role of roles) {
       await addAdmin(db, role, role === "chapter_manager" ? { chapterId: (await db.collection("chapters").insertOne({ name: "C", city: "Lahore", province: "Punjab", status: "active", leadership: [], published: true, updatedAt: new Date() })).insertedId } : {});
       const { cookie } = sessionCookie(await api.login(`${role}@x.pk`));
