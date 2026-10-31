@@ -22,7 +22,7 @@ describe("public form schemas", () => {
   });
 
   test("blood donor: CNIC is stored without dashes; age, CNIC and group are checked", () => {
-    const donor = { name: "Ali Raza", address: "House 5, Street 2", city: "Lahore", cnic: "42101-1234567-1", age: "25", phone: "03001234567", bloodGroup: "O+" };
+    const donor = { name: "Ali Raza", address: "House 5, Street 2", town: "Model Town", city: "Lahore", cnic: "42101-1234567-1", age: "25", phone: "03001234567", bloodGroup: "O+" };
     const r = parseBloodDonor(donor);
     assert.ok(r.success);
     assert.equal(r.data.cnic, "4210112345671");
@@ -31,12 +31,13 @@ describe("public form schemas", () => {
   });
 
   test("blood camp and blood request: required fields and limits", () => {
-    assert.ok(parseBloodCamp({ name: "Ali Raza", phone: "03001234567", institution: "GC Lahore", city: "Lahore", date: "2999-01-01", donors: "50" }).success);
+    assert.ok(parseBloodCamp({ name: "Ali Raza", phone: "03001234567", institution: "GC Lahore", city: "Lahore", date: "2999-01-01", donors: "50", note: "Main hall, 9am" }).success);
     const camp = errors(parseBloodCamp({ name: "Ali Raza", phone: "03001234567", institution: "GC Lahore", city: "Lahore", date: "2000-01-01", donors: "3" }));
     assert.ok(camp.date && camp.donors);
-    const need = { patientName: "Sara Khan", bloodGroup: "B-", units: "2", hospital: "Mayo Hospital", city: "Lahore", name: "Ali Raza", phone: "03001234567" };
+    const need = { patientName: "Sara Khan", bloodGroup: "B-", units: "2", hospital: "Mayo Hospital", city: "Lahore", name: "Ali Raza", phone: "03001234567", note: "Ward 3, by tonight" };
     assert.ok(parseBloodRequest(need).success);
-    assert.ok(errors(parseBloodRequest({ ...need, units: "0", hospital: "" })).units);
+    const missing = errors(parseBloodRequest({ ...need, units: "0", hospital: "", note: "" }));
+    assert.ok(missing.units && missing.hospital && missing.note);
   });
 
   test("contact: shows the same messages as the website", () => {

@@ -1,17 +1,13 @@
 "use client";
 
 import SubmitSuccess from "@/components/SubmitSuccess";
-import { useActionState } from "react";
+import { startTransition, useActionState, useState, type FormEvent } from "react";
 import { submitBloodCamp, submitBloodDonor, submitBloodRequest, type PublicFormState } from "../actions";
 import { rules } from "@/lib/form-rules";
 import { bloodGroups } from "@/lib/schemas/public";
 
 // Type-to-search list; any other city can still be typed.
 const cities = ["Karachi", "Lahore", "Islamabad", "Rawalpindi", "Faisalabad", "Multan", "Peshawar", "Quetta", "Hyderabad", "Gujranwala", "Sialkot", "Bahawalpur", "Sargodha", "Sukkur", "Larkana", "Abbottabad", "Mardan", "Gujrat", "Sahiwal", "Sheikhupura", "Rahim Yar Khan", "Jhang", "Dera Ghazi Khan", "Muzaffarabad", "Mirpur", "Gilgit", "Skardu"];
-
-function Cities() {
-  return <datalist id="blood-cities">{cities.map((c) => <option key={c} value={c} />)}</datalist>;
-}
 
 const input = "w-full border-2 border-rule bg-white px-4 py-3 font-normal outline-none transition focus:border-green aria-[invalid=true]:border-red";
 
@@ -30,9 +26,15 @@ function Field({ label, ur, required, error, wide, children }: { label: string; 
 // Shared shell: state, honeypot, success card, submit button. `fields` gets the last values and errors.
 function BloodForm({ submit, button, success, fields }: { submit: Action; button: string; success: string; fields: (v: Record<string, string>, e: Record<string, string[] | undefined>) => React.ReactNode }) {
   const [state, action, pending] = useActionState(submit, undefined);
+  // Submit without React's automatic form reset, so a failed submit keeps everything typed.
+  const onSubmit = (ev: FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    const data = new FormData(ev.currentTarget);
+    startTransition(() => action(data));
+  };
   if (state?.ok) return <SubmitSuccess title="JazakAllah!">{success}</SubmitSuccess>;
   return (
-    <form action={action} className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+    <form onSubmit={onSubmit} className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
       {/* Honeypot: hidden from people, filled by bots */}
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
       {fields(state?.values ?? {}, state?.fieldErrors ?? {})}
@@ -52,9 +54,43 @@ const nameInput = (field: string, v: Record<string, string>, e: Record<string, s
 const phoneInput = (v: Record<string, string>, e: Record<string, string[] | undefined>) => (
   <input name="phone" defaultValue={v.phone} type="tel" required pattern={rules.phone.pattern} title={rules.phone.message} maxLength={13} autoComplete="tel" placeholder="03001234567" aria-invalid={!!e.phone} className={input} />
 );
-const cityInput = (v: Record<string, string>, e: Record<string, string[] | undefined>) => (
-  <input name="city" defaultValue={v.city} required list="blood-cities" pattern={rules.city.pattern} title={rules.city.message} maxLength={80} placeholder="Type to search or select city" aria-invalid={!!e.city} className={`${input} rounded-lg`} />
-);
+// City box with its own suggestion list (no native dropdown arrow); any other city can still be typed.
+function CityInput({ initial, invalid }: { initial?: string; invalid: boolean }) {
+  const [value, setValue] = useState(initial ?? "");
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const q = value.trim().toLowerCase();
+  const matches = q ? cities.filter((c) => c.toLowerCase().includes(q) && c.toLowerCase() !== q).slice(0, 6) : [];
+  const pick = (c: string) => { setValue(c); setOpen(false); };
+  return (
+    <div className="relative">
+      <input
+        name="city" value={value} required pattern={rules.city.pattern} title={rules.city.message} maxLength={80} autoComplete="off"
+        placeholder="Type to search city" aria-invalid={invalid} role="combobox" aria-expanded={open && matches.length > 0} aria-controls="city-suggestions" aria-autocomplete="list"
+        onChange={(ev) => { setValue(ev.target.value); setOpen(true); setActive(0); }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setTimeout(() => setOpen(false), 120)}
+        onKeyDown={(ev) => {
+          if (!open || !matches.length) return;
+          if (ev.key === "ArrowDown") { ev.preventDefault(); setActive((i) => (i + 1) % matches.length); }
+          else if (ev.key === "ArrowUp") { ev.preventDefault(); setActive((i) => (i - 1 + matches.length) % matches.length); }
+          else if (ev.key === "Enter") { ev.preventDefault(); pick(matches[active]); }
+          else if (ev.key === "Escape") setOpen(false);
+        }}
+        className={input}
+      />
+      {open && matches.length > 0 && (
+        <ul id="city-suggestions" role="listbox" className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-lg border border-rule bg-white font-normal shadow-lg">
+          {matches.map((c, i) => (
+            <li key={c} role="option" aria-selected={i === active} onMouseDown={(ev) => { ev.preventDefault(); pick(c); }} onMouseEnter={() => setActive(i)}
+              className={`cursor-pointer px-4 py-2.5 ${i === active ? "bg-mint text-green" : ""}`}>{c}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+const cityInput = (v: Record<string, string>, e: Record<string, string[] | undefined>) => <CityInput initial={v.city} invalid={!!e.city} />;
 const groupSelect = (label: string, v: Record<string, string>, e: Record<string, string[] | undefined>) => (
   <select key={v.bloodGroup} name="bloodGroup" required defaultValue={v.bloodGroup ?? ""} aria-invalid={!!e.bloodGroup} className={input}>
     <option value="" disabled>{label}</option>
@@ -62,7 +98,7 @@ const groupSelect = (label: string, v: Record<string, string>, e: Record<string,
   </select>
 );
 const noteInput = (v: Record<string, string>, e: Record<string, string[] | undefined>, placeholder: string) => (
-  <textarea name="note" defaultValue={v.note} maxLength={1000} rows={3} placeholder={placeholder} aria-invalid={!!e.note} className={input} />
+  <textarea name="note" defaultValue={v.note} required minLength={3} maxLength={1000} rows={3} placeholder={placeholder} aria-invalid={!!e.note} className={input} />
 );
 
 export function DonorForm() {
@@ -71,7 +107,7 @@ export function DonorForm() {
       <BloodForm submit={submitBloodDonor} button="Register as donor" success="You are now in our blood donor network. We will call you when a patient near you needs your blood group." fields={(v, e) => <>
         <Field label="Name" ur="نام" required error={e.name}>{nameInput("name", v, e)}</Field>
         <Field label="Address" ur="پتہ" required error={e.address}><input name="address" defaultValue={v.address} required minLength={5} maxLength={200} autoComplete="street-address" aria-invalid={!!e.address} className={input} /></Field>
-        <Field label="Town" ur="قصبہ" error={e.town}><input name="town" defaultValue={v.town} maxLength={80} aria-invalid={!!e.town} className={input} /></Field>
+        <Field label="Town" ur="قصبہ" required error={e.town}><input name="town" defaultValue={v.town} required minLength={2} maxLength={80} aria-invalid={!!e.town} className={input} /></Field>
         <Field label="City" ur="شہر" required error={e.city}>{cityInput(v, e)}</Field>
         <Field label="CNIC" ur="شناختی کارڈ نمبر" required error={e.cnic}><input name="cnic" defaultValue={v.cnic} required inputMode="numeric" pattern="\d{5}-?\d{7}-?\d" title="Enter your CNIC, e.g. 42101-1234567-1." maxLength={15} placeholder="42101-1234567-1" aria-invalid={!!e.cnic} className={input} /></Field>
         <Field label="Age" ur="عمر" required error={e.age}><input name="age" defaultValue={v.age} type="number" required min={18} max={65} placeholder="e.g. 25" aria-invalid={!!e.age} className={`${input} text-center`} /></Field>
@@ -79,7 +115,6 @@ export function DonorForm() {
         <Field label="Blood Group" ur="خون کا گروپ" required error={e.bloodGroup}>{groupSelect("Select Blood Group", v, e)}</Field>
         <p className="text-sm text-muted sm:col-span-2">Your name, blood group, city and contact number will be listed in our public donor directory so patients can reach you. Your CNIC, address and age stay private.</p>
       </>} />
-      <Cities />
     </>
   );
 }
@@ -94,9 +129,8 @@ export function CampForm() {
         <Field label="City" ur="شہر" required error={e.city}>{cityInput(v, e)}</Field>
         <Field label="Preferred Date" ur="تاریخ" required error={e.date}><input name="date" defaultValue={v.date} type="date" required aria-invalid={!!e.date} className={input} /></Field>
         <Field label="Expected Donors" ur="متوقع عطیہ دہندگان" required error={e.donors}><input name="donors" defaultValue={v.donors} type="number" required min={10} max={2000} placeholder="e.g. 50" aria-invalid={!!e.donors} className={`${input} text-center`} /></Field>
-        <Field label="Details" ur="تفصیل" error={e.note} wide>{noteInput(v, e, "Anything we should know (venue, timing, contact person)")}</Field>
+        <Field label="Details" ur="تفصیل" required error={e.note} wide>{noteInput(v, e, "Anything we should know (venue, timing, contact person)")}</Field>
       </>} />
-      <Cities />
     </>
   );
 }
@@ -112,9 +146,8 @@ export function RequestForm() {
         <Field label="City" ur="شہر" required error={e.city}>{cityInput(v, e)}</Field>
         <Field label="Your Name" ur="آپ کا نام" required error={e.name}>{nameInput("name", v, e)}</Field>
         <Field label="Contact Number" ur="رابطہ نمبر" required error={e.phone}>{phoneInput(v, e)}</Field>
-        <Field label="Details" ur="تفصیل" error={e.note} wide>{noteInput(v, e, "Ward, needed by when, or anything else")}</Field>
+        <Field label="Details" ur="تفصیل" required error={e.note} wide>{noteInput(v, e, "Ward, needed by when, or anything else")}</Field>
       </>} />
-      <Cities />
     </>
   );
 }

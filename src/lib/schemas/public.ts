@@ -76,7 +76,7 @@ export const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as
 const bloodDonorSchema = z.object({
   name,
   address: req(5, 200, "your address"),
-  town: text(80),
+  town: req(2, 80, "your town"),
   city,
   cnic: z.string().trim().regex(/^\d{5}-?\d{7}-?\d$/, "Enter your CNIC, e.g. 42101-1234567-1.").transform((c) => c.replace(/-/g, "")),
   age: z.coerce.number({ message: "Enter your age." }).int("Enter a whole number.").min(18, "Donors must be at least 18.").max(65, "Donors must be 65 or younger."),
@@ -91,7 +91,7 @@ const bloodCampSchema = z.object({
   city,
   date: z.coerce.date({ message: "Choose a preferred date." }).refine((d) => d >= new Date(new Date().toDateString()), "Choose a date from today onwards."),
   donors: z.coerce.number({ message: "Enter a number." }).int("Enter a whole number.").min(10, "Enter at least 10.").max(2000, "Enter 2000 or fewer."),
-  note: text(1000),
+  note: req(3, 1000, "some details"),
 });
 
 const bloodRequestSchema = z.object({
@@ -102,7 +102,7 @@ const bloodRequestSchema = z.object({
   city,
   name,
   phone,
-  note: text(1000),
+  note: req(3, 1000, "some details"),
 });
 
 // Each parser fills the defaults the form leaves out, exactly as the server actions always have.
