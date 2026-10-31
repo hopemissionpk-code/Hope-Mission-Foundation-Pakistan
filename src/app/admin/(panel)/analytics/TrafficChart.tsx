@@ -91,7 +91,7 @@ export default function TrafficChart({ points, series = TRAFFIC, title = "Page v
           role="img"
           aria-label={`${title} over time. Use the left and right arrow keys to read each point.`}
           tabIndex={0}
-          className="block max-w-full touch-pan-y select-none outline-none focus-visible:ring-2 focus-visible:ring-green/40 rounded-lg"
+          className="chart-draw block max-w-full touch-pan-y select-none outline-none focus-visible:ring-2 focus-visible:ring-green/40 rounded-lg"
           onPointerMove={(e) => pick(e.clientX)}
           onPointerDown={(e) => pick(e.clientX)}
           onFocus={() => setActive((v) => v ?? n - 1)}

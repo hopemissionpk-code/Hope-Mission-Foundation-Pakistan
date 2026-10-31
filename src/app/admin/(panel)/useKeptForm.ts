@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef, type FormEvent } from "react";
+import { toast } from "./Toaster";
 
 type State = { error?: string; ok?: string; field?: string } | undefined;
 
@@ -10,6 +11,11 @@ type State = { error?: string; ok?: string; field?: string } | undefined;
 export function useKeptForm<S extends State>(action: (state: S, form: FormData) => Promise<S>, { resetOnOk = false } = {}) {
   const [state, run, pending] = useActionState<S, FormData>(action as (state: Awaited<S>, form: FormData) => Promise<S>, undefined as Awaited<S>);
   const ref = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (state?.ok) toast(true, "Your request has been processed.");
+    else if (state?.error) toast(false, state.error);
+  }, [state]);
 
   useEffect(() => {
     const form = ref.current;

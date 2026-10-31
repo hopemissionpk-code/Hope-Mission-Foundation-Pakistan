@@ -196,3 +196,50 @@ body {
   border-color: var(--color-red) !important;
   background-color: #fff5f5;
 }
+
+/* Admin panel: blurred warm photo behind frosted-glass cards. Scoped so the public site is untouched. */
+.admin-glass {
+  position: relative;
+  isolation: isolate;
+  background: var(--color-paper);
+}
+.admin-glass::before {
+  content: "";
+  position: fixed;
+  inset: -40px;
+  z-index: -1;
+  background:
+    linear-gradient(rgb(255 250 240 / 0.55), rgb(255 250 240 / 0.7)),
+    url("/about-hero.jpeg") center / cover;
+  filter: blur(10px) saturate(130%);
+}
+.admin-glass main .bg-white {
+  background-color: rgb(255 255 255 / 0.88);
+  backdrop-filter: blur(16px);
+  border-color: rgb(255 255 255 / 0.9);
+  box-shadow: 0 10px 40px -14px rgb(0 0 0 / 0.25), inset 0 1px 0 rgb(255 255 255 / 0.9);
+}
+.admin-glass main .bg-white:is(.rounded-2xl, .rounded-xl) {
+  border-radius: 1.5rem;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.admin-glass main a.bg-white:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 44px -14px rgb(0 0 0 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.9);
+}
+.admin-glass main :is(.bg-paper, .bg-paper\/70) {
+  background-color: rgb(248 246 240 / 0.85);
+}
+.admin-glass main thead, .admin-glass main tr:hover {
+  background-color: rgb(245 243 236 / 0.9);
+}
+.admin-glass :is(input, select, textarea) {
+  background-color: rgb(255 255 255 / 0.95);
+  border-color: rgb(220 218 210);
+}
+@media print {
+  .admin-glass::before { display: none; }
+  .admin-glass main .bg-white { backdrop-filter: none; box-shadow: none; background: white; }
+}
+
+@keyframes toast-in { from { opacity: 0; translate: 0 -1rem; } }
