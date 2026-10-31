@@ -5,6 +5,7 @@ import { chapterScope, requireAdmin } from "@/lib/auth/session";
 import { can } from "@/lib/auth/roles";
 import { Badge, escapeRegex, inputClass, listParams, PageHeader, Pagination } from "../ui";
 import { provinces } from "./options";
+import Form from "next/form";
 
 export const instant = false;
 export const metadata = { title: "City chapters" };
@@ -31,7 +32,7 @@ export default async function ChaptersPage({ searchParams }: PageProps<"/admin/c
   return (
     <div className="grid gap-6">
       <PageHeader title="City chapters" intro="Chapters that are running. New applications from the website arrive under Chapter requests; approve one there, then create the chapter from it." action={can(me.role, "chapters.approve") ? { href: "/admin/chapters/new", label: "New chapter" } : undefined} />
-      <form className="flex flex-wrap gap-2">
+      <Form id="list" action="/admin/chapters" scroll={false} className="scroll-mt-24 flex flex-wrap gap-2">
         <label className="sr-only" htmlFor="q">Search</label>
         <input id="q" name="q" defaultValue={q} placeholder="Search name or city" className={`${inputClass} max-w-xs`} />
         <label className="sr-only" htmlFor="province">Province</label>
@@ -44,7 +45,7 @@ export default async function ChaptersPage({ searchParams }: PageProps<"/admin/c
           <option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option>
         </select>
         <button className="rounded-xl bg-navy px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-ink">Apply</button>
-      </form>
+      </Form>
 
       <div className="overflow-x-auto rounded-2xl border border-rule bg-white shadow-sm">
         <table className="w-full text-left text-sm">

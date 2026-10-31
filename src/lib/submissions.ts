@@ -2,7 +2,7 @@
 // validate, rate-limit and store exactly the same way. No Next imports: the caller passes the
 // database and the visitor's IP. Relative .ts imports keep it loadable by plain Node.
 import { createHash, randomBytes } from "node:crypto";
-import type { Db } from "mongodb";
+import { ObjectId, type Db } from "mongodb";
 import { z } from "zod";
 import { donationCauses } from "./content.ts";
 import { compact } from "./models.ts";
@@ -77,9 +77,17 @@ export async function submitChapterRequest(db: Db, values: FormValues, ip: strin
 }
 
 export async function submitBloodDonor(db: Db, values: FormValues, ip: string): Promise<SubmitResult> {
+  // Validate before counting against the rate limit, so typing mistakes don't lock a visitor out.
   const p = parseBloodDonor(values);
   if (!p.success) return invalid(p.error, values);
   if (!(await allowSubmission(db, "bloodDonor", ip))) return tooMany("Too many submissions from your connection. Please try again later.", values);
+  return addBloodDonor(db, values);
+}
+
+// Validate and store a donor; shared by the public form and the admin "Add donor" form (no rate limit there).
+export async function addBloodDonor(db: Db, values: FormValues): Promise<SubmitResult> {
+  const p = parseBloodDonor(values);
+  if (!p.success) return invalid(p.error, values);
   // One registration per CNIC.
   if (await db.collection("bloodDonors").findOne({ cnic: p.data.cnic }, { projection: { _id: 1 } })) {
     return { error: "Please fix the highlighted fields.", status: 400, fieldErrors: { cnic: ["This CNIC is already registered as a donor."] }, values };
@@ -106,6 +114,9 @@ export async function submitDonation(db: Db, values: FormValues, ip: string): Pr
   if (!p.success) return invalid(p.error, values);
   if (!(await allowSubmission(db, "donation", ip, MAX_DONATIONS_PER_HOUR))) return tooMany("Too many submissions from your connection. Please try again later.", values);
   const { project: slug, ...data } = p.data;
+  // An ongoing project: must still be a public task.
+  const task = /^[a-f\d]{24}$/.test(slug) ? await db.collection("tasks").findOne({ _id: new ObjectId(slug), public: true }, { projection: { title: 1 } }) : null;
+  if (!task && !donationCauses.some((c) => c.slug === slug)) return { error: "Please fix the highlighted fields.", status: 400, fieldErrors: { project: ["Choose a project to support."] }, values };
   const [counter, project] = await Promise.all([
     db.collection<{ _id: string; seq: number }>("counters").findOneAndUpdate({ _id: "donationReceipt" }, { $inc: { seq: 1 } }, { upsert: true, returnDocument: "after" }),
     // Links the donation to the admin project with the same slug, when there is one.
@@ -120,8 +131,9 @@ export async function submitDonation(db: Db, values: FormValues, ip: string): Pr
     receiptNo,
     token,
     projectSlug: slug,
-    projectTitle: donationCauses.find((c) => c.slug === slug)!.title,
+    projectTitle: task?.title ?? donationCauses.find((c) => c.slug === slug)!.title,
     projectId: project?._id,
+    taskId: task?._id,
     status: "pending",
     createdAt,
   }));

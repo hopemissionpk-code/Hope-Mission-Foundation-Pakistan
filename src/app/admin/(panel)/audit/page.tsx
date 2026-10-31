@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/session";
+import Form from "next/form";
 
 // Every admin page reads the session per request, so navigation waits on the server.
 export const instant = false;
@@ -27,11 +28,11 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
           <h1 className="text-2xl font-extrabold">Audit log</h1>
           <p className="mt-1 text-muted">Every sensitive action, newest first. Entries cannot be edited or deleted.</p>
         </div>
-        <form className="flex gap-2">
+        <Form id="list" action="/admin/audit" scroll={false} className="scroll-mt-24 flex gap-2">
           <label className="sr-only" htmlFor="q">Search</label>
           <input id="q" name="q" defaultValue={search} placeholder="Search email or action" className="rounded-lg border border-rule bg-white px-3 py-2 text-sm" />
           <button className="rounded-lg bg-green px-4 py-2 text-sm font-bold text-white">Search</button>
-        </form>
+        </Form>
       </div>
 
       <div className="overflow-x-auto rounded-2xl border border-rule bg-white shadow-sm">

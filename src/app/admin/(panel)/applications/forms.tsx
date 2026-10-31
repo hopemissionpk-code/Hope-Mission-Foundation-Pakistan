@@ -1,5 +1,6 @@
 "use client";
 
+import { askFirst } from "@/components/ConfirmPopup";
 import { useState, useTransition } from "react";
 import { Field, inputClass } from "../ui";
 import { decide, editRecord, setActive, type ActionState } from "./actions";
@@ -25,7 +26,7 @@ export function DecisionForm({ kind, id, canApprove }: { kind: Kind; id: string;
       </Field>
       <div className="flex flex-wrap gap-2">
         {canApprove && (
-          <button name="status" value="approved" disabled={pending} onClick={(e) => { setRejecting(false); if (!confirm("Approve this application?")) e.preventDefault(); }} className={`${btn} bg-green text-white hover:bg-green-dark`}>
+          <button name="status" value="approved" disabled={pending} onClick={(e) => { setRejecting(false); askFirst(e, "Approve this application?"); }} className={`${btn} bg-green text-white hover:bg-green-dark`}>
             ✓ Approve
           </button>
         )}
@@ -33,7 +34,7 @@ export function DecisionForm({ kind, id, canApprove }: { kind: Kind; id: string;
           const box = e.currentTarget.form?.elements.namedItem("reason") as HTMLTextAreaElement | null;
           setRejecting(true);
           if ((box?.value.trim().length ?? 0) < 5) { e.preventDefault(); box?.focus(); }
-          else if (!confirm("Reject this application?")) e.preventDefault();
+          else askFirst(e, "Reject this application?", true);
         }} className={`${btn} border border-red bg-white text-red hover:bg-red/5`}>
           ✕ Reject
         </button>
@@ -83,3 +84,20 @@ export function EditForm({ kind, id, values, chapters, departments }: { kind: Ki
     </form>
   );
 }
+
+// One-click approve from the list, for applications still waiting; reject still needs the detail page (a reason).
+export function QuickApprove({ kind, id, href, canApprove }: { kind: Kind; id: string; href: string; canApprove: boolean }) {
+  const { pending, form } = useKeptForm(decide.bind(null, kind, id));
+  return (
+    <form {...form} className="relative z-10 ml-2 inline-flex items-center gap-2">
+      {canApprove && (
+        <button name="status" value="approved" disabled={pending} onClick={(e) => askFirst(e, "Approve this application?")}
+          className="rounded-lg bg-green px-3 py-1 text-xs font-bold text-white shadow-sm transition hover:bg-green-dark disabled:opacity-60">
+          {pending ? "…" : "✓ Approve"}
+        </button>
+      )}
+      <a href={href} className="text-xs font-bold text-green hover:underline">Review →</a>
+    </form>
+  );
+}
+

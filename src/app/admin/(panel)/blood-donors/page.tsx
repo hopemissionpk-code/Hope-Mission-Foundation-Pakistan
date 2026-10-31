@@ -3,8 +3,10 @@ import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/session";
 import { bloodGroups } from "@/lib/schemas/public";
 import Link from "next/link";
-import { markHandled } from "./actions";
+import { addDonor, markHandled } from "./actions";
+import { DonorForm } from "@/app/(site)/blood-donation/BloodForms";
 import { Badge, escapeRegex, inputClass, listParams, PageHeader, Pagination } from "../ui";
+import Form from "next/form";
 
 export const instant = false;
 export const metadata = { title: "Blood donation" };
@@ -14,10 +16,12 @@ export default async function BloodDonorsPage({ searchParams }: PageProps<"/admi
   await requireAdmin("volunteers.manage");
   const sp = await searchParams;
   const view = sp.view === "camp" || sp.view === "patient" ? sp.view : "donors";
+  // New (unhandled) requests per tab: the same count as the menu badge, shown where they live.
+  const newCount = Object.fromEntries((await (await db()).collection("bloodRequests").aggregate<{ _id: string; n: number }>([{ $match: { status: "new" } }, { $group: { _id: "$type", n: { $sum: 1 } } }]).toArray()).map((r) => [r._id, r.n]));
   const tabs = (
     <nav aria-label="Blood donation" className="flex flex-wrap gap-2">
       {([["donors", "Donors"], ["patient", "Blood requests"], ["camp", "Camp requests"]] as const).map(([k, l]) => (
-        <Link key={k} href={`/admin/blood-donors?view=${k}`} aria-current={view === k ? "page" : undefined} className={`rounded-full px-5 py-2 text-sm font-bold ${view === k ? "bg-navy text-white" : "bg-white text-navy ring-1 ring-rule hover:bg-paper"}`}>{l}</Link>
+        <Link key={k} href={`/admin/blood-donors?view=${k}`} scroll={false} aria-current={view === k ? "page" : undefined} className={`rounded-full px-5 py-2 text-sm font-bold ${view === k ? "bg-navy text-white" : "bg-white text-navy ring-1 ring-rule hover:bg-paper"}`}>{l}{newCount[k] ? <span className="ml-2 rounded-full bg-red px-2 py-0.5 text-xs text-white">{newCount[k]} new</span> : null}</Link>
       ))}
     </nav>
   );
@@ -38,7 +42,11 @@ export default async function BloodDonorsPage({ searchParams }: PageProps<"/admi
     <div className="grid gap-6">
       <PageHeader title="Blood donation" intro="Donors, urgent blood requests and camp requests from the website's blood donation page. Private; call donors only for real needs." />
       {tabs}
-      <form className="flex flex-wrap items-center gap-2">
+      <details className="rounded-2xl border border-rule bg-white p-5 shadow-sm">
+        <summary className="cursor-pointer font-bold text-green">+ Add a donor</summary>
+        <div className="mt-5"><DonorForm submit={addDonor} success="Donor added. They now appear in the public donor list on the website." /></div>
+      </details>
+      <Form id="list" action="/admin/blood-donors" scroll={false} className="scroll-mt-24 flex flex-wrap items-center gap-2">
         <label className="sr-only" htmlFor="q">Search</label>
         <input id="q" name="q" defaultValue={q} placeholder="Search name, city, phone or CNIC" className={`${inputClass} max-w-xs`} />
         <label className="sr-only" htmlFor="group">Blood group</label>
@@ -47,7 +55,7 @@ export default async function BloodDonorsPage({ searchParams }: PageProps<"/admi
           {bloodGroups.map((g) => <option key={g}>{g}</option>)}
         </select>
         <button className="rounded-xl bg-navy px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-ink">Apply</button>
-      </form>
+      </Form>
       <div className="overflow-x-auto rounded-2xl border border-rule bg-white shadow-sm">
         <table className="w-full text-left text-sm">
           <thead className="bg-paper text-xs uppercase text-muted">
@@ -84,7 +92,7 @@ async function Requests({ type, page, tabs }: { type: "camp" | "patient"; page: 
     <div className="grid gap-6">
       <PageHeader title="Blood donation" intro={type === "patient" ? "Urgent blood requests for patients. Call back quickly, then mark them handled." : "Institutions asking to host a blood camp."} />
       {tabs}
-      <ul className="grid gap-3">
+      <ul id="list" className="grid scroll-mt-24 gap-3">
         {rows.length === 0 && <li className="rounded-2xl border border-rule bg-white px-4 py-10 text-center text-muted">No requests yet.</li>}
         {rows.map((r) => (
           <li key={String(r._id)} className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-rule bg-white p-5 shadow-sm">

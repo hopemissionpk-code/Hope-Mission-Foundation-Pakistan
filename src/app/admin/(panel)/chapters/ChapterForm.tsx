@@ -18,7 +18,7 @@ export default function ChapterForm({ action, values = {}, submitLabel, canExcep
   return (
     <form {...form} className="grid gap-6">
       <fieldset className="grid gap-4 rounded-2xl border border-rule bg-white shadow-sm p-5 sm:grid-cols-2">
-        <legend className="px-1 font-bold">Chapter</legend>
+        <legend className="float-left w-full font-bold sm:col-span-2">Chapter</legend>
         <Field label="Chapter name"><input name="name" required minLength={3} defaultValue={v.name} className={inputClass} /></Field>
         <Field label="City"><input name="city" required minLength={2} defaultValue={v.city} className={inputClass} /></Field>
         <Field label="Province">
@@ -39,7 +39,7 @@ export default function ChapterForm({ action, values = {}, submitLabel, canExcep
       </fieldset>
 
       <fieldset className="rounded-2xl border border-rule bg-white shadow-sm p-5">
-        <legend className="px-1 font-bold">Leadership</legend>
+        <legend className="float-left w-full font-bold sm:col-span-2">Leadership</legend>
         <p className="text-sm text-muted">Leave a position blank if it is not filled yet. Linking to registered members arrives with the membership module.</p>
         <div className="mt-4 grid gap-3">
           {positions.map((p, i) => (

@@ -62,7 +62,8 @@ const chapterRequestSchema = z.object({
 });
 
 const donationSchema = z.object({
-  project: z.enum(donationCauses.map((c) => c.slug) as [string, ...string[]], { message: "Choose a project to support." }),
+  // A fixed cause slug, or the id of an ongoing project (a public admin task), checked against the db on submit.
+  project: z.string({ message: "Choose a project to support." }).refine((v) => donationCauses.some((c) => c.slug === v) || /^[a-f\d]{24}$/.test(v), "Choose a project to support."),
   name,
   whatsapp: phone,
   amount: z.coerce.number({ message: "Enter the amount in rupees." }).int("Enter a whole number of rupees.")

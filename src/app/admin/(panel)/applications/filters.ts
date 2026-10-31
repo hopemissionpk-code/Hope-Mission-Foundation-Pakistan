@@ -12,6 +12,7 @@ export function buildFilter(kind: Kind, sp: Record<string, string | string[] | u
   const filter: Filter<Document> = { kind, ...scope };
   if (q) filter.$or = ["name", "email", "phone", "city", "memberId"].map((f) => ({ [f]: { $regex: escapeRegex(q), $options: "i" } }));
   if (status === "active" || status === "inactive") Object.assign(filter, { status: "approved", active: status === "active" });
+  else if (status === "waiting") filter.status = { $in: ["pending", "under_review"] };
   else if (status) filter.status = status;
   if (department) filter.department = department;
   return { filter, q, status, department };

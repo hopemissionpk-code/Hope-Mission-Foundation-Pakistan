@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-PK" className={`${manrope.variable} ${nastaliq.variable} h-full antialiased`}>
+    <html lang="en-PK" className={`${manrope.variable} ${nastaliq.variable} h-full scroll-smooth antialiased`} data-scroll-behavior="smooth">
       {/* Browser extensions (e.g. ColorZilla's cz-shortcut-listen) inject attributes on <body> before hydration. */}
       <body className="flex min-h-full flex-col font-sans" suppressHydrationWarning>{children}</body>
     </html>

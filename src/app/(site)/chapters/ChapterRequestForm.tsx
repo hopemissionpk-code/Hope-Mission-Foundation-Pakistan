@@ -2,6 +2,7 @@
 
 import SubmitSuccess from "@/components/SubmitSuccess";
 import { useActionState, useState } from "react";
+import { keepForm } from "@/lib/keepForm";
 import { submitChapterRequest } from "../actions";
 import { useApi } from "@/lib/api-flags";
 import { postForm } from "@/lib/api-form";
@@ -22,7 +23,7 @@ export default function ChapterRequestForm() {
     return <SubmitSuccess>Your chapter request has been received. Our central team will review it and contact you.</SubmitSuccess>;
   }
   return (
-    <form action={action} className="grid gap-5 sm:grid-cols-2">
+    <form onSubmit={keepForm(action)} className="grid gap-5 sm:grid-cols-2">
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
       <L label="Your full name *" error={e.name}><input name="name" defaultValue={v.name} required pattern={rules.name.pattern} title={rules.name.message} maxLength={80} autoComplete="name" className={field} /></L>
       <L label="Phone *" error={e.phone}><input name="phone" defaultValue={v.phone} type="tel" required pattern={rules.phone.pattern} title={rules.phone.message} maxLength={13} autoComplete="tel" placeholder="03xx-xxxxxxx" className={field} /></L>

@@ -13,9 +13,9 @@ export async function POST(req: Request) {
   const ua = req.headers.get("user-agent") ?? "";
   if (BOT.test(ua)) return new Response(null, { status: 204 });
   const body = await req.json().catch(() => null);
-  const path = clip(body?.path, 300);
+  const path = clip(body?.path, 300).replace(/^\/+/, "/"); // "//admin" is still an admin path
   const sessionId = clip(body?.sessionId, 40);
-  if (!path.startsWith("/") || path.startsWith("/admin") || !sessionId) return new Response(null, { status: 400 });
+  if (!path.startsWith("/") || path.toLowerCase().startsWith("/admin") || !sessionId) return new Response(null, { status: 400 });
   if (!(await allowSubmission(await db(), "view", clientIpFrom(req.headers), MAX_VIEWS_PER_HOUR))) return new Response(null, { status: 204 });
 
   let source = "";

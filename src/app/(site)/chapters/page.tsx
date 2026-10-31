@@ -4,6 +4,9 @@ import { Eyebrow, PageIntro } from "@/components/ui";
 import Icon from "@/components/Icon";
 import InView from "@/components/InView";
 import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { db } from "@/lib/db";
 import { chapter as c, org } from "@/lib/content";
 import ChapterRequestForm from "./ChapterRequestForm";
 
@@ -241,6 +244,49 @@ export default function Chapters() {
           </div>
         </div>
       </section>
+
+      <Suspense><OurChapters /></Suspense>
     </>
+  );
+}
+
+// Published, active chapters with their teams; phones stay private.
+async function OurChapters() {
+  await connection(); // live list, read per request
+  const rows = await (await db()).collection<{ name: string; city: string; province: string; leadership?: { position: string; name: string }[] }>("chapters")
+    .find({ published: true, status: "active" }, { projection: { name: 1, city: 1, province: 1, "leadership.position": 1, "leadership.name": 1 } })
+    .sort({ city: 1 }).toArray();
+  if (!rows.length) return null;
+  return (
+    <section className="bg-paper">
+      <div className="wrap py-20 md:py-24">
+        <div className="reveal flex flex-col items-center text-center">
+          <Eyebrow>Our chapters</Eyebrow>
+          <h2 className="mt-4 text-3xl font-extrabold md:text-5xl">Meet our city teams</h2>
+        </div>
+        <ul className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {rows.map((ch) => (
+            <li key={String(ch._id)} className="reveal rounded-2xl border border-rule bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-green hover:shadow-lg">
+              <div className="flex items-center gap-4">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-mint text-green"><Icon name="flag" className="h-6 w-6" /></span>
+                <div>
+                  <h3 className="text-lg font-bold">{ch.name}</h3>
+                  <p className="text-sm text-muted">{ch.city}, {ch.province}</p>
+                </div>
+              </div>
+              {ch.leadership?.length ? (
+                <ul className="mt-5 divide-y divide-rule border-t border-rule">
+                  {ch.leadership.map((l) => (
+                    <li key={l.position} className="flex justify-between gap-3 py-2 text-sm">
+                      <span className="text-muted">{l.position}</span><span className="text-right font-semibold">{l.name}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="mt-5 text-sm text-muted">Team details coming soon.</p>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }

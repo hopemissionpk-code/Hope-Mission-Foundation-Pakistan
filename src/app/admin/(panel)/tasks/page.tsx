@@ -5,6 +5,8 @@ import { allowedMoves, assignable, taskFilter, taskSort, taskSummary, type Task 
 import Board from "./Board";
 import { Badge, inputClass, listParams, PageHeader, Pagination } from "../ui";
 import { priorityLabels, statusLabels, taskStatuses } from "./options";
+import Form from "next/form";
+import { LivePopup } from "./forms";
 
 export const instant = false;
 export const metadata = { title: "Monthly Tasks" };
@@ -100,6 +102,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/admin/task
 
   return (
     <div className="grid gap-6">
+      {typeof sp.live === "string" && sp.live && <LivePopup title={sp.live.slice(0, 140)} />}
       <PageHeader title="Monthly Tasks" intro="Tasks you created or are assigned to. Central admins see every task." action={{ href: "/admin/tasks/new", label: "New task" }} />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
@@ -125,7 +128,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/admin/task
         </section>
       )}
 
-      <form className="flex flex-wrap items-center gap-2">
+      <Form id="list" action="/admin/tasks" scroll={false} className="scroll-mt-24 flex flex-wrap items-center gap-2">
         <input type="hidden" name="view" value={view} />
         <label className="sr-only" htmlFor="q">Search</label>
         <input id="q" name="q" defaultValue={q} placeholder="Search title, description or category" className={`${inputClass} max-w-xs`} />
@@ -154,7 +157,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/admin/task
           <option value="title">Title</option>
         </select>
         <button className="rounded-xl bg-navy px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-ink">Apply</button>
-      </form>
+      </Form>
 
       <nav aria-label="Task views" className="flex gap-1 rounded-lg border border-rule bg-white p-1 text-sm font-semibold sm:w-fit">
         {Object.entries(views).map(([k, l]) => (

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Icon from "@/components/Icon";
 
-export type NavItem = { href: string; label: string; group: string; icon: string; count?: number };
+export type NavItem = { href: string; label: string; group: string; icon: string; count?: number; pendingHref?: string };
 
 export default function AdminNav({ items }: { items: NavItem[] }) {
   const path = usePathname();
@@ -20,7 +20,8 @@ export default function AdminNav({ items }: { items: NavItem[] }) {
             {items.filter((i) => i.group === g).map((i) => (
               <li key={i.href}>
                 <Link
-                  href={i.href}
+                  // With something waiting, go straight to it.
+                  href={i.count && i.pendingHref ? i.pendingHref : i.href}
                   aria-current={active(i.href) ? "page" : undefined}
                   className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${active(i.href) ? "bg-white text-green-dark shadow-md shadow-black/10" : "text-white/80 hover:bg-white/10 hover:text-white"}`}
                 >

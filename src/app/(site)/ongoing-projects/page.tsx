@@ -23,7 +23,7 @@ async function Hero() {
         eyebrow: t.goal ? `Ongoing project · ${pkr(t.raised)} of ${pkr(t.goal)} raised` : "Ongoing project",
         title: t.title,
         text: t.text,
-        cta: { href: "/donate#donate-form", label: "Support this project" },
+        cta: { href: `/donate?project=${t.slug}#donate-form`, label: "Support this project" },
         photo: t.title,
         src: t.photo,
         cause: t.title,

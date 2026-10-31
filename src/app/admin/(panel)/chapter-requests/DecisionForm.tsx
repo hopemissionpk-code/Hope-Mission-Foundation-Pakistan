@@ -1,5 +1,6 @@
 "use client";
 
+import { askFirst } from "@/components/ConfirmPopup";
 import { useState } from "react";
 import { Field, inputClass } from "../ui";
 import { decideRequest } from "./actions";
@@ -22,7 +23,7 @@ export default function DecisionForm({ id }: { id: string }) {
       </Field>
       <button
         disabled={pending}
-        onClick={(e) => { if (choice !== "under_review" && !confirm(`${choice === "approved" ? "Approve" : "Reject"} this chapter request?`)) e.preventDefault(); }}
+        onClick={(e) => { if (choice !== "under_review") askFirst(e, `${choice === "approved" ? "Approve" : "Reject"} this chapter request?`, choice === "rejected"); }}
         className="rounded-xl bg-green px-4 py-2 text-sm font-bold text-white shadow-md shadow-green/20 transition hover:bg-green-dark disabled:opacity-60"
       >
         {pending ? "Saving…" : "Save decision"}

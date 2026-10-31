@@ -58,7 +58,7 @@ export default function ProjectSlider({ projects, targets, grid }: { projects: P
                     </div>
                     </>}
                     <Link
-                      href={target ? "/donate#donate-form" : `/donate?project=${p.slug}#donate-form`}
+                      href={`/donate?project=${p.slug}#donate-form`}
                       className="mt-6 flex items-center justify-center gap-2 rounded-full bg-navy px-5 py-3 text-sm font-bold text-white transition hover:bg-red"
                     >
                       {target ? "Support this target" : "Support this project"} <span className="transition-transform group-hover:translate-x-1" aria-hidden>→</span>

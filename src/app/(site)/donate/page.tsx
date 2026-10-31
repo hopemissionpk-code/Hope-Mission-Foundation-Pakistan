@@ -7,6 +7,7 @@ import { Eyebrow, PageIntro } from "@/components/ui";
 import Icon from "@/components/Icon";
 import { donationCauses, donationMethods, org } from "@/lib/content";
 import DonateForm from "./DonateForm";
+import { cachedTargets } from "@/components/Targets";
 
 export const metadata: Metadata = pageMeta({
   title: "Donate",
@@ -77,7 +78,7 @@ export default function Donate() {
             <p className="mt-1 text-sm text-muted">Fill this in after sending the money. Your receipt opens as soon as you submit.</p>
             {/* useSearchParams (project and amount preset) needs a Suspense boundary */}
             <Suspense>
-              <DonateForm causes={donationCauses.map(({ slug, title }) => ({ slug, title }))} methods={donationMethods} />
+              <DonateCauses />
             </Suspense>
           </div>
         </div>
@@ -110,4 +111,10 @@ export default function Donate() {
       </section>
     </>
   );
+}
+
+// Ongoing projects first, then the fixed causes.
+async function DonateCauses() {
+  const ongoing = (await cachedTargets()).map(({ slug, title }) => ({ slug, title }));
+  return <DonateForm causes={[...ongoing, ...donationCauses.map(({ slug, title }) => ({ slug, title }))]} methods={donationMethods} />;
 }

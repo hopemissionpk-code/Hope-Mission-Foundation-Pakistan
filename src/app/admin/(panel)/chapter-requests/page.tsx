@@ -7,6 +7,7 @@ import CityTable from "../chapters/CityTable";
 import { Badge, escapeRegex, inputClass, last30Group, listParams, PageHeader, Pagination, Panel, StatCards, trendStat } from "../ui";
 import { BarList, Donut, num } from "../analytics/charts";
 import { statusLabels } from "../applications/filters";
+import Form from "next/form";
 
 export const instant = false;
 export const metadata = { title: "City chapters & requests" };
@@ -18,7 +19,8 @@ export default async function ChapterRequestsPage({ searchParams }: PageProps<"/
   const { page, q, status } = listParams(sp);
   const filter: Filter<Document> = {};
   if (q) filter.$or = ["name", "email", "phone", "city"].map((f) => ({ [f]: { $regex: escapeRegex(q), $options: "i" } }));
-  if (status) filter.status = status;
+  if (status === "waiting") filter.status = { $in: ["pending", "under_review"] };
+  else if (status) filter.status = status;
 
   const col = (await db()).collection("chapterRequests");
   const [rows, total, open, [st], cities] = await Promise.all([
@@ -63,16 +65,17 @@ export default async function ChapterRequestsPage({ searchParams }: PageProps<"/
       </div>
       <CityTable rows={cities ?? []} showRequests />
       <h2 className="-mb-2 text-lg font-bold">All requests</h2>
-      <form className="flex flex-wrap gap-2">
+      <Form id="list" action="/admin/chapter-requests" scroll={false} className="scroll-mt-24 flex flex-wrap gap-2">
         <label className="sr-only" htmlFor="q">Search</label>
         <input id="q" name="q" defaultValue={q} placeholder="Name, email, phone or city" className={`${inputClass} max-w-xs`} />
         <label className="sr-only" htmlFor="status">Status</label>
         <select id="status" name="status" defaultValue={status} className={`${inputClass} w-auto!`}>
           <option value="">All statuses</option>
+          <option value="waiting">Waiting for approval</option>
           {Object.entries(statusLabels).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
         <button className="rounded-xl bg-navy px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-ink">Apply</button>
-      </form>
+      </Form>
 
       <div className="overflow-x-auto rounded-2xl border border-rule bg-white shadow-sm">
         <table className="w-full text-left text-sm">
@@ -82,7 +85,7 @@ export default async function ChapterRequestsPage({ searchParams }: PageProps<"/
           <tbody className="divide-y divide-rule">
             {rows.length === 0 && <tr><td colSpan={6} className="px-4 py-10 text-center text-muted">{q || status ? "Nothing matches these filters." : "No chapter requests yet."}</td></tr>}
             {rows.map((r) => (
-              <tr key={String(r._id)} className="relative cursor-pointer transition hover:bg-mint/40">
+              <tr key={String(r._id)} className={`relative cursor-pointer transition hover:bg-mint/40 ${r.status === "pending" || r.status === "under_review" ? "bg-amber-50 shadow-[inset_4px_0_0_var(--color-amber-400)]" : ""}`}>
                 <td className="px-4 py-3 font-semibold"><Link href={`/admin/chapter-requests/${r._id}`} className="text-green-dark after:absolute after:inset-0 after:content-[''] hover:underline">{r.name}</Link></td>
                 <td className="px-4 py-3">{r.city}</td>
                 <td className="px-4 py-3">{r.province}</td>

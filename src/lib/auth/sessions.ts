@@ -53,7 +53,12 @@ export async function attemptLogin(db: Db, email: string, password: string, ip: 
 
   const admin = await db.collection("admins").findOne({ email, active: true });
   // Same message for unknown email and wrong password, so accounts cannot be enumerated.
-  if (!admin || !(await verifyPassword(password, admin.passwordHash))) return { error: "Email or password is incorrect.", code: 401 } as const;
+  if (!admin || !(await verifyPassword(password, admin.passwordHash))) {
+    // Wrong passwords on a real account are audited (only an IP hash, never the password). Unknown emails are not:
+    // the auditLogs model requires an actorId. Locked-out (429) tries are not logged, which also caps the growth.
+    if (admin) await writeAudit(db, { _id: admin._id, email }, "auth.login_failed", undefined, { ipHash: who.ip });
+    return { error: "Email or password is incorrect.", code: 401 } as const;
+  }
 
   await attempts.deleteMany(who);
   const session = await startSession(db, admin._id);

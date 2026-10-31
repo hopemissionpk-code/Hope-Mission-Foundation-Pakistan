@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Form from "next/form";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { db } from "@/lib/db";
@@ -64,12 +65,12 @@ async function Donors({ searchParams }: { searchParams: PageProps<"/blood-donati
           </Link>
         ))}
       </div>
-      <form action="/blood-donation/need-blood#donors" className="mt-4 flex max-w-md gap-2">
+      <Form action="/blood-donation/need-blood" scroll={false} className="mt-4 flex max-w-md gap-2">
         {group && <input type="hidden" name="group" value={group} />}
         <label className="sr-only" htmlFor="donor-city">City</label>
         <input id="donor-city" name="city" defaultValue={city} placeholder="Filter by city, e.g. Lahore" className="flex-1 rounded-full border-2 border-rule bg-white px-5 py-2.5 outline-none focus:border-green" />
         <button className="rounded-full bg-navy px-6 py-2.5 text-sm font-bold text-white hover:bg-ink">Search</button>
-      </form>
+      </Form>
 
       {rows.length === 0 ? (
         <p className="mt-8 rounded-2xl bg-paper px-6 py-12 text-center text-muted">

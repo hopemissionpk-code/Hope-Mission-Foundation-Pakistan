@@ -2,6 +2,7 @@
 
 import SubmitSuccess from "@/components/SubmitSuccess";
 import { useActionState, useState } from "react";
+import { keepForm } from "@/lib/keepForm";
 import { useSearchParams } from "next/navigation";
 import { submitApplication } from "../../actions";
 import { useApi } from "@/lib/api-flags";
@@ -34,7 +35,7 @@ export default function ApplicationForm({ kind, departments }: { kind: "member" 
     return <SubmitSuccess>Your application has been received. Our team will review it and contact you on your phone or email.</SubmitSuccess>;
   }
   return (
-    <form action={action} className="grid gap-5 sm:grid-cols-2">
+    <form onSubmit={keepForm(action)} className="grid gap-5 sm:grid-cols-2">
       <input type="hidden" name="kind" value={kind} />
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
       <L label="Full name *" error={e.name}><input name="name" defaultValue={v.name} required pattern={rules.name.pattern} title={rules.name.message} maxLength={80} autoComplete="name" className={field} /></L>

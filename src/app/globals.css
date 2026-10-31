@@ -94,7 +94,21 @@ body {
   }
   .intro-left { animation-name: reveal-left; }
   .intro-right { animation-name: reveal-right; }
+  /* Form fields slide up one after another on load. */
+  .slide-up-children > * { animation: field-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .slide-up-children > :nth-child(2) { animation-delay: 0.27s; }
+  .slide-up-children > :nth-child(3) { animation-delay: 0.33s; }
+  .slide-up-children > :nth-child(4) { animation-delay: 0.39s; }
+  .slide-up-children > :nth-child(5) { animation-delay: 0.45s; }
+  .slide-up-children > :nth-child(6) { animation-delay: 0.51s; }
+  .slide-up-children > :nth-child(7) { animation-delay: 0.57s; }
+  .slide-up-children > :nth-child(8) { animation-delay: 0.63s; }
+  .slide-up-children > :nth-child(9) { animation-delay: 0.69s; }
+  .slide-up-children > :nth-child(10) { animation-delay: 0.75s; }
+  .slide-up-children > :nth-child(11) { animation-delay: 0.81s; }
+  .slide-up-children > :nth-child(12) { animation-delay: 0.87s; }
 }
+@keyframes field-up { from { opacity: 0; translate: 0 1.5rem; } }
 
 /* Word-by-word slide up; each word runs on its own view timeline, so a whole line rises together. */
 @keyframes reveal-word {
@@ -252,3 +266,9 @@ body {
 }
 
 @keyframes toast-in { from { opacity: 0; translate: 0 -1rem; } }
+
+/* Success pop-up entrance */
+@media (prefers-reduced-motion: no-preference) {
+  dialog.popup[open] { animation: popup-in 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+}
+@keyframes popup-in { from { opacity: 0; scale: 0.9; translate: 0 1rem; } }

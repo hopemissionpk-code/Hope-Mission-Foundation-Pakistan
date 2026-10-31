@@ -161,7 +161,7 @@ describe("POST /api/track", () => {
       assert.equal((await views()).length, flooded + 1, "another IP still counts");
     });
 
-    test("admin paths are never logged, whatever their case", { todo: "minor: '/Admin' and '//admin' pass the startsWith('/admin') check" }, async () => {
+    test("admin paths are never logged, whatever their case", async () => {
       await hit({ path: "/Admin/members", sessionId: "s" });
       await hit({ path: "//admin/members", sessionId: "s" });
       assert.equal((await views()).length, 0);

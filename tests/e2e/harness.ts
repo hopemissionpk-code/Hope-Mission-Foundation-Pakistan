@@ -243,6 +243,8 @@ export class Browser {
     const exited = gone ? Promise.resolve() : new Promise((r) => this.chrome.once("exit", r));
     this.chrome.kill();
     await exited;
-    rmSync(this.profile, { recursive: true, force: true, maxRetries: 5 });
+    // Chrome's helper processes can still be writing to the profile for a moment after it exits;
+    // a leftover temp folder must not turn a passing run into a failure.
+    try { rmSync(this.profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); } catch (e) { console.warn("e2e: could not remove the Chrome profile", e); }
   }
 }

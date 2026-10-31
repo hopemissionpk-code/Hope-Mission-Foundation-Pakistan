@@ -2,6 +2,7 @@
 
 import SubmitSuccess from "@/components/SubmitSuccess";
 import { useActionState } from "react";
+import { keepForm } from "@/lib/keepForm";
 import { submitContact } from "../actions";
 import { useApi } from "@/lib/api-flags";
 import { postForm } from "@/lib/api-form";
@@ -20,7 +21,7 @@ export default function ContactForm({ topics }: { topics: string[] }) {
   const e = state?.fieldErrors ?? {};
   if (state?.ok) return <div className="mt-8"><SubmitSuccess title="Thank you!">Your message has reached our team and we will get back to you soon.</SubmitSuccess></div>;
   return (
-            <form action={action} className="mt-8 grid gap-5 sm:grid-cols-2">
+            <form onSubmit={keepForm(action)} className="mt-8 grid gap-5 sm:grid-cols-2">
   {/* Honeypot: hidden from people, filled by bots */}
   <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
               <label className="grid gap-2 text-sm font-semibold">

@@ -6,6 +6,7 @@ import { trafficRangeKey } from "@/lib/admin/analytics";
 import TrafficCard, { TrafficSkeleton } from "../analytics/TrafficCard";
 import LocalTime from "./LocalTime";
 import { inputClass, listParams, PageHeader, Pagination } from "../ui";
+import Form from "next/form";
 
 export const instant = false;
 export const metadata = { title: "Visitors" };
@@ -77,14 +78,14 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/admin/v
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-extrabold">Visit details</h2>
-      <form className="flex flex-wrap gap-2">
+      <Form id="list" action="/admin/visitors" scroll={false} className="scroll-mt-24 flex flex-wrap gap-2">
         <label className="sr-only" htmlFor="days">Period</label>
         <select id="days" name="days" defaultValue={days} className={`${inputClass} w-auto!`}>
           {Object.entries(ranges).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
         <button className="rounded-xl bg-navy px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-ink">Apply</button>
         <input type="hidden" name="traffic" value={traffic} />
-      </form>
+      </Form>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">

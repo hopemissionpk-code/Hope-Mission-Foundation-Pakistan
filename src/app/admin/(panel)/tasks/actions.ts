@@ -16,7 +16,9 @@ export async function createTask(_prev: ActionState, form: FormData): Promise<Ac
   if ("error" in r) return { error: r.error, field: r.field };
   revalidatePath("/admin/tasks");
   updateTag("targets");
-  redirect("/admin/tasks");
+  // A public task goes live on the website: the list page shows a pop-up saying so.
+  const v = formValues(form);
+  redirect(v.public === "on" ? `/admin/tasks?live=${encodeURIComponent(String(v.title ?? "").trim().slice(0, 140))}` : "/admin/tasks");
 }
 
 export async function updateTask(id: string, _prev: ActionState, form: FormData): Promise<ActionState> {

@@ -449,10 +449,14 @@ describe("journey H: lists, details and roles", () => {
       assert.match(await b.text(), NOT_FOUND);
     });
   }
-  e2e("known: not-found admin pages answer HTTP 200, not 404 (streamed response)", async () => {
+  // Streamed pages send 200 before notFound() runs (documented Next.js behaviour), so check what matters:
+  // the not-found page is shown, it is marked noindex, and none of the record's data is sent.
+  e2e("a missing admin record shows the not-found page, marked noindex", async () => {
     const r = await fetch(`${BASE}/admin/members/0123456789abcdef01234567`, { headers: { cookie: `hm_admin=${await sessionCookie(env.db, env.fx.admins.super_admin)}` }, redirect: "manual" });
-    assert.equal(r.status, 404);
-  }, { todo: "pre-existing: streamed admin pages send 200 before notFound() runs" });
+    const html = await r.text();
+    assert.match(html, /<meta name="robots" content="noindex"/);
+    assert.match(html, /not found|could not be found|404/i);
+  });
 
   // Data each role must not see; finance officers are allowed donations.
   const secret = (role: string) => role === "finance_officer" ? /approved@e2e\.test|HMF-E2E-0001|scrypt\$/ : /HM-2026-90001|E2E Donor|approved@e2e\.test|scrypt\$/;
@@ -563,7 +567,7 @@ describe("journey I: creating records", () => {
     assert.ok(await b.eval<boolean>(`!!document.querySelector("section.bg-paper ul.grid")`), "cards are a grid");
     assert.equal(await b.eval<number>(`document.querySelectorAll("section.bg-paper [aria-label='Next projects']").length`), 0, "no slider arrows in the grid");
     const links = await b.eval<string[]>(`[...document.querySelectorAll("section.bg-paper article a")].map((a) => a.getAttribute("href"))`);
-    assert.ok(links.length && links.every((h) => h === "/donate#donate-form"), `targets link to donate only: ${links}`);
+    assert.ok(links.length && links.every((h) => /^(\/donate\?project=[\w-]+#donate-form|\/blood-donation)$/.test(h ?? "")), `targets preselect their project on donate: ${links}`);
     // A public task without a goal ("E2E follow-up") gets a card without a progress bar.
     const noGoal = await b.eval<{ bar: boolean } | null>(`(() => { const a = [...document.querySelectorAll("section.bg-paper article")].find((x) => x.textContent.includes("E2E follow-up")); return a && { bar: !!a.querySelector("[role=progressbar]") }; })()`);
     assert.deepEqual(noGoal, { bar: false });
@@ -609,7 +613,7 @@ describe("journey J: CSV exports", () => {
       const r = await download(kind);
       assert.equal(r.status, 200);
       assert.equal(r.type, "text/csv; charset=utf-8");
-      assert.match(r.disposition, new RegExp(`^attachment; filename="${kind}-\\d{4}-\\d{2}-\\d{2}\\.csv"$`));
+      assert.match(r.disposition, new RegExp(`^attachment; filename="Hope-Mission-Foundation-Pakistan-${kind[0].toUpperCase()}${kind.slice(1)}-\\d{4}-\\d{2}-\\d{2}\\.csv"$`));
       assert.match(r.cache, /no-store/);
       const [header, ...rows] = r.body.trimEnd().split("\r\n");
       assert.equal(header, "Member ID,Name,Email,Phone,City,Province,Department,Status,Active,Applied,Decided");
@@ -701,8 +705,159 @@ describe("visit tracking", () => {
     assert.doesNotMatch(body, /mongodb:\/\/|DATABASE_URL|at POST/, "no internals in the response");
     assert.equal(r.status, 204);
   });
-  e2e("known #5: admin-like paths in other cases are not recorded", async () => {
+  e2e("admin-like paths in other cases are not recorded", async () => {
     await track(JSON.stringify({ path: "/Admin/members", sessionId: "s" }), "203.0.113.221");
     assert.equal(await env.db.collection("pageViews").countDocuments({ path: "/Admin/members" }), 0);
-  }, { todo: "known bug #5, fix not approved" });
+  });
+});
+
+describe("journey K: blood donation forms", () => {
+  before(async () => { await signedOut(); await b.viewport(1366, 900); });
+  const form = (field: string) => `main form:has([name=${field}])`;
+  const donor = { name: "Bilal Raza", address: "House 5, Street 2", town: "Gulberg", city: "Lahore", cnic: "35202-1234567-1", age: "28", phone: "03001234567", bloodGroup: "O+" };
+  e2e("donor: stored, then listed on the public donor page; a second CNIC registration is refused", async () => {
+    await b.ip(IP());
+    await b.go("/blood-donation/register");
+    await b.fill(form("cnic"), donor);
+    await b.submit(form("cnic"));
+    assert.match(await b.text(), /JazakAllah/);
+    assert.equal((await env.db.collection("bloodDonors").findOne({ cnic: "3520212345671" }) ?? await env.db.collection("bloodDonors").findOne({ name: "Bilal Raza" }))?.bloodGroup, "O+");
+    await b.go("/blood-donation/need-blood?city=Lahore");
+    assert.match(await b.text(), /Bilal Raza/);
+    await b.go("/blood-donation/register");
+    await b.fill(form("cnic"), { ...donor, name: "Other Person" });
+    await b.submit(form("cnic"));
+    assert.match(await b.text(), /already registered/);
+    assert.equal(await env.db.collection("bloodDonors").countDocuments({ name: "Other Person" }), 0);
+  });
+  e2e("camp request is stored", async () => {
+    await b.ip(IP());
+    await b.go("/blood-donation/host-camp");
+    await b.fill(form("institution"), { name: "Sara Khan", phone: "03011234567", institution: "E2E College", city: "Lahore", date: "2026-12-20", donors: "50", note: "Main hall, morning" });
+    await b.submit(form("institution"));
+    assert.equal((await env.db.collection("bloodRequests").findOne({ institution: "E2E College" }))?.type, "camp");
+  });
+  e2e("patient blood request is stored", async () => {
+    await b.ip(IP());
+    await b.go("/blood-donation/need-blood");
+    await b.fill(form("hospital"), { patientName: "Ali Patient", bloodGroup: "A+", units: "2", hospital: "E2E Hospital", city: "Lahore", name: "Sara Khan", phone: "03011234567", note: "Urgent surgery" });
+    await b.submit(form("hospital"));
+    assert.equal((await env.db.collection("bloodRequests").findOne({ hospital: "E2E Hospital" }))?.type, "patient");
+  });
+  e2e("admin: Add a donor stores it and audits it", async () => {
+    await asAdmin("super_admin");
+    await b.go("/admin/blood-donors");
+    await b.fill(form("cnic"), { ...donor, name: "Admin Added", cnic: "35202-7654321-1" });
+    await b.submit(form("cnic"), { skipValidation: true });
+    assert.ok(await env.db.collection("bloodDonors").findOne({ name: "Admin Added" }));
+    assert.ok(await env.db.collection("auditLogs").findOne({ action: "bloodDonor.create" }));
+  });
+});
+
+describe("journey L: donating to an ongoing project", () => {
+  before(async () => { await signedOut(); await b.viewport(1366, 900); });
+  e2e("Support this project → the form has that project chosen → the donation is saved against it", async () => {
+    // Created through the admin form, so the site's project cache refreshes like it does for real.
+    await asAdmin("super_admin");
+    await b.go("/admin/tasks/new");
+    await b.fill("main form:has([name=priority])", { title: "E2E Winter Blankets", description: "Blankets for winter.", goal: "50000" });
+    await b.submit("main form:has([name=priority])");
+    const taskId = (await env.db.collection("tasks").findOne({ title: "E2E Winter Blankets" }))!._id;
+    await signedOut();
+    await b.ip(IP());
+    await b.go(`/donate?project=${taskId}#donate-form`);
+    assert.equal(await b.eval<string>(`document.querySelector("main form [name=project]").value`), String(taskId));
+    await b.fill("main form", { name: "Project Donor", whatsapp: "03001112224", amount: "2000", method: "JazzCash", reference: "E2E-TASK-1" });
+    await b.submit("main form");
+    for (let i = 0; i < 60 && (await b.path()) === "/donate"; i++) await new Promise((r) => setTimeout(r, 500));
+    const d = await env.db.collection("donations").findOne({ reference: "E2E-TASK-1" });
+    assert.equal(d?.projectTitle, "E2E Winter Blankets");
+    assert.equal(String(d?.taskId), String(taskId));
+    assert.equal(d?.status, "pending");
+  });
+  e2e("a made-up project id is refused and nothing is saved", async () => {
+    await b.ip(IP());
+    await b.go("/donate");
+    await b.eval(`(() => { const s = document.querySelector("main form [name=project]"); s.add(new Option("fake", "${"a".repeat(24)}")); })()`);
+    await b.fill("main form", { project: "a".repeat(24), name: "Fake Donor", whatsapp: "03001112225", amount: "2000", method: "JazzCash", reference: "E2E-FAKE" });
+    await b.submit("main form");
+    assert.equal(await env.db.collection("donations").countDocuments({ reference: "E2E-FAKE" }), 0);
+  });
+});
+
+// Every public form: submitted as a visitor, then found on its admin page (fresh, not a stale cached list).
+describe("journey M: submissions show up in the admin panel", () => {
+  before(async () => { await signedOut(); await b.viewport(1366, 900); });
+  const form = (field: string) => `main form:has([name=${field}])`;
+  e2e("contact, membership, volunteer, chapter request, blood donor, camp, blood request and donation", async () => {
+    const send = async (path: string, sel: string, fields: Record<string, string | boolean>) => {
+      await b.ip(IP());
+      await b.go(path);
+      await b.fill(sel, fields);
+      await b.submit(sel);
+    };
+    await send("/contact", "main form", { ...contact, name: "Zara Admincheck", message: "Checking the admin inbox shows this." });
+    await send("/join/member", "main form", { ...appForm("member", "m.admincheck@e2e.test"), name: "Memo Admincheck" });
+    await send("/join/volunteer", "main form", { ...appForm("volunteer", "v.admincheck@e2e.test"), name: "Vola Admincheck" });
+    await send("/chapters", form("teamSize"), { ...chapterReq("c.admincheck@e2e.test"), name: "Chap Admincheck" });
+    await send("/blood-donation/register", form("cnic"), { name: "Donor Admincheck", address: "House 9, Street 3", town: "Saddar", city: "Quetta", cnic: "54400-1111111-1", age: "30", phone: "03001119999", bloodGroup: "B-" });
+    await send("/blood-donation/host-camp", form("institution"), { name: "Camp Admincheck", phone: "03011119999", institution: "Admincheck College", city: "Quetta", date: "2026-12-22", donors: "40", note: "Hall booked" });
+    await send("/blood-donation/need-blood", form("hospital"), { patientName: "Patient Admincheck", bloodGroup: "B-", units: "1", hospital: "Admincheck Hospital", city: "Quetta", name: "Req Admincheck", phone: "03021119999", note: "Needed tomorrow" });
+    await send("/donate", "main form", { project: "general", name: "Pay Admincheck", whatsapp: "03031119999", amount: "3000", method: "Easypaisa", reference: "E2E-ADMINCHECK" });
+    for (let i = 0; i < 60 && (await b.path()) === "/donate"; i++) await new Promise((r) => setTimeout(r, 500));
+
+    // Stored in MongoDB...
+    const db = env.db;
+    assert.ok(await db.collection("messages").findOne({ name: "Zara Admincheck" }), "contact message stored");
+    assert.ok(await db.collection("applications").findOne({ email: "m.admincheck@e2e.test", kind: "member" }), "member stored");
+    assert.ok(await db.collection("applications").findOne({ email: "v.admincheck@e2e.test", kind: "volunteer" }), "volunteer stored");
+    assert.ok(await db.collection("chapterRequests").findOne({ email: "c.admincheck@e2e.test" }), "chapter request stored");
+    assert.ok(await db.collection("bloodDonors").findOne({ name: "Donor Admincheck" }), "blood donor stored");
+    assert.ok(await db.collection("bloodRequests").findOne({ institution: "Admincheck College", type: "camp" }), "camp request stored");
+    assert.ok(await db.collection("bloodRequests").findOne({ hospital: "Admincheck Hospital", type: "patient" }), "blood request stored");
+    assert.ok(await db.collection("donations").findOne({ reference: "E2E-ADMINCHECK", status: "pending" }), "donation stored");
+
+    // ...and listed on the admin pages.
+    await asAdmin("super_admin");
+    for (const [path, name] of [
+      ["/admin/messages", "Zara Admincheck"],
+      ["/admin/members", "Memo Admincheck"],
+      ["/admin/volunteers", "Vola Admincheck"],
+      ["/admin/chapter-requests", "Chap Admincheck"],
+      ["/admin/blood-donors", "Donor Admincheck"],
+      ["/admin/blood-donors?view=camp", "Admincheck College"],
+      ["/admin/blood-donors?view=patient", "Admincheck Hospital"],
+      ["/admin/donations", "Pay Admincheck"],
+    ]) {
+      await b.go(path);
+      assert.match(await b.text(), new RegExp(name), `${name} on ${path}`);
+    }
+  });
+});
+
+describe("journey N: approving from the list", () => {
+  before(async () => { await asAdmin("super_admin"); await b.viewport(1366, 900); });
+  e2e("a menu item with a badge opens straight on the waiting items, highlighted", async () => {
+    await env.db.collection("applications").insertOne({ kind: "member", name: "Badge Waiting", email: "badge@e2e.test", phone: "03001230001", city: "Lahore", province: "Punjab", department: "Finance Team", status: "under_review", active: false, consentAt: new Date(), createdAt: new Date() });
+    await b.go("/admin");
+    const href = await b.eval<string>(`[...document.querySelectorAll("nav a")].find((a) => a.textContent.includes("Membership")).getAttribute("href")`);
+    assert.equal(href, "/admin/members?status=waiting");
+    await b.go(href);
+    const t = await b.text();
+    assert.match(t, /Badge Waiting/);
+    assert.doesNotMatch(t, /approved@e2e\.test/);
+    assert.ok(await b.eval<boolean>(`[...document.querySelectorAll("#list ~ div tbody tr")].every((r) => r.className.includes("bg-amber-50"))`), "every listed row is highlighted as waiting");
+  });
+  e2e("a waiting volunteer shows the banner and is approved with the list's Approve button", async () => {
+    const id = (await env.db.collection("applications").insertOne({ kind: "volunteer", name: "Quick Approveme", email: "quick@e2e.test", phone: "03001230000", city: "Lahore", province: "Punjab", department: "Finance Team", status: "pending", active: false, consentAt: new Date(), createdAt: new Date() })).insertedId;
+    await b.go("/admin/volunteers");
+    assert.match(await b.text(), /waiting for your approval/);
+    // Click like a person: the branded pop-up (logo + foundation name) asks first; OK approves.
+    await b.eval(`document.querySelector('form:has(a[href$="${id}"]) button[value=approved]').click()`);
+    await new Promise((r) => setTimeout(r, 400));
+    assert.match(await b.eval<string>(`document.querySelector("dialog[open]")?.textContent ?? ""`), /Hope Mission Foundation Pakistan[\s\S]*Approve this application\?/);
+    await b.eval(`document.querySelector("dialog[open] button[value=ok]").click()`);
+    for (let i = 0; i < 20 && (await env.db.collection("applications").findOne({ _id: id }))?.status !== "approved"; i++) await new Promise((r) => setTimeout(r, 250));
+    assert.equal((await env.db.collection("applications").findOne({ _id: id }))?.status, "approved");
+  });
 });

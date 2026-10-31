@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/session";
 import { Badge, escapeRegex, inputClass, last30Group, listParams, PageHeader, Pagination, Panel, StatCards, trendStat } from "../ui";
 import { BarList, Donut, num } from "../analytics/charts";
+import Form from "next/form";
 
 export const instant = false;
 export const metadata = { title: "Contact messages" };
@@ -53,7 +54,7 @@ export default async function MessagesPage({ searchParams }: PageProps<"/admin/m
         ]} /></Panel>
       </div>
       <h2 className="-mb-2 text-lg font-bold">All messages</h2>
-      <form className="flex flex-wrap items-center gap-2">
+      <Form id="list" action="/admin/messages" scroll={false} className="scroll-mt-24 flex flex-wrap items-center gap-2">
         <label className="sr-only" htmlFor="q">Search</label>
         <input id="q" name="q" defaultValue={q} placeholder="Search name, email, topic or text" className={`${inputClass} max-w-xs`} />
         <label className="sr-only" htmlFor="status">Status</label>
@@ -63,7 +64,7 @@ export default async function MessagesPage({ searchParams }: PageProps<"/admin/m
         </select>
         <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="unread" value="1" defaultChecked={unread} className="h-4 w-4 accent-green" /> Unread only</label>
         <button className="rounded-xl bg-navy px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-ink">Apply</button>
-      </form>
+      </Form>
 
       <ul className="divide-y divide-rule overflow-hidden rounded-2xl border border-rule bg-white shadow-sm">
         {rows.length === 0 && <li className="px-4 py-10 text-center text-muted">No messages.</li>}

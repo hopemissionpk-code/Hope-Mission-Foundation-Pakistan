@@ -158,6 +158,14 @@ describe("lockout", () => {
     assert.ok("token" in (await attemptLogin(db, "admin@x.pk", PASSWORD, "203.0.113.5")));
   });
 
+  test("failed logins are audited without the password or raw IP", async () => {
+    await attemptLogin(db, "admin@x.pk", "s3cret-guess", "192.0.2.77");
+    const row = await db.collection("auditLogs").findOne({ action: "auth.login_failed", actorEmail: "admin@x.pk" });
+    assert.ok(row);
+    const text = JSON.stringify(row);
+    assert.ok(!text.includes("s3cret-guess") && !text.includes("192.0.2.77"));
+  });
+
   test("the window comes from a 900-second TTL on loginAttempts.at", async () => {
     const ttl = (await db.collection("loginAttempts").indexes()).find((i) => JSON.stringify(i.key) === '{"at":1}');
     assert.equal(ttl?.expireAfterSeconds, 900);

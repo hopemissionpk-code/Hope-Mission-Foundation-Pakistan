@@ -1,10 +1,13 @@
 "use client";
 
+import { askFirst } from "@/components/ConfirmPopup";
 import { useActionState, useState } from "react";
 import { priorityLabels, statusLabels, type TaskStatus } from "./options";
 import { Field, inputClass } from "../ui";
 import { commentTask, deleteTask, setTaskStatus, type ActionState } from "./actions";
 import { useKeptForm } from "../useKeptForm";
+import { useRouter } from "next/navigation";
+import SuccessPopup from "@/components/SuccessPopup";
 
 export type TaskValues = Partial<Record<"title" | "description" | "status" | "priority" | "assigneeId" | "dueDate" | "category" | "goal" | "raised" | "photo" | "version", string>> & { public?: boolean };
 type Admins = { id: string; name: string }[];
@@ -135,9 +138,19 @@ export function CommentForm({ id }: { id: string }) {
 export function DeleteTask({ id }: { id: string }) {
   const [state, action, pending] = useActionState(deleteTask.bind(null, id), undefined);
   return (
-    <form action={action} onSubmit={(e) => { if (!confirm("Delete this task permanently?")) e.preventDefault(); }} className="grid gap-2">
-      <button disabled={pending} className="w-full rounded-lg border border-red px-4 py-2 text-sm font-bold text-red hover:bg-red hover:text-white disabled:opacity-60">Delete task</button>
+    <form action={action} className="grid gap-2">
+      <button disabled={pending} onClick={(e) => askFirst(e, "Delete this task permanently?", true)} className="w-full rounded-lg border border-red px-4 py-2 text-sm font-bold text-red hover:bg-red hover:text-white disabled:opacity-60">Delete task</button>
       <Result state={state} />
     </form>
+  );
+}
+
+// After a public task is created: "it is live" pop-up; closing drops ?live so a refresh doesn't repeat it.
+export function LivePopup({ title }: { title: string }) {
+  const router = useRouter();
+  return (
+    <SuccessPopup title="Done!" onClose={() => router.replace("/admin/tasks", { scroll: false })}>
+      <strong className="text-navy">{title}</strong> is now live on the website as an ongoing project.
+    </SuccessPopup>
   );
 }

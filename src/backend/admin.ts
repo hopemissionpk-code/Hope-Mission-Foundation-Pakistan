@@ -15,7 +15,7 @@ import * as tasks from "../lib/admin/tasks.ts";
 import * as users from "../lib/admin/users.ts";
 import { can, type Permission } from "../lib/auth/roles.ts";
 import { chapterScope, type Admin } from "../lib/auth/scope.ts";
-import { toCsv } from "../lib/csv.ts";
+import { csvFilename, toCsv } from "../lib/csv.ts";
 import { escapeRegex, listParams } from "../lib/filters.ts";
 import { formValues } from "../lib/submissions.ts";
 import { requireAdmin } from "./auth.ts";
@@ -190,7 +190,7 @@ export function adminRoutes(db: Db) {
         ["Member ID", "Name", "Email", "Phone", "City", "Province", "Department", "Status", "Active", "Applied", "Decided"],
         rows.map((a) => [a.memberId, a.name, a.email, a.phone, a.city, a.province, a.department, statusLabels[a.status], a.status === "approved" ? (a.active ? "Yes" : "No") : "", a.createdAt, a.reviewedAt]),
       );
-      res.set({ "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${kind}s-${new Date().toISOString().slice(0, 10)}.csv"`, "Cache-Control": "no-store" }).send(csv);
+      res.set({ "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${csvFilename(kind === "member" ? "Members" : "Volunteers")}"`, "Cache-Control": "no-store" }).send(csv);
     });
 
     r.get(`${base}/:id`, auth(permission), async (req, res) => {

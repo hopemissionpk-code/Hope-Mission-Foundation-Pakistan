@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { keepForm } from "@/lib/keepForm";
 import { login } from "@/app/admin/actions";
 import { useApi } from "@/lib/api-flags";
 
@@ -27,7 +28,7 @@ const submit = useApi.auth ? postLogin : login;
 export default function LoginForm() {
   const [state, action, pending] = useActionState(submit, undefined);
   return (
-    <form action={action} className="mt-8 grid gap-5">
+    <form onSubmit={keepForm(action)} className="mt-8 grid gap-5">
       <label className="grid gap-1.5 text-sm font-semibold">
         Email
         <input name="email" type="email" required autoComplete="username" className="rounded-lg border border-rule px-3 py-2.5 font-normal focus:border-green focus:outline-none focus:ring-2 focus:ring-green/20" />

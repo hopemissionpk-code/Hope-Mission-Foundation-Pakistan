@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/auth/session";
 import { donationCauses } from "@/lib/content";
 import { Badge, daysAgo, escapeRegex, inputClass, last30Group, listParams, PageHeader, Pagination, Panel, StatCards, trendStat } from "../ui";
 import { BarList, Donut, num, pkr, shortLabel } from "../analytics/charts";
+import Form from "next/form";
 
 export const instant = false;
 export const metadata = { title: "Donations" };
@@ -68,7 +69,7 @@ export default async function DonationsPage({ searchParams }: PageProps<"/admin/
           </li>
         ))}
       </ul>
-      <form className="flex flex-wrap items-center gap-2">
+      <Form id="list" action="/admin/donations" scroll={false} className="scroll-mt-24 flex flex-wrap items-center gap-2">
         <label className="sr-only" htmlFor="q">Search</label>
         <input id="q" name="q" defaultValue={q} placeholder="Search name, WhatsApp, receipt or transaction ID" className={`${inputClass} max-w-xs`} />
         <label className="sr-only" htmlFor="status">Status</label>
@@ -82,7 +83,7 @@ export default async function DonationsPage({ searchParams }: PageProps<"/admin/
           {donationCauses.map((c) => <option key={c.slug} value={c.slug}>{c.title}</option>)}
         </select>
         <button className="rounded-xl bg-navy px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-ink">Apply</button>
-      </form>
+      </Form>
 
       <ul className="divide-y divide-rule overflow-hidden rounded-2xl border border-rule bg-white shadow-sm">
         {rows.length === 0 && <li className="px-4 py-10 text-center text-muted">No donations.</li>}

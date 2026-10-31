@@ -14,14 +14,14 @@ const api = (path: string, action: Action) => (useApi.blood ? postForm(`/api/v1$
 
 const cities = ["Karachi", "Lahore", "Islamabad", "Rawalpindi", "Faisalabad", "Multan", "Peshawar", "Quetta", "Hyderabad", "Gujranwala", "Sialkot", "Bahawalpur", "Sargodha", "Sukkur", "Larkana", "Abbottabad", "Mardan", "Gujrat", "Sahiwal", "Sheikhupura", "Rahim Yar Khan", "Jhang", "Dera Ghazi Khan", "Muzaffarabad", "Mirpur", "Gilgit", "Skardu"];
 
-const input = "w-full border-2 border-rule bg-white px-4 py-3 font-normal outline-none transition focus:border-green aria-[invalid=true]:border-red";
+const input = "w-full rounded-xl border border-rule bg-paper/60 px-4 py-3 font-normal shadow-inner shadow-black/[0.02] outline-none transition placeholder:text-muted/60 hover:border-red/40 focus:border-red focus:bg-white focus:ring-4 focus:ring-red/10 aria-[invalid=true]:border-red";
 
 type Action = (prev: PublicFormState, form: FormData) => Promise<PublicFormState>;
 
 function Field({ label, ur, required, error, wide, children }: { label: string; ur: string; required?: boolean; error?: string[]; wide?: boolean; children: React.ReactNode }) {
   return (
-    <label className={`grid gap-2 text-sm font-bold text-navy ${wide ? "sm:col-span-2" : ""}`}>
-      <span>{label} ( <span lang="ur">{ur}</span> ){required && " *"}</span>
+    <label className={`grid gap-1.5 text-sm font-semibold text-navy ${wide ? "sm:col-span-2" : ""}`}>
+      <span className="flex items-baseline justify-between gap-2"><span>{label}{required && <span className="text-red"> *</span>}</span><span lang="ur" dir="rtl" className="rounded-full bg-red/10 px-2.5 py-0.5 text-sm font-bold text-red">{ur}</span></span>
       {children}
       {error && <span role="alert" className="text-sm font-semibold text-red">{error[0]}</span>}
     </label>
@@ -39,12 +39,12 @@ function BloodForm({ submit, button, success, fields }: { submit: Action; button
   };
   if (state?.ok) return <SubmitSuccess title="JazakAllah!">{success}</SubmitSuccess>;
   return (
-    <form onSubmit={onSubmit} className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+    <form onSubmit={onSubmit} className="slide-up-children grid gap-x-6 gap-y-5 sm:grid-cols-2">
       {/* Honeypot: hidden from people, filled by bots */}
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
       {fields(state?.values ?? {}, state?.fieldErrors ?? {})}
       <div className="sm:col-span-2">
-        <button type="submit" disabled={pending} className="w-full rounded-md bg-red py-3.5 text-sm font-bold uppercase text-white transition hover:bg-red-bright disabled:opacity-60">
+        <button type="submit" disabled={pending} className="w-full rounded-full bg-gradient-to-r from-red to-red-bright py-4 text-sm font-bold uppercase tracking-wider text-white shadow-lg shadow-red/25 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-red/30 disabled:translate-y-0 disabled:opacity-60">
           {pending ? "Sending…" : button}
         </button>
         {state?.error && <p role="alert" className="mt-3 text-sm font-semibold text-red">{state.error}</p>}
@@ -106,10 +106,11 @@ const noteInput = (v: Record<string, string>, e: Record<string, string[] | undef
   <textarea name="note" defaultValue={v.note} required minLength={3} maxLength={1000} rows={3} placeholder={placeholder} aria-invalid={!!e.note} className={input} />
 );
 
-export function DonorForm() {
+// `submit` lets the admin panel reuse this form with its own action.
+export function DonorForm({ submit, success }: { submit?: Action; success?: string } = {}) {
   return (
     <>
-      <BloodForm submit={api("/blood-donors", submitBloodDonor)} button="Register as donor" success="You are now in our blood donor network. We will call you when a patient near you needs your blood group." fields={(v, e) => <>
+      <BloodForm submit={submit ?? api("/blood-donors", submitBloodDonor)} button={submit ? "Add donor" : "Register as donor"} success={success ?? "You are now in our blood donor network. We will call you when a patient near you needs your blood group."} fields={(v, e) => <>
         <Field label="Name" ur="نام" required error={e.name}>{nameInput("name", v, e)}</Field>
         <Field label="Address" ur="پتہ" required error={e.address}><input name="address" defaultValue={v.address} required minLength={5} maxLength={200} autoComplete="street-address" aria-invalid={!!e.address} className={input} /></Field>
         <Field label="Town" ur="قصبہ" required error={e.town}><input name="town" defaultValue={v.town} required minLength={2} maxLength={80} aria-invalid={!!e.town} className={input} /></Field>

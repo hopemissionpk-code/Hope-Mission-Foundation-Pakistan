@@ -11,6 +11,7 @@ import { can, roleLabels, type Permission } from "@/lib/auth/roles";
 import AdminNav, { type NavItem } from "./AdminNav";
 import ChartAnimator from "./ChartAnimator";
 import Toaster from "./Toaster";
+import ScrollToList from "./ScrollToList";
 
 // Every admin page reads the session per request, so navigation waits on the server.
 export const instant = false;
@@ -20,18 +21,18 @@ export const metadata: Metadata = { title: { default: "Admin", template: "%s · 
 const waiting = { $in: ["pending", "under_review"] };
 
 // "pending" counts what still needs action (same filters as the dashboard alert cards) for the nav badge.
-const nav: (Omit<NavItem, "count"> & { permission: Permission; pending?: { collection: string; filter: object }; hideFor?: Permission })[] = [
+const nav: (Omit<NavItem, "count"> & { permission: Permission; pending?: { collection: string; filter: object; href: string }; hideFor?: Permission })[] = [
   { href: "/admin", label: "Dashboard", group: "Overview", permission: "dashboard.view", icon: "grid" },
   { href: "/admin/analytics", label: "Analytics", group: "Overview", permission: "dashboard.view", icon: "chart" },
   { href: "/admin/visitors", label: "Visitors", group: "Overview", permission: "dashboard.view", icon: "eye" },
   { href: "/admin/tasks", label: "Monthly Tasks", group: "Overview", permission: "tasks.use", icon: "checklist" },
   { href: "/admin/chapters", label: "City chapters", group: "Manage", permission: "chapters.manage", hideFor: "chapters.approve", icon: "pin" },
-  { href: "/admin/chapter-requests", label: "City chapters", group: "Manage", permission: "chapters.approve", icon: "flag", pending: { collection: "chapterRequests", filter: { status: waiting } } },
-  { href: "/admin/members", label: "Membership", group: "Manage", permission: "members.manage", icon: "users", pending: { collection: "applications", filter: { kind: "member", status: waiting } } },
-  { href: "/admin/volunteers", label: "Volunteers", group: "Manage", permission: "volunteers.manage", icon: "heart", pending: { collection: "applications", filter: { kind: "volunteer", status: waiting } } },
-  { href: "/admin/blood-donors", label: "Blood donation", group: "Manage", permission: "volunteers.manage", icon: "heart", pending: { collection: "bloodRequests", filter: { status: "new" } } },
-  { href: "/admin/donations", label: "Donations", group: "Manage", permission: "donations.view", icon: "store", pending: { collection: "donations", filter: { status: "pending" } } },
-  { href: "/admin/messages", label: "Contact messages", group: "Manage", permission: "messages.manage", icon: "mail", pending: { collection: "messages", filter: { read: false, status: { $ne: "spam" } } } },
+  { href: "/admin/chapter-requests", label: "City chapters", group: "Manage", permission: "chapters.approve", icon: "flag", pending: { collection: "chapterRequests", filter: { status: waiting }, href: "/admin/chapter-requests?status=waiting" } },
+  { href: "/admin/members", label: "Membership", group: "Manage", permission: "members.manage", icon: "users", pending: { collection: "applications", filter: { kind: "member", status: waiting }, href: "/admin/members?status=waiting" } },
+  { href: "/admin/volunteers", label: "Volunteers", group: "Manage", permission: "volunteers.manage", icon: "heart", pending: { collection: "applications", filter: { kind: "volunteer", status: waiting }, href: "/admin/volunteers?status=waiting" } },
+  { href: "/admin/blood-donors", label: "Blood donation", group: "Manage", permission: "volunteers.manage", icon: "heart", pending: { collection: "bloodRequests", filter: { status: "new" }, href: "/admin/blood-donors?view=patient" } },
+  { href: "/admin/donations", label: "Donations", group: "Manage", permission: "donations.view", icon: "store", pending: { collection: "donations", filter: { status: "pending" }, href: "/admin/donations?status=pending" } },
+  { href: "/admin/messages", label: "Contact messages", group: "Manage", permission: "messages.manage", icon: "mail", pending: { collection: "messages", filter: { read: false, status: { $ne: "spam" } }, href: "/admin/messages?unread=1" } },
   { href: "/admin/users", label: "Admin users", group: "System", permission: "admins.manage", icon: "shield" },
   { href: "/admin/audit", label: "Audit log", group: "System", permission: "audit.view", icon: "clipboard" },
 ];
@@ -43,7 +44,11 @@ async function Shell({ children }: { children: React.ReactNode }) {
     ...n,
     // A failed count just hides the badge; it must not take the whole panel down.
     count: pending ? await d.collection(pending.collection).countDocuments(pending.filter).catch(() => 0) : 0,
+    pendingHref: pending?.href,
   })));
+  // Blood: open whichever request tab actually has the new ones.
+  const blood = items.find((i) => i.href === "/admin/blood-donors");
+  if (blood?.count && !(await d.collection("bloodRequests").countDocuments({ status: "new", type: "patient" }))) blood.pendingHref = "/admin/blood-donors?view=camp";
   const sidebar = (
     <>
       <Link href="/admin" className="flex items-center gap-3 px-3">
@@ -97,6 +102,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
     <>
       <ChartAnimator />
       <Toaster />
+      <Suspense><ScrollToList /></Suspense>
       <Suspense fallback={<div className="min-h-screen animate-pulse bg-paper" />}>
         <Shell>{children}</Shell>
       </Suspense>

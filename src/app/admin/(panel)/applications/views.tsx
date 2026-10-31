@@ -6,9 +6,10 @@ import { chapterScope, requireAdmin } from "@/lib/auth/session";
 import { can } from "@/lib/auth/roles";
 import { departments } from "@/lib/content";
 import { Badge, History, inputClass, last30Group, listParams, PageHeader, Pagination, Panel, StatCards, trendStat, type Stat } from "../ui";
-import { DecisionForm, EditForm, ActiveToggle } from "./forms";
+import { DecisionForm, EditForm, ActiveToggle, QuickApprove } from "./forms";
 import { BarList, Donut, num } from "../analytics/charts";
 import { buildFilter, statusLabels } from "./filters";
+import Form from "next/form";
 
 type Kind = "member" | "volunteer";
 const PAGE = 25;
@@ -36,14 +37,20 @@ export async function ApplicationsList({ kind, searchParams }: { kind: Kind; sea
   return (
     <div className="grid gap-6">
       <PageHeader title={m.title} intro={`${pending} application${pending === 1 ? "" : "s"} waiting for review. New applications arrive from the website form at /join/${kind}.`} />
+      {pending > 0 && status !== "waiting" && (
+        <Link href={`${m.base}?status=waiting`} className="flex items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-3 text-sm font-bold text-amber-900 shadow-sm hover:bg-amber-100">
+          <span>⏳ {pending} application{pending === 1 ? "" : "s"} waiting for your approval</span><span>Show them →</span>
+        </Link>
+      )}
       <TeamInsights kind={kind} base={m.base} stats={stats} />
-      <h2 className="-mb-2 text-lg font-bold">All applications</h2>
-      <form className="flex flex-wrap gap-2">
+      <h2 id="list" className="-mb-2 scroll-mt-24 text-lg font-bold">All applications</h2>
+      <Form action={m.base} scroll={false} className="flex flex-wrap gap-2">
         <label className="sr-only" htmlFor="q">Search</label>
         <input id="q" name="q" defaultValue={q} placeholder={kind === "member" ? "Name, email, phone, city or ID" : "Name, email, phone or city"} className={`${inputClass} max-w-xs`} />
         <label className="sr-only" htmlFor="status">Status</label>
         <select id="status" name="status" defaultValue={status} className={`${inputClass} w-auto!`}>
           <option value="">All statuses</option>
+          <option value="waiting">Waiting for approval</option>
           {Object.entries(statusLabels).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           <option value="active">Active</option><option value="inactive">Approved but inactive</option>
         </select>
@@ -54,7 +61,7 @@ export async function ApplicationsList({ kind, searchParams }: { kind: Kind; sea
         </select>
         <button className="rounded-xl bg-navy px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-ink">Apply</button>
         <a href={`${m.base}/export?${params}`} className="ml-auto rounded-lg border border-green px-4 py-2 text-sm font-bold text-green hover:bg-mint">Export CSV</a>
-      </form>
+      </Form>
 
       <div className="overflow-x-auto rounded-2xl border border-rule bg-white shadow-sm">
         <table className="w-full text-left text-sm">
@@ -64,7 +71,7 @@ export async function ApplicationsList({ kind, searchParams }: { kind: Kind; sea
           <tbody className="divide-y divide-rule">
             {rows.length === 0 && <tr><td colSpan={6} className="px-4 py-10 text-center text-muted">{q || status || department ? "Nothing matches these filters." : "No applications yet."}</td></tr>}
             {rows.map((r) => (
-              <tr key={String(r._id)} className="relative cursor-pointer transition hover:bg-mint/40">
+              <tr key={String(r._id)} className={`relative cursor-pointer transition hover:bg-mint/40 ${r.status === "pending" || r.status === "under_review" ? "bg-amber-50 shadow-[inset_4px_0_0_var(--color-amber-400)]" : ""}`}>
                 <td className="px-4 py-3 font-semibold"><Link href={`${m.base}/${r._id}`} className="text-green-dark after:absolute after:inset-0 after:content-[''] hover:underline">{r.name}</Link></td>
                 {kind === "member" && <td className="px-4 py-3 font-mono text-xs">{r.memberId ?? "—"}</td>}
                 <td className="px-4 py-3">{r.city}</td>
@@ -72,7 +79,7 @@ export async function ApplicationsList({ kind, searchParams }: { kind: Kind; sea
                 <td className="px-4 py-3">
                   <Badge value={statusLabels[r.status]?.toLowerCase() ?? r.status} />
                   {r.status === "approved" && <span className="ml-1"><Badge value={r.active ? "active" : "inactive"} /></span>}
-                  {(r.status === "pending" || r.status === "under_review") && <span className="ml-2 text-xs font-bold text-green">Review →</span>}
+                  {(r.status === "pending" || r.status === "under_review") && <QuickApprove kind={kind} id={String(r._id)} href={`${m.base}/${r._id}`} canApprove={kind === "volunteer" || can(me.role, "chapters.approve")} />}
                 </td>
                 <td className="px-4 py-3 text-muted">{r.createdAt.toLocaleDateString("en-PK")}</td>
               </tr>
@@ -197,7 +204,7 @@ function TeamInsights({ kind, base, stats }: { kind: Kind; base: string; stats: 
                   <tr key={d.name} className="relative transition hover:bg-mint/40">
                     <td className="py-2 pr-3 font-semibold"><Link href={`${base}?department=${encodeURIComponent(d.name)}`} className="after:absolute after:inset-0 after:content-[''] hover:text-green hover:underline">{d.name}</Link></td>
                     <td className={`px-3 py-2 text-right font-bold tabular-nums ${d.active ? "text-green" : "text-muted"}`}>{num(d.active)}</td>
-                    <td className={`px-3 py-2 text-right tabular-nums ${d.waiting ? "font-bold text-red" : "text-muted"}`}>{num(d.waiting)}</td>
+                    <td className={`px-3 py-2 text-right tabular-nums ${d.waiting ? "font-bold text-red" : "text-muted"}`}>{d.waiting ? <Link href={`${base}?status=waiting&department=${encodeURIComponent(d.name)}`} scroll={false} className="relative z-10 underline-offset-2 hover:underline">{num(d.waiting)}</Link> : num(d.waiting)}</td>
                     <td className="py-2 pl-3 text-right tabular-nums text-muted">{num(d.total)}</td>
                   </tr>
                 ))}

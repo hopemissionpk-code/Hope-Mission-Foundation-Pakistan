@@ -52,7 +52,7 @@ if (!process.argv.includes("--remove")) {
     else {
       chapterId = (await d.collection("chapters").insertOne({
         ...demo, name: `Hope Mission ${city}`, city, province, address: `Main Boulevard, ${city}`, phone: phone(++i), email: `${city.toLowerCase()}@hopemission.pk`,
-        status: "active", published: false, cityLock: city.toLowerCase(), establishedAt: at(120),
+        status: "active", published: true, cityLock: city.toLowerCase(), establishedAt: at(120),
         leadership: leadership.map(([position, name]) => ({ position, name, phone: phone(++i) })), updatedAt: at(3), createdAt: at(120),
       })).insertedId;
       // The request this chapter grew from.

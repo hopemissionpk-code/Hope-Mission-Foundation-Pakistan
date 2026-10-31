@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
-import { toCsv } from "@/lib/csv";
+import { csvFilename, toCsv } from "@/lib/csv";
 import { chapterScope, requireAdmin } from "@/lib/auth/session";
 import { buildFilter, statusLabels } from "./filters";
 
@@ -20,7 +20,7 @@ export async function exportCsv(kind: "member" | "volunteer", req: Request) {
   return new Response(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="${kind}s-${new Date().toISOString().slice(0, 10)}.csv"`,
+      "Content-Disposition": `attachment; filename="${csvFilename(kind === "member" ? "Members" : "Volunteers")}"`,
       "Cache-Control": "no-store",
     },
   });

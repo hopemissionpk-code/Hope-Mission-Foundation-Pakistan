@@ -2,6 +2,7 @@
 
 import SubmitSuccess from "@/components/SubmitSuccess";
 import { useActionState, useState } from "react";
+import { keepForm } from "@/lib/keepForm";
 import { useSearchParams } from "next/navigation";
 import { submitDonation } from "../actions";
 import { useApi } from "@/lib/api-flags";
@@ -36,7 +37,7 @@ function DonateForm({ causes, methods, project: presetProject, amount: presetAmo
   const [method, setMethod] = useState("");
   if (state?.ok) return <div className="mt-8"><SubmitSuccess>Your donation has been recorded.</SubmitSuccess></div>;
   return (
-    <form action={action} className="mt-6 grid gap-x-5 gap-y-4 sm:grid-cols-2">
+    <form onSubmit={keepForm(action)} className="mt-6 grid gap-x-5 gap-y-4 sm:grid-cols-2">
       {/* Honeypot: hidden from people, filled by bots */}
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
 
