@@ -118,6 +118,9 @@ const routes: [method: "get" | "post" | "patch" | "delete", path: string, permis
   ["get", "/donations", "donations.view"],
   ["get", `/donations/${NOPE}`, "donations.view"],
   ["patch", `/donations/${NOPE}`, "donations.verify", { status: "verified" }],
+  ["get", "/blood-donors", "volunteers.manage"],
+  ["get", "/blood-requests", "volunteers.manage"],
+  ["post", `/blood-requests/${NOPE}/handled`, "volunteers.manage"],
   ["get", "/users", "admins.manage"],
   ["post", "/users", "admins.manage", {}],
   ["patch", `/users/${NOPE}`, "admins.manage", {}],
@@ -214,6 +217,43 @@ describe("admin API: business rules and audit", () => {
   let db: Db, s: Seed, call: ReturnType<typeof api>;
   beforeEach(async () => { db = await freshDb(); s = await seed(db); call = api(db); });
   const audits = (action: string) => db.collection("auditLogs").find({ action }).toArray();
+
+  test("blood donation: lists filter by group and type, a request is handled once and audited", async () => {
+    await db.collection("bloodDonors").insertMany([
+      { name: "Ali Raza", address: "House 5", town: "Model Town", city: "Lahore", cnic: "4210112345671", age: 25, phone: "03001234567", bloodGroup: "O+", createdAt: now() },
+      { name: "Sara Khan", address: "House 9", town: "Gulshan", city: "Karachi", cnic: "4210112345672", age: 30, phone: "03001234568", bloodGroup: "B-", createdAt: now() },
+    ]);
+    const base = { name: "Ali Raza", phone: "03001234567", city: "Lahore", note: "Ward 3", status: "new", createdAt: now() };
+    const need = (await db.collection("bloodRequests").insertOne({ ...base, type: "patient", patientName: "Sara Khan", bloodGroup: "B-", units: 2, hospital: "Mayo" })).insertedId;
+    await db.collection("bloodRequests").insertOne({ ...base, type: "camp", institution: "GC Lahore", date: now(), donors: 50 });
+
+    const all = await call("get", "/blood-donors", s.cookies.project_manager);
+    assert.equal(all.status, 200);
+    assert.equal(all.body.total, 2);
+    const oPos = await call("get", "/blood-donors?group=O%2B", s.cookies.project_manager);
+    assert.deepEqual(oPos.body.rows.map((r: { name: string }) => r.name), ["Ali Raza"]);
+    assert.equal((await call("get", "/blood-donors?q=karachi", s.cookies.project_manager)).body.total, 1);
+    assert.equal((await call("get", "/blood-donors?group=%24ne", s.cookies.project_manager)).body.total, 2, "a junk group is ignored, not used as a query");
+
+    const needs = await call("get", "/blood-requests", s.cookies.project_manager);
+    assert.equal(needs.body.total, 1);
+    assert.equal(needs.body.rows[0].patientName, "Sara Khan");
+    assert.equal((await call("get", "/blood-requests?type=camp", s.cookies.project_manager)).body.rows[0].institution, "GC Lahore");
+
+    assert.equal((await call("post", `/blood-requests/${need}/handled`, s.cookies.finance_officer)).status, 403);
+    assert.equal((await call("post", `/blood-requests/${need}/handled`, s.cookies.project_manager)).status, 200);
+    assert.equal((await db.collection("bloodRequests").findOne({ _id: need }))?.status, "handled");
+    assert.equal((await call("post", `/blood-requests/${need}/handled`, s.cookies.project_manager)).status, 404, "already handled");
+    assert.equal((await call("post", "/blood-requests/xyz/handled", s.cookies.project_manager)).status, 404);
+    assert.equal((await audits("bloodRequest.handled")).length, 1);
+  });
+
+  test("blood donation: the database model rejects a donor with a bad blood group or age", async () => {
+    const donor = { name: "Ali Raza", address: "House 5", town: "Model Town", city: "Lahore", cnic: "4210112345679", age: 25, phone: "03001234567", bloodGroup: "O+", createdAt: now() };
+    await assert.rejects(db.collection("bloodDonors").insertOne({ ...donor, bloodGroup: "C+" }));
+    await assert.rejects(db.collection("bloodDonors").insertOne({ ...donor, age: 12 }));
+    await assert.rejects(db.collection("bloodDonors").insertOne({ ...donor, town: "" }));
+  });
 
   test("membership approval: central only, one member ID, decided once, audited", async () => {
     assert.equal((await call("post", `/members/${s.memberA}/decision`, s.cookies.chapter_manager, { status: "approved" })).status, 403);
