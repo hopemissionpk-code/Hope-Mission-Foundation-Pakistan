@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import HeroCarousel from "@/components/HeroCarousel";
-import Targets, { cachedTargets } from "@/components/Targets";
+import Targets, { bloodCard, cachedTargets } from "@/components/Targets";
 import { PageIntro } from "@/components/ui";
 import { pageMeta } from "@/lib/seo";
 
@@ -28,7 +28,16 @@ async function Hero() {
         src: t.photo,
         cause: t.title,
         options: ["One-time donation", "Monthly support"],
-      }))}
+      })).concat({
+        eyebrow: "Ongoing project · all year",
+        title: bloodCard.title,
+        text: bloodCard.text,
+        cta: { href: "/blood-donation", label: "Donate blood" },
+        photo: bloodCard.title,
+        src: bloodCard.photo,
+        cause: bloodCard.title,
+        options: ["One-time donation", "Monthly support"],
+      })}
     />
   );
 }

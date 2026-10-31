@@ -12,9 +12,13 @@ export async function cachedTargets() {
   return publicTargets(await db());
 }
 
+// Blood donation runs all year, so it is always listed with the month's targets (no goal bar: it is not a fundraising target).
+const blood = projects.find((p) => p.slug === "blood-donation")!;
+export const bloodCard = { slug: blood.slug, title: blood.title, text: blood.text, photo: blood.photo, goal: 0, raised: 0 };
+
 export default async function Targets({ grid }: { grid?: boolean }) {
   const targets = await cachedTargets();
-  if (!targets.length) return grid ? <p className="text-center text-muted">No ongoing projects right now. Please check back soon.</p> : <ProjectSlider projects={projects} />;
+  if (!targets.length) return <ProjectSlider projects={grid ? [bloodCard] : projects} grid={grid} />;
   const goal = targets.reduce((s, t) => s + t.goal, 0);
   const raised = targets.reduce((s, t) => s + t.raised, 0);
   return (
@@ -22,7 +26,7 @@ export default async function Targets({ grid }: { grid?: boolean }) {
       <p className="mb-8 text-center text-sm font-semibold text-navy">
         Total target <span className="font-extrabold">Rs {goal.toLocaleString("en-PK")}</span> · Raised <span className="font-extrabold text-green">Rs {raised.toLocaleString("en-PK")}</span>
       </p>
-      <ProjectSlider projects={targets} targets grid={grid} />
+      <ProjectSlider projects={[...targets, bloodCard]} targets grid={grid} />
     </>
   );
 }

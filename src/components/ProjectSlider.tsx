@@ -27,6 +27,8 @@ export default function ProjectSlider({ projects, targets, grid }: { projects: P
         className={grid ? "grid gap-6 sm:grid-cols-2 lg:grid-cols-3" : "-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-6 overflow-x-auto px-5 pb-10 pt-2 [scrollbar-width:none] md:mx-0 md:scroll-px-0 md:px-0 [&::-webkit-scrollbar]:hidden"}
       >
         {projects.map((p) => {
+          // Task-planner targets have no project page; a real project slug (blood donation) keeps its links.
+          const target = targets && p.slug !== "blood-donation";
           const pct = p.goal ? Math.round((p.raised / p.goal) * 100) : 0;
           return (
             <li key={p.slug} className={grid ? "" : "w-[82%] shrink-0 snap-start sm:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)] xl:w-[calc(25%-18px)]"}>
@@ -40,7 +42,7 @@ export default function ProjectSlider({ projects, targets, grid }: { projects: P
                   <h3 className="font-display text-2xl font-extrabold leading-snug text-navy">{p.title}</h3>
                   <p className="mt-3 text-[15px] font-medium leading-relaxed text-ink/80">
                     {p.text}{" "}
-                    {!targets && <Link href={projectHref(p.slug)} className="font-semibold text-green underline decoration-green/30 underline-offset-4 hover:decoration-green">
+                    {!target && <Link href={projectHref(p.slug)} className="font-semibold text-green underline decoration-green/30 underline-offset-4 hover:decoration-green">
                       Learn more
                     </Link>}
                   </p>
@@ -56,11 +58,16 @@ export default function ProjectSlider({ projects, targets, grid }: { projects: P
                     </div>
                     </>}
                     <Link
-                      href={targets ? "/donate#donate-form" : `/donate?project=${p.slug}#donate-form`}
+                      href={target ? "/donate#donate-form" : `/donate?project=${p.slug}#donate-form`}
                       className="mt-6 flex items-center justify-center gap-2 rounded-full bg-navy px-5 py-3 text-sm font-bold text-white transition hover:bg-red"
                     >
-                      {targets ? "Support this target" : "Support this project"} <span className="transition-transform group-hover:translate-x-1" aria-hidden>→</span>
+                      {target ? "Support this target" : "Support this project"} <span className="transition-transform group-hover:translate-x-1" aria-hidden>→</span>
                     </Link>
+                    {p.slug === "blood-donation" && (
+                      <Link href="/blood-donation" className="mt-3 flex items-center justify-center gap-2 rounded-full bg-red px-5 py-3 text-sm font-bold text-white transition hover:bg-red-bright">
+                        Donate blood <span aria-hidden>🩸</span>
+                      </Link>
+                    )}
                   </div>
                 </div>
               </article>
