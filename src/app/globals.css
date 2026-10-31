@@ -197,7 +197,7 @@ body {
   background-color: #fff5f5;
 }
 
-/* Admin panel: blurred warm photo behind frosted-glass cards. Scoped so the public site is untouched. */
+/* Admin panel: faded logo behind frosted-glass cards. Scoped so the public site is untouched. */
 .admin-glass {
   position: relative;
   isolation: isolate;
@@ -208,10 +208,13 @@ body {
   position: fixed;
   inset: -40px;
   z-index: -1;
+  /* Faded foundation logo in the middle of a soft green-cream wash. */
   background:
-    linear-gradient(rgb(255 250 240 / 0.55), rgb(255 250 240 / 0.7)),
-    url("/about-hero.jpeg") center / cover;
-  filter: blur(10px) saturate(130%);
+    linear-gradient(rgb(250 248 242 / 0.86), rgb(250 248 242 / 0.86)),
+    url("/logo.png") center / min(70vmin, 640px) no-repeat,
+    radial-gradient(circle at 20% 10%, rgb(0 109 54 / 0.12), transparent 50%),
+    radial-gradient(circle at 85% 90%, rgb(183 5 9 / 0.08), transparent 45%),
+    var(--color-paper);
 }
 .admin-glass main .bg-white {
   background-color: rgb(255 255 255 / 0.88);
