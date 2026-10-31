@@ -11,6 +11,8 @@ import { taskPriorities, taskStatuses, type TaskStatus } from "../../app/admin/(
 import { taskCommentSchema, taskSchema, taskStatusSchema } from "../schemas/admin.ts";
 import type { FormValues } from "../schemas/public.ts";
 import { fail, invalid, writeAudit, type Fail } from "./core.ts";
+import { compressToWebp } from "../images.ts";
+import { deleteImage, putImage, storageEnabled } from "../storage.ts";
 
 export type Task = {
   _id: ObjectId; title: string; description?: string; status: TaskStatus; priority: (typeof taskPriorities)[number]; category?: string;
@@ -41,14 +43,29 @@ export const allowedMoves = (me: Admin, t: Pick<Task, "creatorId" | "assigneeId"
 const dueAt = (d: string) => (d ? new Date(`${d}T23:59:59+05:00`) : undefined);
 const rupees = (n?: string) => (n ? Number(n) : undefined);
 // Saves an uploaded photo and returns its URL. Undefined: no new photo. A Fail: not a real JPEG.
+// Re-encoded to WebP (90-150 KB) by sharp, which also drops any non-image content. Stored in Supabase
+// Storage when configured, otherwise in MongoDB.
 async function savePhoto(db: Db, dataUrl?: string): Promise<Fail | string | undefined> {
   if (!dataUrl) return undefined;
   const bytes = Buffer.from(dataUrl.slice(dataUrl.indexOf(",") + 1), "base64");
   if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return fail("Photo must be a JPEG image.");
-  const { insertedId } = await db.collection("images").insertOne({ data: new Binary(bytes), type: "image/jpeg", createdAt: new Date() });
+  let webp: Buffer;
+  try {
+    webp = await compressToWebp(bytes);
+  } catch {
+    return fail("That photo could not be read. Try another image.");
+  }
+  if (storageEnabled()) return putImage(webp, "tasks");
+  const { insertedId } = await db.collection("images").insertOne({ data: new Binary(webp), type: "image/webp", createdAt: new Date() });
   return `/api/images/${insertedId}`;
 }
 const uploaded = (photo?: string) => photo?.match(/^\/api\/images\/([0-9a-f]{24})$/)?.[1];
+// Removes a photo this app stored, wherever it lives.
+async function removePhoto(db: Db, photo?: string) {
+  if (!photo) return;
+  if (uploaded(photo)) await db.collection("images").deleteOne({ _id: new ObjectId(uploaded(photo)) });
+  else await deleteImage(photo);
+}
 
 const taskDefaults = { description: "", assigneeId: "", dueDate: "", category: "", goal: "", raised: "", public: "" };
 
@@ -105,11 +122,11 @@ export async function updateTask(db: Db, me: Admin, id: string, v: FormValues): 
   const photo = newPhoto ?? (p.data.removePhoto === "on" ? undefined : t.photo);
   const res = await db.collection("tasks").updateOne({ _id: t._id, updatedAt: t.updatedAt }, changes({ title, description, status, priority, category, photo, goal: rupees(goal), raised: rupees(raised), public: p.data.public === "on", assigneeId, dueAt: dueAt(dueDate), updatedAt: new Date() }));
   if (!res.matchedCount) {
-    if (uploaded(newPhoto)) await db.collection("images").deleteOne({ _id: new ObjectId(uploaded(newPhoto)) });
+    if (typeof newPhoto === "string") await removePhoto(db, newPhoto);
     return fail("Someone else changed this task since you opened it. Reload to see their changes.", 409);
   }
   // The old upload is no longer used once replaced or removed.
-  if (photo !== t.photo && uploaded(t.photo)) await db.collection("images").deleteOne({ _id: new ObjectId(uploaded(t.photo)) });
+  if (photo !== t.photo) await removePhoto(db, t.photo);
   const changed = { photo: photo !== t.photo ? (photo ? "changed" : "removed") : undefined, raised: rupees(raised) !== t.raised ? rupees(raised) : undefined, status: status !== t.status ? status : undefined, assigneeId: String(assigneeId ?? "") !== String(t.assigneeId ?? "") ? String(assigneeId ?? "none") : undefined };
   await writeAudit(db, me, "task.update", `task:${id}`, changed);
   return { ok: "Saved." };
@@ -146,7 +163,7 @@ export async function deleteTask(db: Db, me: Admin, id: string): Promise<Fail | 
   if (!t) return fail("Task not found.", 404);
   if (!canEditAll(me, t)) return fail("Only the task's creator or a central admin can delete it.", 403);
   await db.collection("tasks").deleteOne({ _id: t._id });
-  if (uploaded(t.photo)) await db.collection("images").deleteOne({ _id: new ObjectId(uploaded(t.photo)) });
+  await removePhoto(db, t.photo);
   await writeAudit(db, me, "task.delete", `task:${id}`, { title: t.title });
   return { ok: "Deleted." };
 }

@@ -1,6 +1,14 @@
 import type { NextConfig } from "next";
 
 const dev = process.env.NODE_ENV !== "production";
+// Uploaded images live in Supabase Storage (public bucket); allow exactly that project's host, if set.
+const supabase = (() => {
+  try {
+    return process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL) : null;
+  } catch {
+    return null;
+  }
+})();
 // Everything (fonts, images, scripts) is served from our own origin; nothing is embedded from elsewhere.
 // shortcut: 'unsafe-inline' scripts, because nonces would force every public page to render per request
 // (losing static/PPR caching); upgrade to the nonce setup in docs/01-app/02-guides/content-security-policy.md if
@@ -9,7 +17,7 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  `img-src 'self' data: blob:${supabase ? ` ${supabase.origin}` : ""}`,
   "font-src 'self'",
   "connect-src 'self'",
   "object-src 'none'",
@@ -32,7 +40,10 @@ export const securityHeaders = [
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
-  images: { formats: ["image/avif", "image/webp"] },
+  images: {
+    formats: ["image/avif", "image/webp"],
+    remotePatterns: supabase ? [{ protocol: "https", hostname: supabase.hostname, pathname: "/storage/v1/object/public/**" }] : [],
+  },
   partialPrefetching: true,
   // Admin lists must show new rows quickly; the default keeps prefetched pages in the browser for 5 minutes.
   experimental: { staleTimes: { static: 30 }, serverActions: { bodySizeLimit: "2mb" } },

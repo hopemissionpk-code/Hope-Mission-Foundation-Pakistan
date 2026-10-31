@@ -8,6 +8,10 @@ import * as tasks from "../src/lib/admin/tasks.ts";
 import { applyModels } from "../src/lib/models.ts";
 import { taskSchema } from "../src/lib/schemas/admin.ts";
 import { testDb } from "./test-db.ts";
+import sharp from "sharp";
+
+// A real (tiny) JPEG; uploads are decoded and re-encoded, so fake JPEG headers no longer pass.
+const realJpeg = (n: number) => sharp({ create: { width: 8, height: 8, channels: 3, background: { r: n * 20, g: 80, b: 60 } } }).jpeg().toBuffer();
 
 let t: Awaited<ReturnType<typeof testDb>>;
 let n = 0;
@@ -99,26 +103,26 @@ describe("task CRUD", () => {
     await db.collection("tasks").deleteMany({});
   });
   test("deleting a task deletes its uploaded photo", async () => {
-    const id = await create(people.central, { title: "Photo task", photoData: `data:image/jpeg;base64,${Buffer.from([0xff, 0xd8, 0xff, 9]).toString("base64")}` });
+    const id = await create(people.central, { title: "Photo task", photoData: `data:image/jpeg;base64,${(await realJpeg(9)).toString("base64")}` });
     assert.equal(await db.collection("images").countDocuments(), 1);
     assert.ok(!failed(await tasks.deleteTask(db, people.central, id)));
     assert.equal(await db.collection("images").countDocuments(), 0);
   });
   test("a stale save is refused and stores no photo", async () => {
     const id = await create(people.central, { title: "Stale photo" });
-    const r = await tasks.updateTask(db, people.central, id, { title: "Stale photo", status: "todo", priority: "medium", version: "2000-01-01T00:00:00.000Z", photoData: `data:image/jpeg;base64,${Buffer.from([0xff, 0xd8, 0xff, 7]).toString("base64")}` });
+    const r = await tasks.updateTask(db, people.central, id, { title: "Stale photo", status: "todo", priority: "medium", version: "2000-01-01T00:00:00.000Z", photoData: `data:image/jpeg;base64,${(await realJpeg(7)).toString("base64")}` });
     assert.ok(failed(r));
     assert.equal(await db.collection("images").countDocuments(), 0);
     await db.collection("tasks").deleteMany({});
   });
   test("card photo: stored on create, replaced and removed with the old image deleted, non-JPEG rejected", async () => {
-    const jpeg = (n: number) => `data:image/jpeg;base64,${Buffer.from([0xff, 0xd8, 0xff, n]).toString("base64")}`;
+    const jpeg = async (n: number) => `data:image/jpeg;base64,${(await realJpeg(n)).toString("base64")}`;
     assert.ok(failed(await tasks.createTask(db, people.central, { title: "Bad photo", photoData: `data:image/jpeg;base64,${Buffer.from("<svg>").toString("base64")}` })));
-    const id = await create(people.central, { title: "With photo", photoData: jpeg(1) });
+    const id = await create(people.central, { title: "With photo", photoData: await jpeg(1) });
     const first = (await get(id))!.photo as string;
     assert.match(first, /^\/api\/images\/[0-9a-f]{24}$/);
     const edit = async (v: Record<string, string>) => tasks.updateTask(db, people.central, id, { title: "With photo", status: "todo", priority: "medium", ...v });
-    await edit({ photoData: jpeg(2) });
+    await edit({ photoData: await jpeg(2) });
     const second = (await get(id))!.photo as string;
     assert.notEqual(second, first);
     assert.equal(await db.collection("images").countDocuments(), 1);
