@@ -34,8 +34,9 @@ export default function Projects() {
                   </summary>
                   {p.details.slice(2).map((d) => <p key={d} className="mt-4">{d}</p>)}
                 </details>
-                <div className="mt-6">
+                <div className="mt-6 flex flex-wrap gap-3">
                   <Button href={`/donate?project=${p.slug}#donate-form`}>People need you – Donate now →</Button>
+                  {p.slug === "blood-donation" && <Button href="/blood-donation" variant="outline">Donate blood or find a donor →</Button>}
                 </div>
               </div>
             </li>
