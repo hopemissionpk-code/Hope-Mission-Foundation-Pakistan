@@ -10,6 +10,7 @@ import { checkIndexes, requiredIndexes } from "../src/backend/db.ts";
 import { can, roles } from "../src/lib/auth/roles.ts";
 import { createRequiredIndexes, testDb } from "./test-db.ts";
 import { signSessionJwt } from "../src/lib/auth/sessions.ts";
+import { mfaFor } from "./mfa-fixture.ts";
 
 const ORIGIN = "http://localhost:3000";
 const SECRET = "test-proxy-secret-0123456789abcdef";
@@ -20,7 +21,7 @@ before(async () => ({ db, stop } = await testDb("hope_mission_api_test")));
 after(() => stop?.());
 
 async function sessionFor(role: (typeof roles)[number], opts: { active?: boolean; expired?: boolean } = {}) {
-  const { insertedId } = await db.collection("admins").insertOne({ email: `${role}-${randomBytes(4).toString("hex")}@x.pk`, name: role, role, active: opts.active ?? true, passwordHash: "x", createdAt: new Date() });
+  const { insertedId } = await db.collection("admins").insertOne({ email: `${role}-${randomBytes(4).toString("hex")}@x.pk`, name: role, role, active: opts.active ?? true, passwordHash: "x", createdAt: new Date(), ...mfaFor(role) });
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + (opts.expired ? -1000 : 60_000));
   await db.collection("sessions").insertOne({ tokenHash: createHash("sha256").update(token).digest("hex"), adminId: insertedId, expiresAt, createdAt: new Date() });

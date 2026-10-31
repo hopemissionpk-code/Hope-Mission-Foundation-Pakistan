@@ -83,6 +83,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
             </summary>
             <div className="absolute right-0 z-20 mt-2 w-56 max-w-[calc(100vw-2rem)] rounded-xl border border-rule bg-white p-2 shadow-lg">
               <p className="truncate px-3 py-2 text-xs text-muted">{admin.email}</p>
+              <Link href="/admin/security" className="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-paper">Two-factor authentication</Link>
               {useApi.auth ? <LogoutButton /> : (
                 <form action={logout}>
                   <button className="w-full rounded-lg px-3 py-2 text-left text-sm font-semibold text-red hover:bg-paper">Sign out</button>

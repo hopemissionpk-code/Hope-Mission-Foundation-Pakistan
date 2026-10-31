@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import request from "supertest";
 import { ObjectId, type Db } from "mongodb";
+import { codeNow, mfaFor } from "./mfa-fixture.ts";
 import { createApp } from "../src/backend/app.ts";
 import { hashPassword } from "../src/lib/auth/password.ts";
 import { can, roles, type Permission, type Role } from "../src/lib/auth/roles.ts";
@@ -29,14 +30,15 @@ async function freshDb() {
   return db;
 }
 const addAdmin = async (db: Db, role: Role, extra: Record<string, unknown> = {}): Promise<ObjectId> =>
-  (await db.collection("admins").insertOne({ email: `${role}@x.pk`, name: role, role, active: true, passwordHash: hashed, createdAt: new Date(), ...extra })).insertedId;
+  (await db.collection("admins").insertOne({ email: `${role}@x.pk`, name: role, role, active: true, passwordHash: hashed, createdAt: new Date(), ...mfaFor(role), ...extra })).insertedId;
 
 function client(db: Db) {
   const app = createApp({ db, allowedOrigins: [ORIGIN], proxySecret: SECRET });
-  const login = (email: string, password = PASSWORD, origin: string | null = ORIGIN) => {
+  const login = async (email: string, password = PASSWORD, origin: string | null = ORIGIN, otp = codeNow()) => {
+    await db.collection("admins").updateOne({ email, "mfa.enabled": true }, { $set: { "mfa.lastStep": 0 } });
     let r = request(app).post("/api/v1/admin/login");
     if (origin) r = r.set("Origin", origin);
-    return r.send({ email, password });
+    return r.send({ email, password, otp });
   };
   const logout = (cookie?: string, origin: string | null = ORIGIN) => {
     let r = request(app).post("/api/v1/admin/logout");
@@ -157,7 +159,7 @@ describe("lockout", () => {
   test("a stranger's failures do not lock the admin out from another IP", async () => {
     for (let i = 0; i < 5; i++) await attemptLogin(db, "admin@x.pk", "wrong", "198.51.100.66");
     assert.equal(((await attemptLogin(db, "admin@x.pk", PASSWORD, "198.51.100.66")) as { code?: number }).code, 429);
-    assert.ok("token" in (await attemptLogin(db, "admin@x.pk", PASSWORD, "203.0.113.5")));
+    assert.ok("token" in (await attemptLogin(db, "admin@x.pk", PASSWORD, "203.0.113.5", codeNow())));
   });
 
   test("failed logins are audited without the password or raw IP", async () => {
@@ -315,7 +317,7 @@ describe("Next and Express sessions are interchangeable", () => {
     // The Next action is loginSchema + attemptLogin + cookie; run the same sequence both ways.
     const steps = ["wrong", "wrong", PASSWORD];
     for (const pw of steps) {
-      const viaAction = await attemptLogin(a, "admin@x.pk", pw, "203.0.113.1");
+      const viaAction = await attemptLogin(a, "admin@x.pk", pw, "203.0.113.1", codeNow());
       const viaApi = await api.login("admin@x.pk", pw);
       assert.equal(viaApi.body.error, "error" in viaAction ? viaAction.error : undefined);
     }
@@ -349,9 +351,10 @@ describe("resolved risks", () => {
     const db = await freshDb();
     await addAdmin(db, "admin");
     const app = createApp({ db, allowedOrigins: [ORIGIN], proxySecret: SECRET });
-    const viaHttps = await request(app).post("/api/v1/admin/login").set("Origin", ORIGIN).set("X-Forwarded-Proto", "https").send({ email: "admin@x.pk", password: PASSWORD });
+    const viaHttps = await request(app).post("/api/v1/admin/login").set("Origin", ORIGIN).set("X-Forwarded-Proto", "https").send({ email: "admin@x.pk", password: PASSWORD, otp: codeNow() });
     assert.match(sessionCookie(viaHttps).raw!, /; Secure;/);
-    const viaHttp = await request(app).post("/api/v1/admin/login").set("Origin", ORIGIN).send({ email: "admin@x.pk", password: PASSWORD });
+    await db.collection("admins").updateOne({ email: "admin@x.pk" }, { $set: { "mfa.lastStep": 0 } }); // a second login in the same 30 s step
+    const viaHttp = await request(app).post("/api/v1/admin/login").set("Origin", ORIGIN).send({ email: "admin@x.pk", password: PASSWORD, otp: codeNow() });
     assert.doesNotMatch(sessionCookie(viaHttp).raw!, /Secure/, "plain-http localhost keeps working");
   });
 });

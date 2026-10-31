@@ -13,9 +13,11 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 import { applyModels } from "../../src/lib/models.ts";
 import { hashPassword } from "../../src/lib/auth/password.ts";
 import { signSessionJwt } from "../../src/lib/auth/sessions.ts";
+import { mfaFor } from "../mfa-fixture.ts";
 
 // One random signing key per run, shared by the test server and the sessions seeded below.
 const JWT_SECRET = (process.env.JWT_SECRET = randomBytes(48).toString("base64url"));
+const MFA_ENCRYPTION_KEY = (process.env.MFA_ENCRYPTION_KEY = randomBytes(32).toString("base64"));
 import { roles, type Role } from "../../src/lib/auth/roles.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -49,7 +51,7 @@ export async function startEnv() {
   if (existsSync(join(dir, ".env"))) throw new Error("copy must not contain .env");
 
   // A production build once up front: no per-route compiling or HMR during the tests.
-  const env: NodeJS.ProcessEnv = { PATH: process.env.PATH, HOME: process.env.HOME, DATABASE_URL: uri, NEXT_TELEMETRY_DISABLED: "1", NODE_ENV: "production", JWT_SECRET };
+  const env: NodeJS.ProcessEnv = { PATH: process.env.PATH, HOME: process.env.HOME, DATABASE_URL: uri, NEXT_TELEMETRY_DISABLED: "1", NODE_ENV: "production", JWT_SECRET, MFA_ENCRYPTION_KEY };
   // Async, not execFileSync: a blocked event loop stops draining mongod's log pipe, and the build's queries hang.
   const build = spawn(join(dir, "node_modules/.bin/next"), ["build"], { cwd: dir, env, stdio: ["ignore", "pipe", "pipe"] });
   let buildLog = "";
@@ -87,7 +89,7 @@ async function seed(db: Db) {
   const chapter = await ins("chapters", { name: "E2E Lahore", city: "Lahore", province: "Punjab", status: "active", leadership: [], published: true, updatedAt: now, cityLock: "lahore" });
   const admins = {} as Record<Role, ObjectId>;
   const hash = await hashPassword(PASSWORD);
-  for (const role of roles) admins[role] = await ins("admins", { email: `${role}@e2e.test`, name: `E2E ${role}`, role, active: true, passwordHash: hash, createdAt: now, ...(role === "chapter_manager" ? { chapterId: chapter } : {}) });
+  for (const role of roles) admins[role] = await ins("admins", { email: `${role}@e2e.test`, name: `E2E ${role}`, role, active: true, passwordHash: hash, createdAt: now, ...mfaFor(role), ...(role === "chapter_manager" ? { chapterId: chapter } : {}) });
   const app = (extra: object) => ({ phone: "03001234567", city: "Lahore", province: "Punjab", department: "Finance Team", active: false, consentAt: now, createdAt: now, ...extra });
   return {
     chapter, admins,

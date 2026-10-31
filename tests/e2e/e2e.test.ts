@@ -7,6 +7,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ObjectId } from "mongodb";
 import { BASE, Browser, PASSWORD, sessionCookie, startEnv, type Env } from "./harness.ts";
+import { codeNow } from "../mfa-fixture.ts";
+import { currentStep, totp } from "../../src/lib/auth/mfa.ts";
 
 const ARTIFACTS = join(tmpdir(), "hope-mission-e2e");
 mkdirSync(ARTIFACTS, { recursive: true });
@@ -388,6 +390,38 @@ describe("journey G: authentication", () => {
     assert.match(await b.text(), /Too many failed attempts/);
     await b.login("project_manager@e2e.test");
     assert.equal(await b.path(), "/admin");
+  });
+});
+
+describe("two-factor authentication", () => {
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  e2e("a central admin needs the code after the password, then lands on the dashboard", async () => {
+    await b.clearCookies();
+    await env.db.collection("admins").updateOne({ email: "admin@e2e.test" }, { $set: { "mfa.lastStep": 0 } });
+    await b.login("admin@e2e.test");
+    assert.match(await b.path(), /^\/admin\/login/);
+    assert.ok(await b.eval<boolean>(`!!document.querySelector("input[name=otp]")`), "code field shown");
+    assert.equal(await b.cookie("hm_admin"), undefined, "no session before the code");
+    await b.fill("form", { email: "admin@e2e.test", password: PASSWORD, otp: codeNow() });
+    await b.submit("form");
+    assert.equal(await b.path(), "/admin");
+  });
+  e2e("a super admin without MFA is held on the setup page until they enrol", async () => {
+    const id = (await env.db.collection("admins").insertOne({ email: "fresh-super@e2e.test", name: "Fresh Super", role: "super_admin", active: true, passwordHash: "x", createdAt: new Date() })).insertedId;
+    await b.clearCookies();
+    await b.setCookie("hm_admin", await sessionCookie(env.db, id));
+    await b.go("/admin/members");
+    assert.equal(await b.path(), "/admin/security");
+    assert.match(await b.text(), /must use two-factor/);
+    await b.eval(`[...document.querySelectorAll("button")].find((x) => /Set up/.test(x.textContent)).click()`);
+    for (let i = 0; i < 50 && !(await b.eval<boolean>(`!!document.querySelector("form code")`)); i++) await sleep(100);
+    const secret = await b.eval<string>(`document.querySelector("form code").textContent`);
+    await b.fill("form", { code: totp(secret, currentStep()) });
+    await b.submit("form");
+    assert.match(await b.text(), /Two-factor authentication is on/);
+    assert.equal(await b.eval<number>(`document.querySelectorAll("[aria-label='Recovery codes'] li").length`), 10);
+    await b.go("/admin/members");
+    assert.equal(await b.path(), "/admin/members");
   });
 });
 

@@ -4,6 +4,8 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { Db, ObjectId } from "mongodb";
 import type { Role } from "./roles.ts";
+import { verifyPassword } from "./password.ts";
+import { writeAudit } from "../admin/core.ts";
 
 export const MFA_REQUIRED_ROLES: readonly Role[] = ["super_admin", "admin"];
 export const mfaRequired = (role: Role) => MFA_REQUIRED_ROLES.includes(role);
@@ -119,7 +121,7 @@ export async function startEnrollment(db: Db, me: Who): Promise<Fail | { secret:
 }
 
 // Turns MFA on once a code from the pending secret checks out; returns the recovery codes (shown once).
-export async function confirmEnrollment(db: Db, me: Who, code: string, writeAudit: AuditFn): Promise<Fail | { recoveryCodes: string[] }> {
+export async function confirmEnrollment(db: Db, me: Who, code: string): Promise<Fail | { recoveryCodes: string[] }> {
   const a = await db.collection("admins").findOne({ _id: me._id }, { projection: { mfa: 1 } });
   const pending = a?.mfa?.pending as { secret: string; at: Date } | undefined;
   if (a?.mfa?.enabled) return { error: "Two-factor authentication is already on." };
@@ -135,7 +137,7 @@ export async function confirmEnrollment(db: Db, me: Who, code: string, writeAudi
 }
 
 // Needs the password and a current code (or recovery code). Roles that must use MFA cannot turn it off.
-export async function disableMfa(db: Db, me: Who, password: string, code: string, verifyPassword: (pw: string, hash: string) => Promise<boolean>, writeAudit: AuditFn): Promise<Fail | { ok: string }> {
+export async function disableMfa(db: Db, me: Who, password: string, code: string): Promise<Fail | { ok: string }> {
   if (mfaRequired(me.role)) return { error: "Two-factor authentication is required for your role." };
   const a = await db.collection("admins").findOne({ _id: me._id });
   if (!a?.mfa?.enabled) return { error: "Two-factor authentication is already off." };
@@ -147,5 +149,3 @@ export async function disableMfa(db: Db, me: Who, password: string, code: string
   await writeAudit(db, me, "auth.mfa_disabled");
   return { ok: "Two-factor authentication is off." };
 }
-
-type AuditFn = (db: Db, actor: { _id: ObjectId; email: string }, action: string) => Promise<void>;

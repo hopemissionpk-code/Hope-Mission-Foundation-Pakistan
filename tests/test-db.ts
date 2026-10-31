@@ -5,6 +5,7 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 
 // Session JWTs need a signing secret; tests get a fresh random one, never the real .env value.
 process.env.JWT_SECRET ??= randomBytes(48).toString("base64url");
+process.env.MFA_ENCRYPTION_KEY ??= randomBytes(32).toString("base64");
 import { MongoClient, type Db } from "mongodb";
 import { requiredExpiry, requiredIndexes } from "../src/backend/db.ts";
 

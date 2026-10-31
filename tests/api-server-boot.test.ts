@@ -10,7 +10,7 @@ after(() => t?.stop());
 
 function boot(port: number): Promise<{ code: number | null; out: string; health?: unknown }> {
   return new Promise((resolve) => {
-    const p = spawn(process.execPath, ["src/backend/server.ts"], { env: { NODE_ENV: "test", PATH: process.env.PATH, DATABASE_URL: `${t.uri}hope_mission`, ALLOWED_ORIGINS: "http://localhost:3000", API_PROXY_SECRET: "x".repeat(32), JWT_SECRET: "j".repeat(32), PORT: String(port) } });
+    const p = spawn(process.execPath, ["src/backend/server.ts"], { env: { NODE_ENV: "test", PATH: process.env.PATH, DATABASE_URL: `${t.uri}hope_mission`, ALLOWED_ORIGINS: "http://localhost:3000", API_PROXY_SECRET: "x".repeat(32), JWT_SECRET: "j".repeat(32), MFA_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"), PORT: String(port) } });
     let out = "";
     p.stdout.on("data", async (d) => {
       out += d;

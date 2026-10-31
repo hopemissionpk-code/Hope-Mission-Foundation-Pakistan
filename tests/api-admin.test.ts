@@ -10,6 +10,7 @@ import { applyModels } from "../src/lib/models.ts";
 import * as appCore from "../src/lib/admin/applications.ts";
 import { saveChapter } from "../src/lib/admin/chapters.ts";
 import { signSessionJwt } from "../src/lib/auth/sessions.ts";
+import { mfaFor } from "./mfa-fixture.ts";
 import { updateDonation } from "../src/lib/admin/donations.ts";
 import { updateMessage } from "../src/lib/admin/messages.ts";
 import { testDb } from "./test-db.ts";
@@ -50,7 +51,7 @@ async function seed(db: Db) {
   const cookies = {} as Record<Role | "chapterless", string>;
   const ids = {} as Record<Role, ObjectId>;
   const session = async (role: Role, extra: Record<string, unknown> = {}) => {
-    const { insertedId } = await db.collection("admins").insertOne({ email: `${role}-${randomBytes(3).toString("hex")}@x.pk`, name: role, role, active: true, passwordHash: "x", createdAt: now(), ...extra });
+    const { insertedId } = await db.collection("admins").insertOne({ email: `${role}-${randomBytes(3).toString("hex")}@x.pk`, name: role, role, active: true, passwordHash: "x", createdAt: now(), ...mfaFor(role), ...extra });
     const token = randomBytes(32).toString("base64url");
     const expiresAt = new Date(Date.now() + 3_600_000);
     await db.collection("sessions").insertOne({ tokenHash: createHash("sha256").update(token).digest("hex"), adminId: insertedId, expiresAt, createdAt: now() });
