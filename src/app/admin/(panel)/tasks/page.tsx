@@ -7,7 +7,7 @@ import { Badge, inputClass, listParams, PageHeader, Pagination } from "../ui";
 import { priorityLabels, statusLabels, taskStatuses } from "./options";
 
 export const instant = false;
-export const metadata = { title: "Task planner" };
+export const metadata = { title: "Monthly Tasks" };
 const PAGE = 25;
 const BOARD_PAGE = 100;
 // A month is already a narrow range; this only guards against a runaway month.
@@ -100,7 +100,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/admin/task
 
   return (
     <div className="grid gap-6">
-      <PageHeader title="Task planner" intro="Tasks you created or are assigned to. Central admins see every task." action={{ href: "/admin/tasks/new", label: "New task" }} />
+      <PageHeader title="Monthly Tasks" intro="Tasks you created or are assigned to. Central admins see every task." action={{ href: "/admin/tasks/new", label: "New task" }} />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
         {cards.map((c) => (
