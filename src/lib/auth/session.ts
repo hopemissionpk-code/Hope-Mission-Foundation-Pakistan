@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { can, type Permission } from "@/lib/auth/roles";
+import { mfaRequired } from "@/lib/auth/mfa";
 import type { Admin } from "@/lib/auth/scope";
 import { endSession, SESSION_COOKIE, sessionAdmin } from "@/lib/auth/sessions";
 
@@ -27,10 +28,12 @@ export const currentAdmin = cache(async (): Promise<Admin | null> => {
   return sessionAdmin(await db(), token);
 });
 
-// Call at the top of every admin page and server action.
-export async function requireAdmin(permission: Permission = "dashboard.view"): Promise<Admin> {
+// Call at the top of every admin page and server action. Roles that must use MFA are sent to set it up
+// first; only the setup page itself passes { mfaSetup: true }.
+export async function requireAdmin(permission: Permission = "dashboard.view", opts: { mfaSetup?: boolean } = {}): Promise<Admin> {
   const admin = await currentAdmin();
   if (!admin) redirect("/admin/login");
+  if (!opts.mfaSetup && mfaRequired(admin.role) && !admin.mfa?.enabled) redirect("/admin/security");
   if (!can(admin.role, permission)) redirect("/admin?denied=1");
   return admin;
 }

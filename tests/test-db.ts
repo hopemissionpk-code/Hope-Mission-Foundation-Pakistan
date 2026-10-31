@@ -1,6 +1,10 @@
 // Every database test goes through here: an in-memory MongoDB started for the test run.
 // It never reads DATABASE_URL, so tests cannot reach the live database.
+import { randomBytes } from "node:crypto";
 import { MongoMemoryServer } from "mongodb-memory-server";
+
+// Session JWTs need a signing secret; tests get a fresh random one, never the real .env value.
+process.env.JWT_SECRET ??= randomBytes(48).toString("base64url");
 import { MongoClient, type Db } from "mongodb";
 import { requiredExpiry, requiredIndexes } from "../src/backend/db.ts";
 

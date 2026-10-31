@@ -9,6 +9,7 @@ import { requireAdmin } from "../src/backend/auth.ts";
 import { checkIndexes, requiredIndexes } from "../src/backend/db.ts";
 import { can, roles } from "../src/lib/auth/roles.ts";
 import { createRequiredIndexes, testDb } from "./test-db.ts";
+import { signSessionJwt } from "../src/lib/auth/sessions.ts";
 
 const ORIGIN = "http://localhost:3000";
 const SECRET = "test-proxy-secret-0123456789abcdef";
@@ -23,7 +24,7 @@ async function sessionFor(role: (typeof roles)[number], opts: { active?: boolean
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + (opts.expired ? -1000 : 60_000));
   await db.collection("sessions").insertOne({ tokenHash: createHash("sha256").update(token).digest("hex"), adminId: insertedId, expiresAt, createdAt: new Date() });
-  return `hm_admin=${token}`;
+  return `hm_admin=${signSessionJwt(token, insertedId, expiresAt)}`;
 }
 
 describe("express skeleton", () => {

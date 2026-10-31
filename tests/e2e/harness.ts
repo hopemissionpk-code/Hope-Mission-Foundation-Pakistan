@@ -12,6 +12,10 @@ import { MongoClient, type Db, type ObjectId } from "mongodb";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { applyModels } from "../../src/lib/models.ts";
 import { hashPassword } from "../../src/lib/auth/password.ts";
+import { signSessionJwt } from "../../src/lib/auth/sessions.ts";
+
+// One random signing key per run, shared by the test server and the sessions seeded below.
+const JWT_SECRET = (process.env.JWT_SECRET = randomBytes(48).toString("base64url"));
 import { roles, type Role } from "../../src/lib/auth/roles.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -45,7 +49,7 @@ export async function startEnv() {
   if (existsSync(join(dir, ".env"))) throw new Error("copy must not contain .env");
 
   // A production build once up front: no per-route compiling or HMR during the tests.
-  const env: NodeJS.ProcessEnv = { PATH: process.env.PATH, HOME: process.env.HOME, DATABASE_URL: uri, NEXT_TELEMETRY_DISABLED: "1", NODE_ENV: "production" };
+  const env: NodeJS.ProcessEnv = { PATH: process.env.PATH, HOME: process.env.HOME, DATABASE_URL: uri, NEXT_TELEMETRY_DISABLED: "1", NODE_ENV: "production", JWT_SECRET };
   // Async, not execFileSync: a blocked event loop stops draining mongod's log pipe, and the build's queries hang.
   const build = spawn(join(dir, "node_modules/.bin/next"), ["build"], { cwd: dir, env, stdio: ["ignore", "pipe", "pipe"] });
   let buildLog = "";
@@ -103,8 +107,9 @@ async function seed(db: Db) {
 // Seeds a session directly (for role checks that don't need the login page).
 export async function sessionCookie(db: Db, adminId: ObjectId) {
   const token = randomBytes(32).toString("base64url");
-  await db.collection("sessions").insertOne({ tokenHash: createHash("sha256").update(token).digest("hex"), adminId, expiresAt: new Date(Date.now() + 3600e3), createdAt: new Date() });
-  return token;
+  const expiresAt = new Date(Date.now() + 3600e3);
+  await db.collection("sessions").insertOne({ tokenHash: createHash("sha256").update(token).digest("hex"), adminId, expiresAt, createdAt: new Date() });
+  return signSessionJwt(token, adminId, expiresAt);
 }
 
 // ---------- browser ----------

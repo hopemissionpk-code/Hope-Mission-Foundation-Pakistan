@@ -11,10 +11,10 @@ export function authRoutes(db: Db, ipOf: (req: express.Request) => string) {
   const r = express.Router();
 
   r.post("/login", async (req, res) => {
-    const p = loginSchema.safeParse({ email: req.body?.email, password: req.body?.password });
+    const p = loginSchema.safeParse({ email: req.body?.email, password: req.body?.password, otp: req.body?.otp });
     if (!p.success) return res.status(400).json({ error: "Enter a valid email and password." });
-    const result = await attemptLogin(db, p.data.email, p.data.password, ipOf(req));
-    if ("error" in result) return res.status(result.code).json({ error: result.error });
+    const result = await attemptLogin(db, p.data.email, p.data.password, ipOf(req), p.data.otp);
+    if ("error" in result) return res.status(result.code).json({ error: result.error, ...("mfaRequired" in result && { mfaRequired: true }) });
     // The token travels only in the httpOnly cookie, never in the body.
     // Secure whenever the site was reached over HTTPS, not only when NODE_ENV says production.
     const https = req.secure || req.get("x-forwarded-proto") === "https" || process.env.NODE_ENV === "production";

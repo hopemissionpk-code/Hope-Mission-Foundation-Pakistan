@@ -3,6 +3,7 @@ import { requireAdmin, type Admin } from "@/lib/auth/session";
 import { roleLabels, roles } from "@/lib/auth/roles";
 import { updateAdmin } from "./actions";
 import CreateAdminForm from "./CreateAdminForm";
+import { adminSecretsProjection } from "@/lib/auth/mfa";
 
 // Every admin page reads the session per request, so navigation waits on the server.
 export const instant = false;
@@ -12,7 +13,7 @@ export default async function UsersPage() {
   const me = await requireAdmin("admins.manage");
   const d = await db();
   const [admins, chapterDocs] = await Promise.all([
-    d.collection<Admin & { lastLoginAt?: Date }>("admins").find({}, { projection: { passwordHash: 0 } }).sort({ createdAt: 1 }).limit(200).toArray(),
+    d.collection<Admin & { lastLoginAt?: Date }>("admins").find({}, { projection: adminSecretsProjection }).sort({ createdAt: 1 }).limit(200).toArray(),
     d.collection("chapters").find({}, { projection: { name: 1 } }).sort({ name: 1 }).limit(500).toArray(),
   ]);
   const chapters = chapterDocs.map((c) => ({ id: String(c._id), name: c.name as string }));

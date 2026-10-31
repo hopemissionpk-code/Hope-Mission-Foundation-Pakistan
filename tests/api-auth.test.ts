@@ -2,11 +2,11 @@ import { after, before, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import request from "supertest";
-import type { Db, ObjectId } from "mongodb";
+import { ObjectId, type Db } from "mongodb";
 import { createApp } from "../src/backend/app.ts";
 import { hashPassword } from "../src/lib/auth/password.ts";
 import { can, roles, type Permission, type Role } from "../src/lib/auth/roles.ts";
-import { attemptLogin, sessionAdmin, startSession } from "../src/lib/auth/sessions.ts";
+import { attemptLogin, sessionAdmin, signSessionJwt, startSession, verifySessionJwt } from "../src/lib/auth/sessions.ts";
 import { applyModels } from "../src/lib/models.ts";
 import { createRequiredIndexes, testDb } from "./test-db.ts";
 
@@ -54,6 +54,8 @@ const sessionCookie = (res: request.Response) => {
 };
 const tokenOf = (cookie: string) => decodeURIComponent(cookie.slice("hm_admin=".length));
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+// The database stores the hash of the random session id inside the JWT, never the JWT itself.
+const sidHash = (jwt: string) => sha(verifySessionJwt(jwt)!.sid);
 
 describe("login", () => {
   let db: Db, api: ReturnType<typeof client>;
@@ -64,13 +66,13 @@ describe("login", () => {
     assert.equal(r.status, 200);
     assert.deepEqual(r.body, { ok: true });
     const { raw, cookie } = sessionCookie(r);
-    assert.match(raw!, /^hm_admin=[\w-]{43}; Path=\/; Expires=[^;]+; HttpOnly; SameSite=Lax$/);
+    assert.match(raw!, /^hm_admin=[\w-]+\.[\w-]+\.[\w-]{43}; Path=\/; Expires=[^;]+; HttpOnly; SameSite=Lax$/);
     const expires = new Date(raw!.match(/Expires=([^;]+)/)![1]).getTime();
     assert.ok(Math.abs(expires - (Date.now() + 8 * 3600e3)) < 5000, "expires in 8 hours");
     const sessions = await db.collection("sessions").find().toArray();
     assert.equal(sessions.length, 1);
     assert.deepEqual(Object.keys(sessions[0]).sort(), ["_id", "adminId", "createdAt", "expiresAt", "tokenHash"]);
-    assert.equal(sessions[0].tokenHash, sha(tokenOf(cookie!)));
+    assert.equal(sessions[0].tokenHash, sidHash(tokenOf(cookie!)));
     assert.ok((await db.collection("admins").findOne({ email: "admin@x.pk" }))?.lastLoginAt instanceof Date);
     assert.equal(await db.collection("auditLogs").countDocuments({ action: "auth.login", actorEmail: "admin@x.pk" }), 1);
   });
@@ -203,10 +205,33 @@ describe("logout and sessions", () => {
 
   test("missing, malformed, fake and expired cookies are 401", async () => {
     const { token } = await startSession(db, adminId);
-    await db.collection("sessions").updateOne({ tokenHash: sha(token) }, { $set: { expiresAt: new Date(Date.now() - 1000) } });
+    await db.collection("sessions").updateOne({ tokenHash: sidHash(token) }, { $set: { expiresAt: new Date(Date.now() - 1000) } });
     for (const cookie of [undefined, "hm_admin=%", "hm_admin=%E0%A4%A", "hm_admin=fake-token", `hm_admin=${token}`]) {
       assert.equal((await api.get("/me", cookie)).status, 401, String(cookie));
     }
+  });
+
+  test("session JWT: valid one verifies; forged, tampered, alg:none and expired ones are refused", async () => {
+    const { token } = await startSession(db, adminId);
+    const c = verifySessionJwt(token)!;
+    assert.equal(c.sub, String(adminId));
+    assert.equal((await api.get("/me", `hm_admin=${token}`)).status, 200);
+    const [h, p, s] = token.split(".");
+    const claims = JSON.parse(Buffer.from(p, "base64url").toString());
+    const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
+    const forged = [
+      `${h}.${b64({ ...claims, sub: String(new ObjectId()) })}.${s}`, // payload changed, old signature
+      `${b64({ alg: "none", typ: "JWT" })}.${p}.`, // unsigned
+      `${h}.${p}.${s.slice(0, -2)}xx`, // signature altered
+      `${token}.extra`,
+      signSessionJwt(c.sid, adminId, new Date(Date.now() - 1000)), // genuine but expired
+    ];
+    for (const jwt of forged) {
+      assert.equal(verifySessionJwt(jwt), null, jwt);
+      assert.equal((await api.get("/me", `hm_admin=${jwt}`)).status, 401, jwt);
+    }
+    // Signed with the right key for another admin's id: the session record does not match, so still refused.
+    assert.equal((await api.get("/me", `hm_admin=${signSessionJwt(c.sid, new ObjectId(), new Date(Date.now() + 60_000))}`)).status, 401);
   });
 
   test("an admin deactivated after signing in is refused on the next request", async () => {
@@ -263,7 +288,7 @@ describe("no secrets in responses", () => {
     for (const p of ["/me", "/users", "/dashboard", "/audit"]) bodies.push((await api.get(p, cookie)).text);
     for (const b of bodies) {
       assert.ok(!b.includes("passwordHash") && !b.includes("scrypt$"), "no password hash");
-      assert.ok(!b.includes("tokenHash") && !b.includes(sha(token)), "no token hash");
+      assert.ok(!b.includes("tokenHash") && !b.includes(sidHash(token)), "no token hash");
       assert.ok(!b.includes(token), "no raw token");
     }
   });

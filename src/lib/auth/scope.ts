@@ -2,7 +2,7 @@
 import type { ObjectId } from "mongodb";
 import type { Role } from "./roles.ts";
 
-export type Admin = { _id: ObjectId; email: string; name: string; role: Role; active: boolean; chapterId?: ObjectId };
+export type Admin = { _id: ObjectId; email: string; name: string; role: Role; active: boolean; chapterId?: ObjectId; mfa?: { enabled?: boolean } };
 
 // Chapter admins only see records of their assigned chapter; everyone else is unscoped.
 // A chapter admin without an assigned chapter sees nothing.

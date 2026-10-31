@@ -9,6 +9,7 @@ import type { Admin } from "../src/lib/auth/scope.ts";
 import { applyModels } from "../src/lib/models.ts";
 import * as appCore from "../src/lib/admin/applications.ts";
 import { saveChapter } from "../src/lib/admin/chapters.ts";
+import { signSessionJwt } from "../src/lib/auth/sessions.ts";
 import { updateDonation } from "../src/lib/admin/donations.ts";
 import { updateMessage } from "../src/lib/admin/messages.ts";
 import { testDb } from "./test-db.ts";
@@ -51,8 +52,9 @@ async function seed(db: Db) {
   const session = async (role: Role, extra: Record<string, unknown> = {}) => {
     const { insertedId } = await db.collection("admins").insertOne({ email: `${role}-${randomBytes(3).toString("hex")}@x.pk`, name: role, role, active: true, passwordHash: "x", createdAt: now(), ...extra });
     const token = randomBytes(32).toString("base64url");
-    await db.collection("sessions").insertOne({ tokenHash: createHash("sha256").update(token).digest("hex"), adminId: insertedId, expiresAt: new Date(Date.now() + 3_600_000), createdAt: now() });
-    return { id: insertedId, cookie: `hm_admin=${token}` };
+    const expiresAt = new Date(Date.now() + 3_600_000);
+    await db.collection("sessions").insertOne({ tokenHash: createHash("sha256").update(token).digest("hex"), adminId: insertedId, expiresAt, createdAt: now() });
+    return { id: insertedId, cookie: `hm_admin=${signSessionJwt(token, insertedId, expiresAt)}` };
   };
   for (const role of roles) {
     const s = await session(role, role === "chapter_manager" ? { chapterId: chA } : {});

@@ -10,6 +10,7 @@ import { departments } from "../content.ts";
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
   password: z.string().min(1).max(200),
+  otp: z.string().trim().max(20).optional().default(""),
 });
 
 const messageStatuses = ["new", "in_progress", "resolved", "spam"] as const;

@@ -10,6 +10,7 @@ if (!uri) throw new Error("DATABASE_URL is not set");
 if (!allowedOrigins.length) throw new Error("ALLOWED_ORIGINS is not set");
 const proxySecret = process.env.API_PROXY_SECRET ?? "";
 if (proxySecret.length < 32) throw new Error("API_PROXY_SECRET must be at least 32 characters");
+if ((process.env.JWT_SECRET ?? "").length < 32) throw new Error("JWT_SECRET must be at least 32 characters");
 
 const { db } = await connect(uri);
 const missing = await checkIndexes(db);

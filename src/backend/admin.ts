@@ -19,6 +19,7 @@ import { csvFilename, toCsv } from "../lib/csv.ts";
 import { escapeRegex, listParams } from "../lib/filters.ts";
 import { formValues } from "../lib/submissions.ts";
 import { requireAdmin } from "./auth.ts";
+import { adminSecretsProjection } from "../lib/auth/mfa.ts";
 
 type Query = Record<string, string | string[] | undefined>;
 const q = (req: Request) => req.query as Query;
@@ -325,7 +326,7 @@ export function adminRoutes(db: Db) {
   // ---- Admin users -------------------------------------------------------------------------
   r.get("/users", auth("admins.manage"), async (_req, res) => {
     const [admins, chapters] = await Promise.all([
-      db.collection("admins").find({}, { projection: { passwordHash: 0 } }).sort({ createdAt: 1 }).limit(200).toArray(),
+      db.collection("admins").find({}, { projection: adminSecretsProjection }).sort({ createdAt: 1 }).limit(200).toArray(),
       db.collection("chapters").find({}, { projection: { name: 1 } }).sort({ name: 1 }).limit(500).toArray(),
     ]);
     res.json({ admins, chapters: chapters.map((c) => ({ id: String(c._id), name: c.name })) });

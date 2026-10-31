@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { clientIpFrom } from "@/lib/client-ip";
 import { db } from "@/lib/db";
 import { isReceiptToken } from "@/lib/submissions";
+import { SESSION_COOKIE, verifySessionJwt } from "@/lib/auth/sessions";
 
 export async function proxy(request: NextRequest) {
   // An unknown receipt must be a real 404. The page streams, so its own notFound() comes after a 200 is sent;
@@ -23,8 +24,10 @@ export async function proxy(request: NextRequest) {
     }
     return NextResponse.next({ request: { headers } });
   }
-  // Optimistic check only (cookie present). Real validation happens in requireAdmin() on the server.
-  if (!request.cookies.has("hm_admin")) return NextResponse.redirect(new URL("/admin/login", request.url));
+  // Forged, altered or expired JWTs go straight to the login page. Still optimistic: requireAdmin() on the server
+  // also checks the session exists in the database (logout, deactivation).
+  const jwt = request.cookies.get(SESSION_COOKIE)?.value;
+  if (!jwt || !verifySessionJwt(jwt)) return NextResponse.redirect(new URL("/admin/login", request.url));
 }
 
 export const config = { matcher: ["/admin", "/admin/((?!login).*)", "/api/v1/:path*", "/donate/receipt/:token"] };
