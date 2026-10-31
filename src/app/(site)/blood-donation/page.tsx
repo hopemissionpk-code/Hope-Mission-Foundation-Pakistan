@@ -47,10 +47,12 @@ export default function BloodDonation() {
           </div>
           <ul className="grid gap-8">
             {reasons.map((r) => (
-              <li key={r.title} className="flex gap-5">
-                <Icon name={r.icon} className="h-12 w-12 shrink-0" />
+              <li key={r.title} className="group flex gap-5">
+                <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/20 transition duration-300 group-hover:bg-white group-hover:text-red motion-safe:group-hover:-translate-y-1 motion-safe:group-hover:rotate-6">
+                  <Icon name={r.icon} className="h-9 w-9" />
+                </span>
                 <div>
-                  <h3 className="text-xl font-bold">{r.title}</h3>
+                  <h3 className="text-xl font-bold transition group-hover:text-lime">{r.title}</h3>
                   <p className="mt-2 leading-relaxed text-white/80">{r.text}</p>
                 </div>
               </li>

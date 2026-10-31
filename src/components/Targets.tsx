@@ -12,12 +12,19 @@ export async function cachedTargets() {
   return publicTargets(await db());
 }
 
-// Blood donation runs all year, so it is always listed with the month's targets (no goal bar: it is not a fundraising target).
+// Blood donation runs all year, so it is always listed with the month's targets.
+// Raised = verified donations made to it; the donations page refreshes the "targets" tag on every verify.
 const blood = projects.find((p) => p.slug === "blood-donation")!;
-export const bloodCard = { slug: blood.slug, title: blood.title, text: blood.text, photo: blood.photo, goal: 0, raised: 0 };
+export async function cachedBloodCard() {
+  "use cache";
+  cacheTag("targets");
+  const [sum] = await (await db()).collection("donations")
+    .aggregate<{ raised: number }>([{ $match: { projectSlug: blood.slug, status: "verified" } }, { $group: { _id: null, raised: { $sum: "$amount" } } }]).toArray();
+  return { slug: blood.slug, title: blood.title, text: blood.text, photo: blood.photo, goal: blood.goal, raised: sum?.raised ?? 0 };
+}
 
 export default async function Targets({ grid }: { grid?: boolean }) {
-  const targets = await cachedTargets();
+  const [targets, bloodCard] = await Promise.all([cachedTargets(), cachedBloodCard()]);
   if (!targets.length) return <ProjectSlider projects={grid ? [bloodCard] : projects} grid={grid} />;
   const goal = targets.reduce((s, t) => s + t.goal, 0);
   const raised = targets.reduce((s, t) => s + t.raised, 0);

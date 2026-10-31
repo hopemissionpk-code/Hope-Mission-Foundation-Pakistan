@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import HeroCarousel from "@/components/HeroCarousel";
-import Targets, { bloodCard, cachedTargets } from "@/components/Targets";
+import Targets, { cachedBloodCard, cachedTargets } from "@/components/Targets";
 import { PageIntro } from "@/components/ui";
 import { pageMeta } from "@/lib/seo";
 
@@ -15,7 +15,7 @@ const pkr = (n: number) => `Rs ${n.toLocaleString("en-PK")}`;
 
 // A hero slide per ongoing project, with its own photo; the plain intro when there are none.
 async function Hero() {
-  const targets = await cachedTargets();
+  const [targets, bloodCard] = await Promise.all([cachedTargets(), cachedBloodCard()]);
   if (!targets.length) return <Intro />;
   return (
     <HeroCarousel
@@ -29,7 +29,7 @@ async function Hero() {
         cause: t.title,
         options: ["One-time donation", "Monthly support"],
       })).concat({
-        eyebrow: "Ongoing project · all year",
+        eyebrow: `Ongoing project · ${pkr(bloodCard.raised)} of ${pkr(bloodCard.goal)} raised`,
         title: bloodCard.title,
         text: bloodCard.text,
         cta: { href: "/blood-donation", label: "Donate blood" },

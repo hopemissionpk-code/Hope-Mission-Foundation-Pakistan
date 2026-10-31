@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/session";
 import * as core from "@/lib/admin/donations";
@@ -17,5 +17,6 @@ export async function updateDonation(id: string, _prev: ActionState, form: FormD
   revalidatePath("/admin/donations");
   revalidatePath(`/admin/donations/${id}`);
   revalidatePath(`/donate/receipt/${r.token}`);
+  updateTag("targets"); // blood donation card shows verified totals
   return { ok: r.ok };
 }
