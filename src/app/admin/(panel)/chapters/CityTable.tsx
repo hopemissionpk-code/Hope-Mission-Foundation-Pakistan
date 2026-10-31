@@ -19,7 +19,7 @@ export default function CityTable({ rows, limit, showRequests }: { rows: CityRow
           {shown.length === 0 && <tr><td colSpan={showRequests ? 6 : 5} className="px-4 py-10 text-center text-muted">No chapters or requests yet.</td></tr>}
           {shown.map((r) => (
             <tr key={r.city} className="transition hover:bg-mint/40">
-              <td className="px-4 py-3 font-semibold">{r.city}</td>
+              <td className="px-4 py-3 font-semibold"><Link href={`/admin/cities/${encodeURIComponent(r.city.trim())}`} className="text-green-dark hover:underline">{r.city} →</Link></td>
               <td className="px-4 py-3">
                 {r.chapterId
                   ? <span className="flex items-center gap-2"><Link href={`/admin/chapters/${r.chapterId}`} className="font-semibold text-green-dark hover:underline">{r.chapter}</Link><Badge value={r.status ?? "active"} /></span>

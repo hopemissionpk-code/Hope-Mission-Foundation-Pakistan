@@ -10,6 +10,7 @@
     "test": "node --test tests/*.test.ts",
     "test:e2e": "node --test --test-concurrency=1 tests/e2e/e2e.test.ts",
     "admin:create": "node --env-file=.env scripts/create-super-admin.ts",
+    "seed:demo": "node --env-file=.env scripts/seed-demo-cities.ts",
     "api": "node src/backend/server.ts"
   },
   "dependencies": {
