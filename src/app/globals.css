@@ -210,15 +210,15 @@ body {
   z-index: -1;
   /* Faded foundation logo in the middle of a soft green-cream wash. */
   background:
-    linear-gradient(rgb(250 248 242 / 0.86), rgb(250 248 242 / 0.86)),
+    linear-gradient(rgb(250 248 242 / 0.35), rgb(250 248 242 / 0.35)),
     url("/logo.png") center / min(70vmin, 640px) no-repeat,
     radial-gradient(circle at 20% 10%, rgb(0 109 54 / 0.12), transparent 50%),
     radial-gradient(circle at 85% 90%, rgb(183 5 9 / 0.08), transparent 45%),
     var(--color-paper);
 }
 .admin-glass main .bg-white {
-  background-color: rgb(255 255 255 / 0.88);
-  backdrop-filter: blur(16px);
+  background-color: rgb(255 255 255 / 0.72);
+  backdrop-filter: blur(6px);
   border-color: rgb(255 255 255 / 0.9);
   box-shadow: 0 10px 40px -14px rgb(0 0 0 / 0.25), inset 0 1px 0 rgb(255 255 255 / 0.9);
 }
