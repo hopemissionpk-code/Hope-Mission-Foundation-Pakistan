@@ -351,6 +351,7 @@ describe("journey G: authentication", () => {
     assert.match(await b.text(), /Email or password is incorrect/);
   });
   e2e("keyboard-only sign-in (Tab, type, Enter) reaches the dashboard", async () => {
+    await env.db.collection("admins").updateOne({ email: "super_admin@e2e.test" }, { $set: { "mfa.lastStep": 0 } });
     await b.go("/admin/login");
     await b.hydrated("form");
     await b.eval(`document.querySelector("form [name=email]").focus()`);
@@ -358,6 +359,12 @@ describe("journey G: authentication", () => {
     await b.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
     await b.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
     await b.send("Input.insertText", { text: PASSWORD });
+    await b.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
+    await b.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+    await new Promise((r) => setTimeout(r, 500));
+    await b.settle();
+    // Super admins use MFA: the code field appears and takes focus; type the code and press Enter.
+    await b.send("Input.insertText", { text: codeNow() });
     await b.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
     await b.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
     await new Promise((r) => setTimeout(r, 500));
