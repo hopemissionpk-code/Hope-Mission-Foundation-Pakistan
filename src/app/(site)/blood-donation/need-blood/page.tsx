@@ -20,7 +20,7 @@ export default function NeedBlood(props: PageProps<"/blood-donation/need-blood">
       <section className="wrap py-14 md:py-20">
         <Link href="/blood-donation" className="text-sm font-bold text-green hover:underline">← Blood donation</Link>
         <div className="mt-6"><Eyebrow>Need blood urgently?</Eyebrow></div>
-        <h1 className="mt-3 text-4xl font-extrabold tracking-tight text-navy">Our blood donors</h1>
+        <h1 className="intro-up mt-3 text-4xl font-extrabold tracking-tight text-navy">Our blood donors</h1>
         <p className="mt-3 text-muted">Find a donor by blood group and city and call them directly. Please call only for a real patient need. In an emergency call {org.phone}.</p>
         <Suspense fallback={<div className="mt-8 h-96 animate-pulse rounded-2xl bg-paper" />}>
           <Donors searchParams={props.searchParams} />
@@ -28,9 +28,9 @@ export default function NeedBlood(props: PageProps<"/blood-donation/need-blood">
       </section>
       <section id="request" className="scroll-mt-24 bg-paper">
         <div className="wrap max-w-4xl py-14 md:py-20">
-          <h2 className="text-3xl font-extrabold text-navy md:text-4xl">Request blood</h2>
+          <h2 className="reveal text-3xl font-extrabold text-navy md:text-4xl">Request blood</h2>
           <p className="mt-3 text-lg text-muted">Can&rsquo;t find a donor? Send a request and our team will find donors for you.</p>
-          <div className="mt-8 rounded-2xl bg-white p-6 shadow-sm md:p-8"><RequestForm /></div>
+          <div className="rise mt-8 rounded-2xl bg-white p-6 shadow-sm md:p-8"><RequestForm /></div>
         </div>
       </section>
     </>
@@ -78,7 +78,7 @@ async function Donors({ searchParams }: { searchParams: PageProps<"/blood-donati
       ) : (
         <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {rows.map((r) => (
-            <li key={String(r._id)} className="flex items-center gap-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-rule transition hover:shadow-md">
+            <li key={String(r._id)} className="reveal flex items-center gap-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-rule transition hover:shadow-md">
               <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-red/10 text-xl font-extrabold text-red ring-2 ring-red/20">{r.bloodGroup}</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold text-navy">{r.name}</p>
