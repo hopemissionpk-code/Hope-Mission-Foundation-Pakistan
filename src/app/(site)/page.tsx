@@ -10,7 +10,7 @@ import InView from "@/components/InView";
 import Targets from "@/components/Targets";
 import { Button } from "@/components/ui";
 import { organizationJsonLd, pageMeta } from "@/lib/seo";
-import { belief, donateOptions, finalVision, focusAreas, impact, impactIsSample, impactPhotos, mission, org, projects, promise, values, vision, whoWeAre } from "@/lib/content";
+import { belief, donateOptions, finalVision, focusAreas, impact, impactIsSample, impactPhotos, mission, org, projectHref, projects, promise, values, vision, whoWeAre } from "@/lib/content";
 
 // Serif for headlines; scoped to the home page so other routes don't download it.
 const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], style: ["normal", "italic"] });
@@ -100,7 +100,7 @@ const slides: Slide[] = [
       </>
     ),
     text: project(slug).text,
-    cta: { href: `/projects#${slug}`, label: "See the project" },
+    cta: { href: projectHref(slug), label: "See the project" },
     photo: project(slug).title,
     src: heroPhotos[slug] ?? project(slug).photo,
     cause: project(slug).title,

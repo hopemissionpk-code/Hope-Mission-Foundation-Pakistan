@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRef } from "react";
 import { PhotoSlot } from "@/components/ui";
+import { projectHref } from "@/lib/content";
 
 type Project = { slug: string; title: string; text: string; photo?: string; goal: number; raised: number };
 
@@ -39,7 +40,7 @@ export default function ProjectSlider({ projects, targets, grid }: { projects: P
                   <h3 className="font-display text-2xl font-extrabold leading-snug text-navy">{p.title}</h3>
                   <p className="mt-3 text-[15px] font-medium leading-relaxed text-ink/80">
                     {p.text}{" "}
-                    {!targets && <Link href={`/projects#${p.slug}`} className="font-semibold text-green underline decoration-green/30 underline-offset-4 hover:decoration-green">
+                    {!targets && <Link href={projectHref(p.slug)} className="font-semibold text-green underline decoration-green/30 underline-offset-4 hover:decoration-green">
                       Learn more
                     </Link>}
                   </p>

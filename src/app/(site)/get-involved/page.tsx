@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Button, Eyebrow, PageIntro, PhotoSlot } from "@/components/ui";
 import Icon from "@/components/Icon";
 import { brandColors, socialIcons } from "@/components/SiteFooter";
-import { chapter, org, projects, socials } from "@/lib/content";
+import { chapter, org, projectHref, projects, socials } from "@/lib/content";
 
 export const metadata: Metadata = pageMeta({
   title: "Get involved",
@@ -151,7 +151,7 @@ export default function GetInvolved() {
           <ul className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {projects.map((pr) => (
               <li key={pr.slug} className="reveal">
-                <Link href={`/projects#${pr.slug}`} className="group block overflow-hidden rounded-2xl border border-rule bg-white transition hover:-translate-y-1 hover:border-green hover:shadow-lg">
+                <Link href={projectHref(pr.slug)} className="group block overflow-hidden rounded-2xl border border-rule bg-white transition hover:-translate-y-1 hover:border-green hover:shadow-lg">
                   <PhotoSlot label={pr.title} src={pr.photo} className="aspect-[16/10] rounded-none" sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" />
                   <div className="flex items-center justify-between gap-3 p-5">
                     <p className="font-bold leading-snug">{pr.title}</p>
