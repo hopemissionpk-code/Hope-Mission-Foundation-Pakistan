@@ -113,7 +113,6 @@ export function DonorForm({ submit, success }: { submit?: Action; success?: stri
       <BloodForm submit={submit ?? api("/blood-donors", submitBloodDonor)} button={submit ? "Add donor" : "Register as donor"} success={success ?? "You are now in our blood donor network. We will call you when a patient near you needs your blood group."} fields={(v, e) => <>
         <Field label="Name" ur="نام" required error={e.name}>{nameInput("name", v, e)}</Field>
         <Field label="Address" ur="پتہ" required error={e.address}><input name="address" defaultValue={v.address} required minLength={5} maxLength={200} autoComplete="street-address" aria-invalid={!!e.address} className={input} /></Field>
-        <Field label="Town" ur="قصبہ" required error={e.town}><input name="town" defaultValue={v.town} required minLength={2} maxLength={80} aria-invalid={!!e.town} className={input} /></Field>
         <Field label="City" ur="شہر" required error={e.city}>{cityInput(v, e)}</Field>
         <Field label="CNIC" ur="شناختی کارڈ نمبر" required error={e.cnic}><input name="cnic" defaultValue={v.cnic} required inputMode="numeric" pattern="\d{5}-?\d{7}-?\d" title="Enter your CNIC, e.g. 42101-1234567-1." maxLength={15} placeholder="42101-1234567-1" aria-invalid={!!e.cnic} className={input} /></Field>
         <Field label="Age" ur="عمر" required error={e.age}><input name="age" defaultValue={v.age} type="number" required min={18} max={65} placeholder="e.g. 25" aria-invalid={!!e.age} className={`${input} text-center`} /></Field>

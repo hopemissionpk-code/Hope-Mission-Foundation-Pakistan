@@ -22,7 +22,7 @@ export default function NeedBlood(props: PageProps<"/blood-donation/need-blood">
         <Link href="/blood-donation" className="text-sm font-bold text-green hover:underline">← Blood donation</Link>
         <div className="mt-6"><Eyebrow>Need blood urgently?</Eyebrow></div>
         <h1 className="intro-up mt-3 text-4xl font-extrabold tracking-tight text-navy">Our blood donors</h1>
-        <p className="mt-3 text-muted">Find a donor by blood group and city and call them directly. Please call only for a real patient need. In an emergency call {org.phone}.</p>
+        <p className="mt-3 text-muted">Find a donor by blood group and city, then fill the request form and our team will connect you. In an emergency call {org.phone}.</p>
         <Suspense fallback={<div className="mt-8 h-96 animate-pulse rounded-2xl bg-paper" />}>
           <Donors searchParams={props.searchParams} />
         </Suspense>
@@ -47,9 +47,9 @@ async function Donors({ searchParams }: { searchParams: PageProps<"/blood-donati
   const filter = { ...(group && { bloodGroup: group }), ...(city && { city: { $regex: escapeRegex(city), $options: "i" } }) };
   await connection(); // live donor list, read per request (the Mongo driver reads the clock)
   const col = (await db()).collection("bloodDonors");
-  // Only what a patient needs to call; CNIC, address and age never leave the server.
+  // Only group and city are public; donor contact goes through a request the admin handles.
   const [rows, total, counts] = await Promise.all([
-    col.find(filter, { projection: { _id: 1, name: 1, bloodGroup: 1, city: 1, town: 1, phone: 1 } }).sort({ createdAt: -1 }).skip((page - 1) * PAGE).limit(PAGE).toArray(),
+    col.find(filter, { projection: { _id: 1, bloodGroup: 1, city: 1 } }).sort({ createdAt: -1 }).skip((page - 1) * PAGE).limit(PAGE).toArray(),
     col.countDocuments(filter),
     col.aggregate<{ _id: string; n: number }>([{ $group: { _id: "$bloodGroup", n: { $sum: 1 } } }]).toArray(),
   ]);
@@ -82,9 +82,8 @@ async function Donors({ searchParams }: { searchParams: PageProps<"/blood-donati
             <li key={String(r._id)} className="reveal flex items-center gap-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-rule transition hover:shadow-md">
               <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-red/10 text-xl font-extrabold text-red ring-2 ring-red/20">{r.bloodGroup}</span>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-bold text-navy">{r.name}</p>
-                <p className="truncate text-sm text-muted">{r.town ? `${r.town}, ${r.city}` : r.city}</p>
-                <a href={`tel:${r.phone}`} className="mt-1 inline-flex items-center gap-1 text-sm font-bold text-green hover:underline">📞 {r.phone}</a>
+                <p className="truncate font-bold text-navy">{r.city}</p>
+                <a href="#request" className="mt-1 inline-flex text-sm font-bold text-green hover:underline">Request this donor →</a>
               </div>
             </li>
           ))}

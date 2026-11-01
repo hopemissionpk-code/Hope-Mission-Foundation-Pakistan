@@ -77,7 +77,6 @@ export const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as
 const bloodDonorSchema = z.object({
   name,
   address: req(5, 200, "your address"),
-  town: req(2, 80, "your town"),
   city,
   cnic: z.string().trim().regex(/^\d{5}-?\d{7}-?\d$/, "Enter your CNIC, e.g. 42101-1234567-1.").transform((c) => c.replace(/-/g, "")),
   age: z.coerce.number({ message: "Enter your age." }).int("Enter a whole number.").min(18, "Donors must be at least 18.").max(65, "Donors must be 65 or younger."),
@@ -112,6 +111,6 @@ export const parseApplication = (v: FormValues) =>
   applicationSchema.safeParse({ dateOfBirth: "", profession: "", education: "", skills: "", chapterPreference: "", availability: "", experience: "", ...v, consent: v.consent ?? undefined });
 export const parseChapterRequest = (v: FormValues) => chapterRequestSchema.safeParse({ ...v, consent: v.consent ?? undefined });
 export const parseDonation = (v: FormValues) => donationSchema.safeParse({ reference: "", ...v, amount: v.amount?.replace(/[,\s]/g, "") });
-export const parseBloodDonor = (v: FormValues) => bloodDonorSchema.safeParse({ town: "", ...v });
+export const parseBloodDonor = (v: FormValues) => bloodDonorSchema.safeParse(v);
 export const parseBloodCamp = (v: FormValues) => bloodCampSchema.safeParse({ note: "", ...v });
 export const parseBloodRequest = (v: FormValues) => bloodRequestSchema.safeParse({ note: "", ...v });
