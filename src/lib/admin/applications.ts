@@ -56,7 +56,7 @@ export async function editRecord(db: Db, me: Admin, kind: Kind, id: string, v: F
   const r = await load(db, me, kind, id);
   if (failed(r)) return r;
   const { app } = r;
-  const p = applicationEditSchema.safeParse({ chapterId: "", expiresAt: "", ...v });
+  const p = applicationEditSchema.safeParse({ name: app.name, chapterId: "", expiresAt: "", ...v });
   if (!p.success) return invalid(p.error);
   const { chapterId, expiresAt, ...fields } = p.data;
   const chapter = await resolveChapter(db, me, chapterId);
@@ -66,6 +66,17 @@ export async function editRecord(db: Db, me: Admin, kind: Kind, id: string, v: F
   const changed = Object.keys(update).filter((k) => String(app[k] ?? "") !== String(update[k as keyof typeof update] ?? ""));
   await writeAudit(db, me, `${kind}.edit`, `application:${id}`, { changed });
   return { ok: "Saved." };
+}
+
+// Members are deleted by the same central admins who approve them.
+export async function deleteRecord(db: Db, me: Admin, kind: Kind, id: string): Promise<Fail | { ok: string }> {
+  const r = await load(db, me, kind, id);
+  if (failed(r)) return r;
+  const { app } = r;
+  if (kind === "member" && !can(me.role, "chapters.approve")) return fail("Only central admins can delete members.", 403);
+  await db.collection("applications").deleteOne({ _id: app._id });
+  await writeAudit(db, me, `${kind}.delete`, `application:${id}`, { name: app.name, status: app.status, memberId: app.memberId });
+  return { ok: "Deleted." };
 }
 
 async function resolveChapter(db: Db, me: Admin, chapterId: string): Promise<ObjectId | undefined | false> {

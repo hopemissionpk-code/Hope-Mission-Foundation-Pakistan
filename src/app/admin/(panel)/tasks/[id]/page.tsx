@@ -4,8 +4,9 @@ import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/session";
 import { assignable, canChangeStatus, canEditAll, findTask } from "@/lib/admin/tasks";
 import { Badge, History, PageHeader } from "../../ui";
-import { updateTask } from "../actions";
-import { CommentForm, DeleteTask, StatusForm, TaskForm } from "../forms";
+import DeleteButton from "../../DeleteButton";
+import { deleteTask, updateTask } from "../actions";
+import { CommentForm, StatusForm, TaskForm } from "../forms";
 import { priorityLabels, statusLabels } from "../options";
 
 export const instant = false;
@@ -80,7 +81,7 @@ export default async function TaskPage({ params }: PageProps<"/admin/tasks/[id]"
         <div className="grid content-start gap-4">
           {!editor && isAssignee && <StatusForm id={id} status={t.status} allowDone={canChangeStatus(me, t, "done")} />}
           {!editor && !isAssignee && <p className="rounded-2xl border border-rule bg-white shadow-sm p-5 text-sm text-muted">You can view and comment on this task. Only its creator, its assignee or a central admin can change it.</p>}
-          {editor && <DeleteTask id={id} />}
+          {editor && <DeleteButton action={deleteTask.bind(null, id)} what="task" />}
         </div>
       </div>
     </div>

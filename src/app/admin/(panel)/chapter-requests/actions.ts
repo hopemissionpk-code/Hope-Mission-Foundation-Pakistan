@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/session";
 import * as core from "@/lib/admin/chapterRequests";
@@ -15,5 +16,15 @@ export async function decideRequest(id: string, _prev: ActionState, form: FormDa
   if ("error" in r) return { error: r.error, field: r.field };
   revalidatePath("/admin/chapter-requests");
   revalidatePath(`/admin/chapter-requests/${id}`);
+  revalidatePath("/admin/chapters");
+  revalidatePath("/chapters");
   return { ok: r.ok };
+}
+
+export async function deleteRequest(id: string): Promise<ActionState> {
+  const me = await requireAdmin("chapters.approve");
+  const r = await core.deleteRequest(await db(), me, id);
+  if ("error" in r) return { error: r.error };
+  revalidatePath("/admin/chapter-requests");
+  redirect("/admin/chapter-requests");
 }

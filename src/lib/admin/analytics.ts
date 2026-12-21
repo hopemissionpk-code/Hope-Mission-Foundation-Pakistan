@@ -103,7 +103,7 @@ export async function donationAnalytics(db: Db, me: Admin, range: RangeKey, now 
     ]).toArray(),
     col.aggregate<{ _id: unknown; title: string; amount: number; count: number }>([
       { $match: { ...verified, createdAt: { $gte: start, $lt: end } } },
-      { $group: { _id: { $ifNull: ["$projectId", "$projectSlug"] }, title: { $first: "$projectTitle" }, amount: { $sum: "$amount" }, count: { $sum: 1 } } },
+      { $group: { _id: "$projectSlug", title: { $first: "$projectTitle" }, amount: { $sum: "$amount" }, count: { $sum: 1 } } },
       { $sort: { amount: -1 } },
       { $limit: 12 },
     ]).toArray(),

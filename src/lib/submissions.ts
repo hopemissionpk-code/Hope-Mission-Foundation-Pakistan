@@ -4,6 +4,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { ObjectId, type Db } from "mongodb";
 import { z } from "zod";
+import { liveProject } from "./admin/projects.ts";
 import { donationCauses } from "./content.ts";
 import { compact } from "./models.ts";
 import { parseApplication, parseBloodCamp, parseBloodDonor, parseBloodRequest, parseChapterRequest, parseContact, parseDonation, type FormValues } from "./schemas/public.ts";
@@ -116,12 +117,11 @@ export async function submitDonation(db: Db, values: FormValues, ip: string): Pr
   const { project: slug, ...data } = p.data;
   // An ongoing project: must still be a public task.
   const task = /^[a-f\d]{24}$/.test(slug) ? await db.collection("tasks").findOne({ _id: new ObjectId(slug), public: true }, { projection: { title: 1 } }) : null;
-  if (!task && !donationCauses.some((c) => c.slug === slug)) return { error: "Please fix the highlighted fields.", status: 400, fieldErrors: { project: ["Choose a project to support."] }, values };
-  const [counter, project] = await Promise.all([
-    db.collection<{ _id: string; seq: number }>("counters").findOneAndUpdate({ _id: "donationReceipt" }, { $inc: { seq: 1 } }, { upsert: true, returnDocument: "after" }),
-    // Links the donation to the admin project with the same slug, when there is one.
-    db.collection("projects").findOne({ slug }, { projection: { _id: 1 } }),
-  ]);
+  // Links the donation to the project managed at /admin/projects, when it is for one.
+  const project = task ? null : await db.collection("projects").findOne({ slug, ...liveProject }, { projection: { title: 1 } });
+  const projectTitle = task?.title ?? donationCauses.find((c) => c.slug === slug)?.title ?? project?.title;
+  if (!projectTitle) return { error: "Please fix the highlighted fields.", status: 400, fieldErrors: { project: ["Choose a project to support."] }, values };
+  const counter = await db.collection<{ _id: string; seq: number }>("counters").findOneAndUpdate({ _id: "donationReceipt" }, { $inc: { seq: 1 } }, { upsert: true, returnDocument: "after" });
   const createdAt = new Date();
   const token = randomBytes(16).toString("base64url");
   // The year in Pakistan (UTC+5), not the server's UTC clock.
@@ -131,7 +131,7 @@ export async function submitDonation(db: Db, values: FormValues, ip: string): Pr
     receiptNo,
     token,
     projectSlug: slug,
-    projectTitle: task?.title ?? donationCauses.find((c) => c.slug === slug)!.title,
+    projectTitle,
     projectId: project?._id,
     taskId: task?._id,
     status: "pending",

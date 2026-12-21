@@ -14,10 +14,8 @@
   --color-ink: #1c2229;
   --color-muted: #5a6670;
   --color-rule: #d9dfdb;
-  --font-sans: var(--font-manrope);
+  --font-sans: var(--font-hanken), sans-serif;
   --font-urdu: var(--font-nastaliq);
-  /* Serif for big headlines; loaded only on pages that set --font-fraunces (the home page). */
-  --font-display: var(--font-fraunces), Georgia, serif;
 }
 
 body {
@@ -110,39 +108,6 @@ body {
 }
 @keyframes field-up { from { opacity: 0; translate: 0 1.5rem; } }
 
-/* Word-by-word slide up; each word runs on its own view timeline, so a whole line rises together. */
-@keyframes reveal-word {
-  from { opacity: 0.1; translate: 0 1.2em; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .reveal-word {
-      animation: reveal-word ease-out both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 30%;
-    }
-  }
-}
-
-/* Whole sections alternate entering from the left and right. Fixed-length range so tall sections finish quickly. */
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .section-left, .section-right {
-      animation: reveal-left ease-out both;
-      animation-timeline: view();
-      animation-range: entry 0px entry 450px;
-    }
-    .section-right { animation-name: reveal-right; }
-  }
-}
-
-/* Donate links on the focus cards appear a moment after the cards scroll in. */
-@keyframes donate-in {
-  from { opacity: 0; translate: 0 0.75rem; }
-}
-.donate-cta { opacity: 0; }
-[data-seen] .donate-cta { opacity: 1; animation: donate-in 0.6s ease-out 2.5s both; }
-
 /* Timeline entrance (chapters 30-day plan): line draws, then each step pops in turn once the list is seen. */
 @keyframes draw-x { from { scale: 0 1; } }
 @keyframes draw-y { from { scale: 1 0; } }
@@ -159,24 +124,6 @@ body {
   .timeline[data-seen] .timeline-card { animation: reveal-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i) * 300ms + 150ms); }
 }
 
-/* Home hero: the active slide's photo drifts slowly out, and its progress bar fills over the slide's time. */
-@keyframes hero-fill { from { scale: 0 1; } }
-@media (prefers-reduced-motion: no-preference) {
-  .hero-fill { transform-origin: left; animation: hero-fill var(--d) linear both; }
-}
-
-/* Endless ticker (home values band). The list is rendered twice so the loop has no seam. */
-@keyframes marquee { to { translate: -50% 0; } }
-@media (prefers-reduced-motion: no-preference) {
-  .marquee { animation: marquee 40s linear infinite; }
-}
-
-/* Faint dot grid for dark premium sections. */
-@utility dots {
-  background-image: radial-gradient(rgb(255 255 255 / 0.08) 1px, transparent 1px);
-  background-size: 22px 22px;
-}
-
 /* Form submitted: phone pops in, the badge fills, the check draws, then the text rises. */
 @keyframes phone-in { from { opacity: 0; translate: 0 1.5rem; rotate: -8deg; scale: 0.8; } }
 @keyframes check-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
@@ -191,7 +138,7 @@ body {
    Finish every scroll reveal within the first 200px of entry and keep side slides small. */
 @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .reveal, .reveal-left, .reveal-right, .reveal-zoom, .reveal-word, .rise, .section-left, .section-right {
+    .reveal, .reveal-left, .reveal-right, .reveal-zoom, .rise {
       animation-range: entry 0px entry 200px;
     }
   }

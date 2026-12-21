@@ -4,7 +4,8 @@ import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/session";
 import { can } from "@/lib/auth/roles";
 import { PageHeader } from "../../ui";
-import { deleteSpam } from "../actions";
+import DeleteButton from "../../DeleteButton";
+import { deleteMessage } from "../actions";
 import MessageForm from "./MessageForm";
 
 export const instant = false;
@@ -48,11 +49,7 @@ export default async function MessagePage({ params }: PageProps<"/admin/messages
         </div>
         <div className="grid content-start gap-4">
           <MessageForm id={id} status={m.status} assignedTo={m.assignedTo ? String(m.assignedTo) : ""} admins={admins} />
-          {m.status === "spam" && (
-            <form action={deleteSpam.bind(null, id)}>
-              <button className="w-full rounded-lg border border-red px-4 py-2 text-sm font-bold text-red hover:bg-red hover:text-white">Delete spam permanently</button>
-            </form>
-          )}
+          <DeleteButton action={deleteMessage.bind(null, id)} what="message" />
         </div>
       </div>
     </div>

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Manrope, Noto_Nastaliq_Urdu } from "next/font/google";
+import { Hanken_Grotesk, Noto_Nastaliq_Urdu } from "next/font/google";
 import { org } from "@/lib/content";
 import { siteUrl } from "@/lib/seo";
 import "./globals.css";
 
-const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin"] });
+const hanken = Hanken_Grotesk({ variable: "--font-hanken", subsets: ["latin"] });
 const nastaliq = Noto_Nastaliq_Urdu({ variable: "--font-nastaliq", subsets: ["arabic"], weight: ["400", "700"] });
 
 export const metadata: Metadata = {
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-PK" className={`${manrope.variable} ${nastaliq.variable} h-full scroll-smooth antialiased`} data-scroll-behavior="smooth">
+    <html lang="en-PK" className={`${hanken.variable} ${nastaliq.variable} h-full scroll-smooth antialiased`} data-scroll-behavior="smooth">
       {/* Browser extensions (e.g. ColorZilla's cz-shortcut-listen) inject attributes on <body> before hydration. */}
       <body className="flex min-h-full flex-col font-sans" suppressHydrationWarning>{children}</body>
     </html>

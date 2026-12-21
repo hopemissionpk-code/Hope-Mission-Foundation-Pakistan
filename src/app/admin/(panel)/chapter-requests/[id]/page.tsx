@@ -5,6 +5,8 @@ import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/session";
 import { Badge, History, PageHeader } from "../../ui";
 import { statusLabels } from "../../applications/filters";
+import DeleteButton from "../../DeleteButton";
+import { deleteRequest } from "../actions";
 import DecisionForm from "../DecisionForm";
 
 export const instant = false;
@@ -43,9 +45,11 @@ export default async function ChapterRequestPage({ params }: PageProps<"/admin/c
           <h2 className="font-bold">Status</h2>
           <p className="mt-2"><Badge value={statusLabels[r.status].toLowerCase()} /></p>
           {open && <DecisionForm id={id} />}
+          {r.status === "approved" && !r.chapterId && <p className="mt-4 text-sm text-muted">No chapter is linked to this request. If {r.city} already has an active chapter, tick “Allow another active chapter in this city” when you create this one.</p>}
           {r.status === "approved" && (
-            <Link href={`/admin/chapters/new?from=${id}`} className="mt-4 block rounded-lg bg-green px-4 py-2 text-center text-sm font-bold text-white hover:bg-green-dark">Create chapter from this request →</Link>
+            <Link href={r.chapterId ? `/admin/chapters/${r.chapterId}` : `/admin/chapters/new?from=${id}`} className="mt-4 block rounded-lg bg-green px-4 py-2 text-center text-sm font-bold text-white hover:bg-green-dark">{r.chapterId ? "Open the chapter →" : "Create chapter from this request →"}</Link>
           )}
+          <div className="mt-4 border-t border-rule pt-4"><DeleteButton action={deleteRequest.bind(null, id)} what="request" warning="A chapter already created from it is kept." /></div>
         </section>
       </div>
       <History rows={history as never} />

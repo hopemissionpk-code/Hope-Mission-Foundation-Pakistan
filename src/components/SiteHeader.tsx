@@ -7,12 +7,17 @@ import Icon from "@/components/Icon";
 import { brandColors, socialIcons } from "@/components/SiteFooter";
 import { nav, org, socials } from "@/lib/content";
 
+// Links shown directly on desktop; the rest go under "More" (Home is the logo). Phones list every link.
+const primary = ["/about", "/projects", "/blood-donation", "/get-involved"];
+const mainNav = nav.filter((n) => primary.includes(n.href));
+const moreNav = nav.filter((n) => n.href !== "/" && !primary.includes(n.href));
+
 export default function SiteHeader() {
   const path = usePathname();
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   return (
     <header className="bg-white shadow-sm print:hidden supports-[backdrop-filter]:sticky supports-[backdrop-filter]:top-0 supports-[backdrop-filter]:z-30">
-      {/* Top bar: contact, socials and two highlighted actions */}
+      {/* Top bar: contact and socials */}
       <div className="hidden bg-green text-[15px] text-white md:block">
         <div className="wrap flex items-stretch justify-between">
           <div className="flex items-center gap-8 py-3.5">
@@ -26,7 +31,7 @@ export default function SiteHeader() {
             </a>
           </div>
           <div className="flex items-stretch">
-            <ul className="hidden items-center gap-2 pr-6 lg:flex">
+            <ul className="hidden items-center gap-2 lg:flex">
               {socials.map((s) => (
                 <li key={s.name}>
                   <a href={s.href} aria-label={s.name} title={s.name} style={{ color: brandColors[s.name] }} className="flex h-7 w-7 items-center justify-center rounded-full bg-white [--ig:url(#ig-grad)] transition motion-safe:hover:-translate-y-0.5">
@@ -35,8 +40,6 @@ export default function SiteHeader() {
                 </li>
               ))}
             </ul>
-            <Link href="/donate" className="flex items-center bg-red px-8 font-bold hover:bg-red-bright">Support a project</Link>
-            <Link href="/chapters" className="flex items-center bg-mint px-8 font-bold text-navy hover:bg-rule">Open a chapter</Link>
           </div>
         </div>
       </div>
@@ -51,10 +54,23 @@ export default function SiteHeader() {
           </span>
         </Link>
 
-        <nav aria-label="Main" className="hidden items-center gap-4 text-sm font-bold text-navy lg:flex xl:gap-6 xl:text-[15px]">
-          {nav.map((n) => (
+        <nav aria-label="Main" className="hidden items-center gap-6 text-[15px] font-bold text-navy lg:flex xl:gap-9 xl:text-base">
+          {mainNav.map((n) => (
             <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined} className={`border-b-2 py-1 transition hover:text-green ${active(n.href) ? "border-green text-green" : "border-transparent"}`}>{n.label}</Link>
           ))}
+          <details onMouseLeave={(e) => e.currentTarget.removeAttribute("open")} className="relative">
+            <summary className={`flex cursor-pointer list-none items-center gap-1.5 border-b-2 py-1 transition hover:text-green focus-visible:outline-2 focus-visible:outline-green ${moreNav.some((n) => active(n.href)) ? "border-green text-green" : "border-transparent"}`}>
+              More <span className="text-[10px]" aria-hidden>▼</span>
+            </summary>
+            {/* Padding, not margin, so the pointer never leaves the menu on its way down. */}
+            <div onClick={(e) => (e.target as Element).closest("a") && e.currentTarget.parentElement?.removeAttribute("open")} className="absolute right-0 z-40 w-56 pt-2">
+              <div className="flex flex-col rounded-xl border border-rule bg-white p-2 text-sm font-semibold shadow-lg">
+                {moreNav.map((n) => (
+                  <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined} className={`rounded-lg px-3 py-3 hover:bg-paper ${active(n.href) ? "bg-mint text-green" : ""}`}>{n.label}</Link>
+                ))}
+              </div>
+            </div>
+          </details>
         </nav>
 
         <Link href="/donate" className="hidden items-center gap-2 rounded-md bg-red px-5 py-3 font-bold text-white shadow-sm hover:bg-red-bright lg:flex">

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { PageIntro, PhotoSlot } from "@/components/ui";
 import Icon from "@/components/Icon";
-import { org, projects } from "@/lib/content";
+import { defaultProjects, org } from "@/lib/content";
+import { cachedProjects } from "@/lib/projects";
 import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 
@@ -23,9 +24,11 @@ const reasons = [
   { icon: "droplet", title: "Result", text: "Blood reaches patients with thalassemia, accident victims and mothers in childbirth exactly when it is needed." },
 ];
 
-const blood = projects.find((p) => p.slug === "blood-donation")!;
+// This page stays even if the project is deleted or unpublished.
+const fallback = defaultProjects.find((p) => p.slug === "blood-donation")!;
 
-export default function BloodDonation() {
+export default async function BloodDonation() {
+  const blood = (await cachedProjects()).find((p) => p.slug === "blood-donation") ?? fallback;
   return (
     <>
       <PageIntro eyebrow="Blood donation" title="One donation can save more than one life." photo="Blood donation drive" photoSrc={blood.photo}>

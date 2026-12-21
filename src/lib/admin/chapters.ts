@@ -58,3 +58,15 @@ export async function saveChapter(db: Db, me: Admin, id: string | null, v: FormV
   await writeAudit(db, me, id ? "chapter.update" : "chapter.create", `chapter:${targetId}`, { name: data.name, status: data.status, leaders: leadership.length, duplicateException: data.duplicateException });
   return { id: targetId! };
 }
+
+// Deleting is central only (callers require chapters.approve). People, tasks and requests stay; only their link to the chapter goes.
+export async function deleteChapter(db: Db, me: Admin, id: string): Promise<Fail | { ok: string }> {
+  const _id = ObjectId.isValid(id) ? new ObjectId(id) : null;
+  const c = _id && (await db.collection("chapters").findOne({ _id }, { projection: { name: 1, city: 1 } }));
+  if (!c) return fail("Chapter not found.", 404);
+  // Unlink first: if this stops halfway, the chapter is still there to delete again.
+  await Promise.all(["applications", "tasks", "admins", "chapterRequests"].map((col) => db.collection(col).updateMany({ chapterId: c._id }, { $unset: { chapterId: "" } })));
+  await db.collection("chapters").deleteOne({ _id: c._id });
+  await writeAudit(db, me, "chapter.delete", `chapter:${id}`, { name: c.name, city: c.city });
+  return { ok: "Deleted." };
+}

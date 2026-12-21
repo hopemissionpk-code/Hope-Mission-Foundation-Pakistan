@@ -43,7 +43,7 @@ export default async function ChapterRequestsPage({ searchParams }: PageProps<"/
 
   return (
     <div className="grid gap-6">
-      <PageHeader title="City chapters & requests" intro={`${open} request${open === 1 ? "" : "s"} waiting for review. Requests arrive from the form on the public Chapters page; approve one, then create its chapter.`} action={{ href: "/admin/chapters/new", label: "New chapter" }} />
+      <PageHeader title="City chapters & requests" intro={`${open} request${open === 1 ? "" : "s"} waiting for review. Requests arrive from the form on the public Chapters page; approve one and its chapter goes live on the website.`} action={{ href: "/admin/chapters/new", label: "New chapter" }} />
       <StatCards stats={[
         { label: "Waiting for review", value: num(open), note: open ? "Needs a decision" : "All caught up", icon: "flag", alert: open > 0, href: "/admin/chapter-requests?status=pending" },
         { label: "Approved requests", value: num(approved), note: `${num(by.approved?.team ?? 0)} people in their teams`, icon: "pin" },

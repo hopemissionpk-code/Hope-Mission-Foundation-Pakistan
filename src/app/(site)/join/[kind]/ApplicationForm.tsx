@@ -1,5 +1,6 @@
 "use client";
 
+import CitySelect from "@/components/CitySelect";
 import SubmitSuccess from "@/components/SubmitSuccess";
 import { useActionState, useState } from "react";
 import { keepForm } from "@/lib/keepForm";
@@ -30,7 +31,6 @@ export default function ApplicationForm({ kind, departments }: { kind: "member" 
   // The form resets after each submit; defaultValue from the last attempt refills it.
   const v = state?.values ?? {};
   const e = state?.fieldErrors ?? {};
-  const [needProvince, setNeedProvince] = useState(false);
   if (state?.ok) {
     return <SubmitSuccess>Your application has been received. Our team will review it and contact you on your phone or email.</SubmitSuccess>;
   }
@@ -43,14 +43,13 @@ export default function ApplicationForm({ kind, departments }: { kind: "member" 
       <L label="Email *" error={e.email}><input name="email" defaultValue={v.email} type="email" required maxLength={120} autoComplete="email" className={field} /></L>
       <L label="Date of birth *" error={e.dateOfBirth}><input name="dateOfBirth" defaultValue={v.dateOfBirth} type="date" required min={yearsAgo(MAX_AGE)} max={yearsAgo(MIN_AGE)} title={`You must be at least ${MIN_AGE} years old.`} className={field} /></L>
       <L label="Province *" error={e.province}>
-        <select key={v.province} name="province" required defaultValue={v.province ?? ""} onChange={(e) => { setProvince(e.target.value); setNeedProvince(false); }} className={field}>
+        <select key={v.province} name="province" required defaultValue={v.province ?? ""} onChange={(e) => setProvince(e.target.value)} className={field}>
           <option value="" disabled>Select province</option>
           {provinces.map((p) => <option key={p}>{p}</option>)}
         </select>
       </L>
       <L label="City *" error={e.city}>
-        <input key={province} name="city" defaultValue={v.province === province ? v.city : undefined} required pattern={rules.city.pattern} title={rules.city.message} maxLength={80} readOnly={!province} onFocus={() => setNeedProvince(!province)} aria-describedby="city-hint" placeholder={province ? "Your city" : "Select province first"} autoComplete="address-level2" className={`${field} read-only:opacity-60`} />
-        {needProvince && <span id="city-hint" role="alert" className="text-sm font-semibold text-red">Please select the province first.</span>}
+        <CitySelect key={province} name="city" province={province} required defaultValue={v.province === province ? v.city : undefined} autoComplete="address-level2" className={field} />
       </L>
       <L label="Profession *" error={e.profession}><input name="profession" defaultValue={v.profession} required minLength={2} maxLength={120} className={field} /></L>
       <L label="Education *" error={e.education}><input name="education" defaultValue={v.education} required minLength={2} maxLength={120} className={field} /></L>
@@ -60,7 +59,7 @@ export default function ApplicationForm({ kind, departments }: { kind: "member" 
           {departments.map((d) => <option key={d}>{d}</option>)}
         </select>
       </L>
-      <L label="Preferred city chapter *" error={e.chapterPreference}><input name="chapterPreference" defaultValue={v.chapterPreference} required pattern={rules.city.pattern} title={rules.city.message} maxLength={80} placeholder="e.g. Lahore" className={field} /></L>
+      <L label="Preferred city chapter *" error={e.chapterPreference}><CitySelect name="chapterPreference" required defaultValue={v.chapterPreference} className={field} /></L>
       <L label="Skills and interests *" wide error={e.skills}><textarea name="skills" defaultValue={v.skills} required minLength={5} maxLength={500} rows={2} className={field} /></L>
       {kind === "volunteer" && (
         <>

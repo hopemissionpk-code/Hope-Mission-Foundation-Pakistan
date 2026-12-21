@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
-import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Eyebrow, PageIntro } from "@/components/ui";
+import { Eyebrow, PageIntro, PhotoSlot } from "@/components/ui";
 import Icon from "@/components/Icon";
 import { donationCauses, donationMethods, org } from "@/lib/content";
 import DonateForm from "./DonateForm";
 import { cachedTargets } from "@/components/Targets";
+import { cachedProjects } from "@/lib/projects";
 
 export const metadata: Metadata = pageMeta({
   title: "Donate",
@@ -26,7 +26,8 @@ const accounts = [
   ...org.wallets,
 ];
 
-export default function Donate() {
+export default async function Donate() {
+  const causes = [...donationCauses, ...(await cachedProjects())];
   return (
     <>
       <PageIntro eyebrow="Donate" title="Give with trust. Get a receipt." photo="Children drinking clean water in Thar" photoSrc="/impact/thar-water.jpg">
@@ -93,12 +94,10 @@ export default function Donate() {
             <p className="mt-4 max-w-xl text-muted">Pick a project and it is filled in for you. Your donation is used only for the cause you choose.</p>
           </div>
           <ul className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {donationCauses.map((c) => (
+            {causes.map((c) => (
               <li key={c.slug} className="reveal">
                 <Link href={`/donate?project=${c.slug}#donate-form`} className="group block overflow-hidden rounded-2xl border border-rule bg-white transition hover:-translate-y-1 hover:border-green hover:shadow-lg">
-                  <span className="relative block aspect-[3/2]">
-                    <Image src={c.photo} alt="" fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" className="object-cover transition duration-500 group-hover:scale-105" />
-                  </span>
+                  <PhotoSlot label={c.title} src={c.photo} sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" className="aspect-[3/2] rounded-none! [&_img]:transition [&_img]:duration-500 group-hover:[&_img]:scale-105" />
                   <span className="flex items-center justify-between gap-3 p-5">
                     <span className="font-bold">{c.title}</span>
                     <span className="shrink-0 text-sm font-bold text-red">Donate <span className="inline-block transition group-hover:translate-x-1" aria-hidden>→</span></span>
@@ -113,8 +112,8 @@ export default function Donate() {
   );
 }
 
-// Ongoing projects first, then the fixed causes.
+// Ongoing projects first, then the general causes and the published projects.
 async function DonateCauses() {
-  const ongoing = (await cachedTargets()).map(({ slug, title }) => ({ slug, title }));
-  return <DonateForm causes={[...ongoing, ...donationCauses.map(({ slug, title }) => ({ slug, title }))]} methods={donationMethods} />;
+  const [ongoing, projects] = await Promise.all([cachedTargets(), cachedProjects()]);
+  return <DonateForm causes={[...ongoing, ...donationCauses, ...projects].map(({ slug, title }) => ({ slug, title }))} methods={donationMethods} />;
 }

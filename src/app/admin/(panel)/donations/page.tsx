@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { Document, Filter } from "mongodb";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/session";
-import { donationCauses } from "@/lib/content";
 import { Badge, daysAgo, escapeRegex, inputClass, last30Group, listParams, PageHeader, Pagination, Panel, StatCards, trendStat } from "../ui";
 import { BarList, Donut, num, pkr, shortLabel } from "../analytics/charts";
 import Form from "next/form";
@@ -23,7 +22,7 @@ export default async function DonationsPage({ searchParams }: PageProps<"/admin/
   if (q) filter.$or = ["name", "whatsapp", "receiptNo", "reference"].map((f) => ({ [f]: { $regex: escapeRegex(q), $options: "i" } }));
 
   const col = (await db()).collection("donations");
-  const [rows, total, sums, [st]] = await Promise.all([
+  const [rows, total, sums, [st], causes] = await Promise.all([
     col.find(filter, { projection: { receiptNo: 1, name: 1, projectTitle: 1, amount: 1, method: 1, status: 1, createdAt: 1 } }).sort({ createdAt: -1 }).skip((page - 1) * PAGE).limit(PAGE).toArray(),
     col.countDocuments(filter),
     // Totals for the current filter, split by status.
@@ -38,6 +37,8 @@ export default async function DonationsPage({ searchParams }: PageProps<"/admin/
       donors: [{ $match: { status: "verified" } }, { $group: { _id: "$whatsapp" } }, { $count: "n" }],
       recent: [{ $match: { status: "verified" } }, { $group: { _id: null, ...last30Group("$createdAt", "$amount") } }],
     } }]).toArray(),
+    // Every project that has received a donation, including ones deleted since.
+    col.aggregate<{ _id: string; title: string }>([{ $sort: { createdAt: 1 } }, { $group: { _id: "$projectSlug", title: { $last: "$projectTitle" } } }, { $sort: { title: 1 } }]).toArray(),
   ]);
   const all = (x: string) => st.all.find((a) => a._id === x) ?? { amount: 0, count: 0 };
   const raised = all("verified"), awaiting = all("pending");
@@ -48,7 +49,7 @@ export default async function DonationsPage({ searchParams }: PageProps<"/admin/
 
   return (
     <div className="grid gap-6">
-      <PageHeader title="Donations" intro="Donations recorded from the website. Confirm each one once the payment reaches the account." />
+      <PageHeader title="Donations" intro="Donations recorded from the website. Confirm each one once the payment reaches the account." action={{ href: "/donate#donate-form", label: "Record donation" }} />
       <StatCards stats={[
         { label: "Total raised", value: pkr(raised.amount), note: `${num(raised.count)} confirmed donations`, icon: "heart" },
         { label: "Awaiting confirmation", value: pkr(awaiting.amount), note: awaiting.count ? `${num(awaiting.count)} to check against the account` : "All caught up", icon: "clipboard", alert: awaiting.count > 0, href: "/admin/donations?status=pending" },
@@ -80,7 +81,7 @@ export default async function DonationsPage({ searchParams }: PageProps<"/admin/
         <label className="sr-only" htmlFor="project">Project</label>
         <select id="project" name="project" defaultValue={project} className={`${inputClass} w-auto!`}>
           <option value="">All projects</option>
-          {donationCauses.map((c) => <option key={c.slug} value={c.slug}>{c.title}</option>)}
+          {causes.map((c) => <option key={c._id} value={c._id}>{c.title}</option>)}
         </select>
         <button className="rounded-xl bg-navy px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-ink">Apply</button>
       </Form>

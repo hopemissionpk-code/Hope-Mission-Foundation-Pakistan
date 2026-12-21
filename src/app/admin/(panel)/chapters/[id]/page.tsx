@@ -5,7 +5,7 @@ import { requireAdmin } from "@/lib/auth/session";
 import { can } from "@/lib/auth/roles";
 import { History, PageHeader } from "../../ui";
 import { updateChapter } from "../actions";
-import ChapterForm from "../ChapterForm";
+import ChapterForm, { DeleteChapter } from "../ChapterForm";
 
 export const instant = false;
 export const metadata = { title: "Edit chapter" };
@@ -36,6 +36,7 @@ export default async function EditChapterPage({ params, searchParams }: PageProp
           leadership: c.leadership,
         }}
       />
+      {can(me.role, "chapters.approve") && <DeleteChapter id={id} />}
       <History rows={history as never} />
     </div>
   );

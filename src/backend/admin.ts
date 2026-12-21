@@ -5,17 +5,19 @@ import express, { type Request, type Response } from "express";
 import { ObjectId, type Db, type Document, type Filter } from "mongodb";
 import { buildFilter, statusLabels } from "../app/admin/(panel)/applications/filters.ts";
 import * as applications from "../lib/admin/applications.ts";
-import { markBloodRequestHandled } from "../lib/admin/blood.ts";
-import { decideRequest } from "../lib/admin/chapterRequests.ts";
+import { deleteBloodDonor, deleteBloodRequest, markBloodRequestHandled, updateBloodDonor } from "../lib/admin/blood.ts";
+import { decideRequest, deleteRequest } from "../lib/admin/chapterRequests.ts";
 import { writeAudit } from "../lib/admin/core.ts";
-import { saveChapter } from "../lib/admin/chapters.ts";
-import { updateDonation } from "../lib/admin/donations.ts";
-import { deleteSpam, updateMessage } from "../lib/admin/messages.ts";
+import { deleteChapter, saveChapter } from "../lib/admin/chapters.ts";
+import { deleteDonation, updateDonation } from "../lib/admin/donations.ts";
+import { deleteMessage, updateMessage } from "../lib/admin/messages.ts";
+import * as projects from "../lib/admin/projects.ts";
 import * as tasks from "../lib/admin/tasks.ts";
 import * as users from "../lib/admin/users.ts";
 import { can, type Permission } from "../lib/auth/roles.ts";
 import { chapterScope, type Admin } from "../lib/auth/scope.ts";
 import { csvFilename, toCsv } from "../lib/csv.ts";
+import { eligibilityFilter } from "../lib/eligibility.ts";
 import { escapeRegex, listParams } from "../lib/filters.ts";
 import { formValues } from "../lib/submissions.ts";
 import { requireAdmin } from "./auth.ts";
@@ -112,9 +114,10 @@ export function adminRoutes(db: Db) {
   // Blood donation: donors (filter by group), and camp / urgent patient requests.
   r.get("/blood-donors", auth("volunteers.manage"), async (req, res) => {
     const PAGE = 25;
-    const { page, q: text } = listParams(q(req));
+    const { page, q: text, status } = listParams(q(req));
     const group = String(req.query.group ?? "");
     const filter: Filter<Document> = /^(A|B|AB|O)[+-]$/.test(group) ? { bloodGroup: group } : {};
+    Object.assign(filter, eligibilityFilter(status));
     if (text) Object.assign(filter, search(["name", "city", "town", "phone", "cnic"], text));
     const col = db.collection("bloodDonors");
     const [rows, total] = await Promise.all([col.find(filter).sort({ createdAt: -1 }).skip((page - 1) * PAGE).limit(PAGE).toArray(), col.countDocuments(filter)]);
@@ -129,6 +132,9 @@ export function adminRoutes(db: Db) {
     res.json({ rows, total, page, pages: pages(total, PAGE) });
   });
   r.post("/blood-requests/:id/handled", auth("volunteers.manage"), async (req, res) => reply(res, await markBloodRequestHandled(db, me(res), param(req))));
+  r.delete("/blood-requests/:id", auth("volunteers.manage"), async (req, res) => reply(res, await deleteBloodRequest(db, me(res), param(req))));
+  r.patch("/blood-donors/:id", auth("volunteers.manage"), async (req, res) => reply(res, await updateBloodDonor(db, me(res), param(req), body(req))));
+  r.delete("/blood-donors/:id", auth("volunteers.manage"), async (req, res) => reply(res, await deleteBloodDonor(db, me(res), param(req))));
 
   r.get("/messages", auth("messages.manage"), async (req, res) => {
     const PAGE = 25;
@@ -157,10 +163,7 @@ export function adminRoutes(db: Db) {
   });
 
   r.patch("/messages/:id", auth("messages.manage"), async (req, res) => reply(res, await updateMessage(db, me(res), param(req), body(req))));
-  r.delete("/messages/:id", auth("messages.manage"), async (req, res) => {
-    await deleteSpam(db, me(res), param(req));
-    res.status(204).end();
-  });
+  r.delete("/messages/:id", auth("messages.manage"), async (req, res) => reply(res, await deleteMessage(db, me(res), param(req))));
 
   // ---- Members and volunteers ------------------------------------------------------------
   for (const kind of ["member", "volunteer"] as const) {
@@ -208,6 +211,7 @@ export function adminRoutes(db: Db) {
     });
 
     r.patch(`${base}/:id`, auth(permission), async (req, res) => reply(res, await applications.editRecord(db, me(res), kind, param(req), body(req))));
+    r.delete(`${base}/:id`, auth(permission), async (req, res) => reply(res, await applications.deleteRecord(db, me(res), kind, param(req))));
     r.post(`${base}/:id/decision`, auth(permission), async (req, res) => reply(res, await applications.decide(db, me(res), kind, param(req), body(req))));
     r.post(`${base}/:id/active`, auth(permission), async (req, res) => {
       const active = req.body?.active;
@@ -251,6 +255,7 @@ export function adminRoutes(db: Db) {
   });
 
   r.post("/chapter-requests/:id/decision", auth("chapters.approve"), async (req, res) => reply(res, await decideRequest(db, me(res), param(req), body(req))));
+  r.delete("/chapter-requests/:id", auth("chapters.approve"), async (req, res) => reply(res, await deleteRequest(db, me(res), param(req))));
 
   // ---- Chapters ----------------------------------------------------------------------------
   r.get("/chapters", auth("chapters.manage"), async (req, res) => {
@@ -289,6 +294,35 @@ export function adminRoutes(db: Db) {
 
   r.post("/chapters", auth("chapters.approve"), async (req, res) => reply(res, await saveChapter(db, me(res), null, body(req)), 201));
   r.patch("/chapters/:id", auth("chapters.manage"), async (req, res) => reply(res, await saveChapter(db, me(res), param(req), body(req))));
+  r.delete("/chapters/:id", auth("chapters.approve"), async (req, res) => reply(res, await deleteChapter(db, me(res), param(req))));
+
+  // ---- Projects ----------------------------------------------------------------------------
+  r.get("/projects", auth("projects.manage"), async (req, res) => {
+    const PAGE = 20;
+    const { page, q: text, status } = listParams(q(req));
+    const filter: Filter<Document> = {};
+    if (text) Object.assign(filter, search(["title", "summary", "location"], text));
+    if (status === "draft") filter.published = false;
+    else if (status) filter.status = status;
+    const col = db.collection("projects");
+    const [rows, total] = await Promise.all([
+      col.find(filter, { projection: { title: 1, status: 1, published: 1, updatedAt: 1 } }).sort({ createdAt: 1 }).skip((page - 1) * PAGE).limit(PAGE).toArray(),
+      col.countDocuments(filter),
+    ]);
+    res.json({ rows, total, page, pages: pages(total, PAGE) });
+  });
+
+  r.get("/projects/:id", auth("projects.manage"), async (req, res) => {
+    const _id = oid(param(req));
+    if (!_id) return notFound(res);
+    const [record, auditHistory] = await Promise.all([db.collection("projects").findOne({ _id }), history(db, `project:${param(req)}`, 20)]);
+    if (!record) return notFound(res);
+    res.json({ record, history: auditHistory });
+  });
+
+  r.post("/projects", auth("projects.manage"), async (req, res) => reply(res, await projects.createProject(db, me(res), body(req)), 201));
+  r.patch("/projects/:id", auth("projects.manage"), async (req, res) => reply(res, await projects.updateProject(db, me(res), param(req), body(req))));
+  r.delete("/projects/:id", auth("projects.manage"), async (req, res) => reply(res, await projects.deleteProject(db, me(res), param(req))));
 
   // ---- Donations ---------------------------------------------------------------------------
   r.get("/donations", auth("donations.view"), async (req, res) => {
@@ -322,6 +356,7 @@ export function adminRoutes(db: Db) {
     const result = await updateDonation(db, me(res), param(req), body(req));
     reply(res, "error" in result ? result : { ok: result.ok });
   });
+  r.delete("/donations/:id", auth("donations.verify"), async (req, res) => reply(res, await deleteDonation(db, me(res), param(req))));
 
   // ---- Admin users -------------------------------------------------------------------------
   r.get("/users", auth("admins.manage"), async (_req, res) => {
@@ -337,6 +372,7 @@ export function adminRoutes(db: Db) {
     await users.updateAdmin(db, me(res), { ...body(req), id: param(req) });
     res.json({ ok: "Saved." });
   });
+  r.delete("/users/:id", auth("admins.manage"), async (req, res) => reply(res, await users.deleteAdmin(db, me(res), param(req))));
 
   // ---- Audit log (read-only) ---------------------------------------------------------------
   r.get("/audit", auth("audit.view"), async (req, res) => {

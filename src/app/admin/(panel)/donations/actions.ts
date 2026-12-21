@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath, updateTag } from "next/cache";
+import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/session";
 import * as core from "@/lib/admin/donations";
@@ -19,4 +20,12 @@ export async function updateDonation(id: string, _prev: ActionState, form: FormD
   revalidatePath(`/donate/receipt/${r.token}`);
   updateTag("targets"); // blood donation card shows verified totals
   return { ok: r.ok };
+}
+
+export async function deleteDonation(id: string): Promise<ActionState> {
+  const me = await requireAdmin("donations.verify");
+  const r = await core.deleteDonation(await db(), me, id);
+  if ("error" in r) return { error: r.error };
+  revalidatePath("/admin/donations");
+  redirect("/admin/donations");
 }

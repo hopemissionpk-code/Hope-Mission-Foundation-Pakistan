@@ -88,7 +88,8 @@ export const projectAmountsAreSample = true;
 // Where a project link goes: blood donation has its own page, the rest a section of /projects.
 export const projectHref = (slug: string) => (slug === "blood-donation" ? "/blood-donation" : `/projects#${slug}`);
 
-export const projects = [
+// Starting content only: copied once into the projects collection (seedProjects), then managed at /admin/projects.
+export const defaultProjects = [
   { slug: "palestine", title: "Palestine projects", text: "Relief work through documented partners, plus fundraising campaigns and awareness for Al-Aqsa, Gaza and Kashmir.", goal: 5000000, raised: 3200000, photo: "/impact/palestine-food.jpg", details: ["We stand with the people of Palestine, Gaza and Kashmir who are living through war, displacement and loss. Our role is to raise funds and channel relief only through documented, trusted partners who can deliver food, medicine and essentials to those in need.", "Alongside relief, we run awareness campaigns about Al-Aqsa and the human rights of affected communities, so that more people understand the crisis and are moved to help.", "You can help by donating to our relief appeals, sharing our awareness campaigns, and joining our events. Every contribution is passed on only through partners we have verified."] },
   { slug: "madrasa-schooling", title: "School education in madrasas", text: "Giving madrasa students access to schooling.", goal: 1500000, raised: 640000, photo: "/impact/madrasa-students.jpeg", details: ["Many madrasa students never get the chance to study regular school subjects. This project brings formal schooling into madrasas, so students can learn subjects such as English, mathematics and science alongside their religious education.", "By opening this path, we hope to give these children more choices for further study and future work, and help them take a fuller part in society.", "Your support can cover teachers, books and classroom supplies. Volunteers who can teach a subject for a few hours a week are also warmly welcome."] },
   { slug: "it-labs", title: "IT labs and computer courses", text: "Computer training for the same students.", goal: 2500000, raised: 1100000, photo: "/impact/it-lab.jpeg", details: ["Building on the schooling project, we aim to set up IT labs where the same students can learn basic computer skills, from typing and office software to using the internet safely.", "Digital skills open doors to higher education and modern jobs. Our goal is to make sure students from modest backgrounds are not left behind in a digital world.", "Donations of computers, furniture or internet costs help us set up and run each lab. If you have IT skills, you can also volunteer as a trainer."] },
@@ -184,43 +185,29 @@ export const impact = [
   { icon: "pin", value: "18", label: "City Chapters" },
 ] as const;
 
-// Real photos from the foundation's drives, in public/impact/.
+// Real photos from the foundation's drives, in public/impact/. ratio = width / height, so they show uncropped.
 export const impactPhotos = [
-  { title: "Road Iftar Gifts", src: "/impact/road-iftar.jpeg" },
-  { title: "Ramadan Iftar Dinner", src: "/impact/iftar-dinner.jpeg" },
-  { title: "Tree Plantation Drive", src: "/impact/plantation.jpeg" },
-  { title: "Students Plant Trees", src: "/impact/school-students.jpeg" },
-  { title: "Young Green Hands", src: "/impact/school-girls.jpeg" },
-  { title: "Community Plantation", src: "/impact/community-plantation.jpeg" },
-  { title: "Our Volunteers", src: "/impact/helping-mother.jpeg" },
-  { title: "One Child, One Plant", src: "/impact/one-child-one-plant.jpeg" },
+  { title: "Road Iftar Gifts", src: "/impact/road-iftar.jpeg", ratio: 0.75 },
+  { title: "Ramadan Iftar Dinner", src: "/impact/iftar-dinner.jpeg", ratio: 1.337 },
+  { title: "Tree Plantation Drive", src: "/impact/plantation.jpeg", ratio: 0.5625 },
+  { title: "Students Plant Trees", src: "/impact/school-students.jpeg", ratio: 1.337 },
+  { title: "Community Plantation", src: "/impact/community-plantation.jpeg", ratio: 1.778 },
+  { title: "Young Green Hands", src: "/impact/school-girls.jpeg", ratio: 0.75 },
+  { title: "One Child, One Plant", src: "/impact/one-child-one-plant.jpeg", ratio: 0.5625 },
+  { title: "Ration Delivery", src: "/impact/ration-delivery.jpeg", ratio: 0.75 },
 ];
 
-// Ways to give for each cause, shown as choices on the hero donation card.
-export const donateOptions: Record<string, string[]> = {
-  general: ["Zakat", "Sadaqah", "Ration pack"],
-  iftar: ["Iftar for one family", "Road iftar stall", "Water and dates"],
-  palestine: ["Food pack", "Medical aid", "Emergency relief"],
-  "blood-donation": ["Blood camp", "Donor screening", "Thalassemia support"],
-  "water-taps": ["Water tap", "Hand pump", "Water tank"],
-  "madrasa-schooling": ["School books", "Student fees", "Uniform"],
-  plantation: ["Plant a tree", "Tree drive", "Saplings"],
-};
+// Home page hero slides whose photo can be changed at /admin/hero; the slides themselves are in lib/hero.tsx.
+export const heroSlideKeys = ["welcome", "road-iftar", "palestine", "blood-donation", "water-taps", "madrasa-schooling", "plantation"] as const;
+export type HeroSlideKey = (typeof heroSlideKeys)[number];
 
-// Every cause people can give to, as listed in the footer and the hero donation card.
-export const donationTypes = [
-  "General Welfare",
-  "Road Iftar",
-  ...["palestine", "blood-donation", "water-taps", "madrasa-schooling", "plantation"].map(
-    (slug) => projects.find((p) => p.slug === slug)!.title,
-  ),
-];
+// Projects the footer lists under Donate, after the general causes.
+export const footerProjects = ["palestine", "blood-donation", "water-taps", "madrasa-schooling", "plantation"];
 
-// Every cause the donate page accepts, keyed by slug for links like /donate?project=water-taps.
+// Causes that are always open, besides the projects managed at /admin/projects.
 export const donationCauses = [
   { slug: "general", title: "General Welfare", photo: "/impact/help.jpeg" },
   { slug: "road-iftar", title: "Road Iftar", photo: "/impact/iftar-roadside.jpeg" },
-  ...projects.map(({ slug, title, photo }) => ({ slug, title, photo })),
 ];
 
 // How a donor can pay; the account details for each are in org.bank and org.wallets.

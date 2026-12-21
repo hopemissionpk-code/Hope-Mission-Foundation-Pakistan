@@ -31,15 +31,27 @@ export async function createAdmin(db: Db, me: Admin, v: FormValues): Promise<Fai
 
 // Throws on any failure, as the users page has always done (plain form, no error state).
 export async function updateAdmin(db: Db, me: Admin, v: FormValues) {
-  const { id, role, active, chapterId: chapterInput } = adminUpdateSchema.parse({ chapterId: "", ...v });
+  const { id, name, role, active, chapterId: chapterInput } = adminUpdateSchema.parse({ chapterId: "", ...v });
   const chapterId = await resolveChapter(db, role, chapterInput);
   const _id = new ObjectId(id);
   if (_id.equals(me._id)) throw new AdminError("You cannot change your own role or status.", 403);
 
   const target = await db.collection("admins").findOne({ _id });
   if (!target) throw new AdminError("Admin not found.", 404);
-  await db.collection("admins").updateOne({ _id }, changes({ role, active: active === "true", chapterId }));
+  await db.collection("admins").updateOne({ _id }, changes({ role, active: active === "true", chapterId, ...(name && { name }) }));
   // Deactivation ends existing sessions immediately.
   if (active === "false") await db.collection("sessions").deleteMany({ adminId: _id });
   await writeAudit(db, me, "admin.update", target.email, { from: { role: target.role, active: target.active }, to: { role, active: active === "true", chapterId } });
+}
+
+export async function deleteAdmin(db: Db, me: Admin, id: string): Promise<Fail | { ok: string }> {
+  if (!ObjectId.isValid(id)) return fail("Admin not found.", 404);
+  const _id = new ObjectId(id);
+  // Also guarantees one super admin always remains.
+  if (_id.equals(me._id)) return fail("You cannot delete your own account.", 403);
+  const a = await db.collection("admins").findOneAndDelete({ _id });
+  if (!a) return fail("Admin not found.", 404);
+  await db.collection("sessions").deleteMany({ adminId: _id });
+  await writeAudit(db, me, "admin.delete", a.email, { role: a.role });
+  return { ok: "Deleted." };
 }

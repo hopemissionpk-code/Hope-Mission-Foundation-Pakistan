@@ -9,6 +9,7 @@ import { escapeRegex } from "@/lib/filters";
 import { bloodGroups } from "@/lib/schemas/public";
 import { pageMeta } from "@/lib/seo";
 import { RequestForm } from "../BloodForms";
+import CitySelect from "@/components/CitySelect";
 import { Eyebrow } from "@/components/ui";
 
 export const metadata: Metadata = pageMeta({ title: "Need blood urgently", description: "Find registered blood donors by blood group and city, or send an urgent blood request to Hope Mission.", path: "/blood-donation/need-blood" });
@@ -44,7 +45,7 @@ async function Donors({ searchParams }: { searchParams: PageProps<"/blood-donati
   const group = bloodGroups.find((g) => g === sp.group) ?? "";
   const city = str(sp.city);
   const page = Math.max(1, Number(sp.page) || 1);
-  const filter = { ...(group && { bloodGroup: group }), ...(city && { city: { $regex: escapeRegex(city), $options: "i" } }) };
+  const filter = { ...(group && { bloodGroup: group }), ...(city && { city: { $regex: `^\\s*${escapeRegex(city)}\\s*$`, $options: "i" } }) };
   await connection(); // live donor list, read per request (the Mongo driver reads the clock)
   const col = (await db()).collection("bloodDonors");
   // Only name, group and city are public; donor contact goes through a request the admin handles.
@@ -68,7 +69,7 @@ async function Donors({ searchParams }: { searchParams: PageProps<"/blood-donati
       <Form action="/blood-donation/need-blood" scroll={false} className="mt-4 flex max-w-md gap-2">
         {group && <input type="hidden" name="group" value={group} />}
         <label className="sr-only" htmlFor="donor-city">City</label>
-        <input id="donor-city" name="city" defaultValue={city} placeholder="Filter by city, e.g. Lahore" className="flex-1 rounded-full border-2 border-rule bg-white px-5 py-2.5 outline-none focus:border-green" />
+        <CitySelect key={city} id="donor-city" name="city" defaultValue={city} placeholder="All cities" className="min-w-0 flex-1 rounded-full border-2 border-rule bg-white px-5 py-2.5 outline-none focus:border-green" />
         <button className="rounded-full bg-navy px-6 py-2.5 text-sm font-bold text-white hover:bg-ink">Search</button>
       </Form>
 

@@ -19,10 +19,10 @@ export async function updateMessage(id: string, _prev: ActionState, form: FormDa
   return { ok: r.ok };
 }
 
-// Retention policy: only messages already marked as spam can be deleted.
-export async function deleteSpam(id: string) {
+export async function deleteMessage(id: string): Promise<ActionState> {
   const me = await requireAdmin("messages.manage");
-  await core.deleteSpam(await db(), me, id);
+  const r = await core.deleteMessage(await db(), me, id);
+  if ("error" in r) return { error: r.error };
   revalidatePath("/admin/messages");
   redirect("/admin/messages");
 }

@@ -1,9 +1,11 @@
 import type { Document, Filter } from "mongodb";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/session";
+import { eligibilityFilter, eligibleFrom, isEligible } from "@/lib/eligibility";
 import { bloodGroups } from "@/lib/schemas/public";
 import Link from "next/link";
-import { addDonor, markHandled } from "./actions";
+import DeleteButton from "../DeleteButton";
+import { addDonor, deleteDonor, deleteRequest, markHandled } from "./actions";
 import { DonorForm } from "@/app/(site)/blood-donation/BloodForms";
 import { Badge, escapeRegex, inputClass, listParams, PageHeader, Pagination } from "../ui";
 import Form from "next/form";
@@ -11,6 +13,7 @@ import Form from "next/form";
 export const instant = false;
 export const metadata = { title: "Blood donation" };
 const PAGE = 25;
+const day = (d: Date) => d.toLocaleDateString("en-PK", { timeZone: "UTC" });
 
 export default async function BloodDonorsPage({ searchParams }: PageProps<"/admin/blood-donors">) {
   await requireAdmin("volunteers.manage");
@@ -26,9 +29,9 @@ export default async function BloodDonorsPage({ searchParams }: PageProps<"/admi
     </nav>
   );
   if (view !== "donors") return <Requests type={view} page={listParams(sp).page} tabs={tabs} />;
-  const { page, q } = listParams(sp);
+  const { page, q, status } = listParams(sp);
   const group = bloodGroups.find((g) => g === sp.group) ?? "";
-  const filter: Filter<Document> = group ? { bloodGroup: group } : {};
+  const filter: Filter<Document> = { ...(group && { bloodGroup: group }), ...eligibilityFilter(status) };
   if (q) filter.$or = ["name", "city", "town", "phone", "cnic"].map((f) => ({ [f]: { $regex: escapeRegex(q), $options: "i" } }));
 
   const col = (await db()).collection("bloodDonors");
@@ -36,7 +39,7 @@ export default async function BloodDonorsPage({ searchParams }: PageProps<"/admi
     col.find(filter).sort({ createdAt: -1 }).skip((page - 1) * PAGE).limit(PAGE).toArray(),
     col.countDocuments(filter),
   ]);
-  const qs = (n: number) => `/admin/blood-donors?${new URLSearchParams({ view, q, group, page: String(n) })}`;
+  const qs = (n: number) => `/admin/blood-donors?${new URLSearchParams({ view, q, group, status, page: String(n) })}`;
 
   return (
     <div className="grid gap-6">
@@ -54,24 +57,41 @@ export default async function BloodDonorsPage({ searchParams }: PageProps<"/admi
           <option value="">All blood groups</option>
           {bloodGroups.map((g) => <option key={g}>{g}</option>)}
         </select>
+        <label className="sr-only" htmlFor="status">Eligibility</label>
+        <select id="status" name="status" defaultValue={status} className={`${inputClass} w-auto!`}>
+          <option value="">All donors</option>
+          <option value="eligible">Eligible to donate</option>
+          <option value="recent">Recently donated / not yet eligible</option>
+        </select>
         <button className="rounded-xl bg-navy px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-ink">Apply</button>
       </Form>
       <div className="overflow-x-auto rounded-2xl border border-rule bg-white shadow-sm">
         <table className="w-full text-left text-sm">
           <thead className="bg-paper text-xs uppercase text-muted">
-            <tr><th className="px-4 py-3">Name</th><th className="px-4 py-3">Group</th><th className="px-4 py-3">Phone</th><th className="px-4 py-3">City / Town</th><th className="px-4 py-3">Age</th><th className="px-4 py-3">CNIC</th><th className="px-4 py-3">Registered</th></tr>
+            <tr><th className="px-4 py-3">Name</th><th className="px-4 py-3">Group</th><th className="px-4 py-3">Eligibility</th><th className="px-4 py-3">Phone</th><th className="px-4 py-3">City / Town</th><th className="px-4 py-3">Age</th><th className="px-4 py-3">CNIC</th><th className="px-4 py-3">Registered</th><th className="px-4 py-3">Actions</th></tr>
           </thead>
           <tbody className="divide-y divide-rule">
-            {rows.length === 0 && <tr><td colSpan={7} className="px-4 py-10 text-center text-muted">No donors yet.</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={9} className="px-4 py-10 text-center text-muted">{q || group || status ? "No donors match these filters." : "No donors yet."}</td></tr>}
             {rows.map((r) => (
               <tr key={String(r._id)}>
                 <td className="px-4 py-3 font-semibold">{r.name}<span className="block text-xs font-normal text-muted">{r.address}</span></td>
                 <td className="px-4 py-3 font-extrabold text-red">{r.bloodGroup}</td>
+                <td className="px-4 py-3">
+                  <Badge value={isEligible(r.lastDonated) ? "eligible" : "recently donated"} />
+                  <span className="mt-1 block text-xs text-muted">{r.lastDonated ? `Last donated ${day(r.lastDonated)}` : "No donation recorded"}</span>
+                  {!isEligible(r.lastDonated) && <span className="block text-xs text-muted">Eligible from {day(eligibleFrom(r.lastDonated))}</span>}
+                </td>
                 <td className="px-4 py-3"><a href={`tel:${r.phone}`} className="text-green hover:underline">{r.phone}</a></td>
                 <td className="px-4 py-3">{r.city}{r.town && ` / ${r.town}`}</td>
                 <td className="px-4 py-3">{r.age}</td>
                 <td className="px-4 py-3">{r.cnic.replace(/^(\d{5})(\d{7})(\d)$/, "$1-$2-$3")}</td>
                 <td className="px-4 py-3 text-muted">{r.createdAt.toLocaleDateString("en-PK")}</td>
+                <td className="px-4 py-3">
+                  <div className="flex items-start gap-2">
+                    <Link href={`/admin/blood-donors/${r._id}`} className="rounded-lg border border-green px-3 py-1.5 text-xs font-bold text-green hover:bg-mint">Edit</Link>
+                    <DeleteButton small action={deleteDonor.bind(null, String(r._id))} what="donor" />
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -114,6 +134,7 @@ async function Requests({ type, page, tabs }: { type: "camp" | "patient"; page: 
                   <button className="rounded-xl bg-green px-4 py-2 text-sm font-bold text-white hover:bg-green-dark">Mark handled</button>
                 </form>
               )}
+              <DeleteButton small action={deleteRequest.bind(null, String(r._id))} what="request" />
             </div>
           </li>
         ))}

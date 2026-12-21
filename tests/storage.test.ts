@@ -25,7 +25,7 @@ test("uploads WebP under a random server-chosen name and returns the public URL"
 });
 
 test("a failed upload throws without echoing the response", async () => {
-  globalThis.fetch = (async () => new Response("details", { status: 403 })) as typeof fetch;
+  globalThis.fetch = (async () => new Response("details", { status: 403 })) as unknown as typeof fetch;
   await assert.rejects(putImage(Buffer.from("x"), "tasks"), /HTTP 403/);
 });
 

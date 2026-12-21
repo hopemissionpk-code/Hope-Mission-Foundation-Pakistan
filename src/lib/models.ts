@@ -28,6 +28,7 @@ export const models: Record<string, ReturnType<typeof model>> = {
   // Admin portal
   chapters: model({ name: str, city: str, province: str, status: oneOf(["active", "inactive"]), leadership: { bsonType: "array" }, published: bool, updatedAt: date }),
   projects: model({ title: str, slug: str, summary: str, status: oneOf(["planned", "ongoing", "completed", "archived"]), published: bool, createdAt: date }),
+  heroPhotos: model({ photo: str, updatedAt: date }), // _id is the slide key
   admins: model({ email: str, name: str, role: oneOf(roles), active: bool, passwordHash: str, createdAt: date }),
   tasks: model({ title: str, status: oneOf(["todo", "in_progress", "in_review", "done"]), priority: oneOf(["low", "medium", "high", "urgent"]), creatorId: { bsonType: "objectId" }, createdAt: date, updatedAt: date }),
   auditLogs: model({ at: date, actorId: { bsonType: "objectId" }, actorEmail: str, action: str }),

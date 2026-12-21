@@ -4,7 +4,8 @@ import Link from "next/link";
 import { Button, Eyebrow, PageIntro, PhotoSlot } from "@/components/ui";
 import Icon from "@/components/Icon";
 import { brandColors, socialIcons } from "@/components/SiteFooter";
-import { chapter, org, projectHref, projects, socials } from "@/lib/content";
+import { chapter, org, projectHref, socials } from "@/lib/content";
+import { cachedProjects } from "@/lib/projects";
 
 export const metadata: Metadata = pageMeta({
   title: "Get involved",
@@ -34,7 +35,8 @@ const pageLinks = [
   { label: "About us", href: "/about" },
 ];
 
-export default function GetInvolved() {
+export default async function GetInvolved() {
+  const projects = await cachedProjects();
   return (
     <>
       <PageIntro eyebrow="Get involved" title="Give your time. Give your voice. Give hope." photo="Hands joining puzzle pieces together" photoSrc="/get-involved.jpg" contain>

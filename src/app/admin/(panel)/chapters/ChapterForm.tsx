@@ -1,7 +1,9 @@
 "use client";
 
+import { askFirst } from "@/components/ConfirmPopup";
+import CitySelect from "@/components/CitySelect";
 import { Field, inputClass } from "../ui";
-import type { FormState } from "./actions";
+import { deleteChapter, type FormState } from "./actions";
 import { positions, provinces } from "./options";
 import { useKeptForm } from "../useKeptForm";
 
@@ -20,7 +22,7 @@ export default function ChapterForm({ action, values = {}, submitLabel, canExcep
       <fieldset className="grid gap-4 rounded-2xl border border-rule bg-white shadow-sm p-5 sm:grid-cols-2">
         <legend className="float-left w-full font-bold sm:col-span-2">Chapter</legend>
         <Field label="Chapter name"><input name="name" required minLength={3} defaultValue={v.name} className={inputClass} /></Field>
-        <Field label="City"><input name="city" required minLength={2} defaultValue={v.city} className={inputClass} /></Field>
+        <Field label="City"><CitySelect name="city" required defaultValue={v.city} className={inputClass} /></Field>
         <Field label="Province">
           <select name="province" required defaultValue={v.province ?? ""} className={inputClass}>
             <option value="" disabled>Select province</option>
@@ -55,13 +57,23 @@ export default function ChapterForm({ action, values = {}, submitLabel, canExcep
       </fieldset>
 
       <div className="flex flex-wrap items-center gap-6 rounded-2xl border border-rule bg-white shadow-sm p-5">
-        <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="published" defaultChecked={v.published} className="h-4 w-4 accent-green" /> Show on the website</label>
+        <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="published" defaultChecked={v.published ?? true} className="h-4 w-4 accent-green" /> Show on the website</label>
         {canException && (
           <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="duplicateException" defaultChecked={v.duplicateException} className="h-4 w-4 accent-green" /> Allow another active chapter in this city</label>
         )}
         <button disabled={pending} className="ml-auto rounded-xl bg-green px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-green/20 transition hover:bg-green-dark disabled:opacity-60">{pending ? "Saving…" : submitLabel}</button>
       </div>
       {state?.error && <p role="alert" className="rounded-lg bg-red/10 px-4 py-3 text-sm font-semibold text-red">{state.error}</p>}
+    </form>
+  );
+}
+
+export function DeleteChapter({ id }: { id: string }) {
+  const { state, pending, form } = useKeptForm<FormState>(deleteChapter.bind(null, id));
+  return (
+    <form {...form} className="grid justify-items-start gap-2">
+      <button disabled={pending} onClick={(e) => askFirst(e, "Delete this chapter permanently? It leaves the website, and its members, tasks and chapter admins stay but are no longer linked to a chapter.", true)} className="rounded-lg border border-red px-4 py-2 text-sm font-bold text-red hover:bg-red hover:text-white disabled:opacity-60">{pending ? "Deleting…" : "Delete chapter"}</button>
+      {state?.error && <p role="alert" className="text-sm font-semibold text-red">{state.error}</p>}
     </form>
   );
 }

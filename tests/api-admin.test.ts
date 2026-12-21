@@ -4,6 +4,7 @@ import { createHash, randomBytes } from "node:crypto";
 import request from "supertest";
 import { ObjectId, type Db } from "mongodb";
 import { createApp } from "../src/backend/app.ts";
+import { eligibilityFilter, isEligible } from "../src/lib/eligibility.ts";
 import { can, roles, type Permission, type Role } from "../src/lib/auth/roles.ts";
 import type { Admin } from "../src/lib/auth/scope.ts";
 import { applyModels } from "../src/lib/models.ts";
@@ -100,7 +101,7 @@ const routes: [method: "get" | "post" | "patch" | "delete", path: string, permis
     const p = appCore.kindPermission[k];
     return [
       ["get", `/${k}s`, p], ["get", `/${k}s/export`, p], ["get", `/${k}s/${NOPE}`, p],
-      ["patch", `/${k}s/${NOPE}`, p, {}], ["post", `/${k}s/${NOPE}/decision`, p, { status: "approved" }], ["post", `/${k}s/${NOPE}/active`, p, { active: true }],
+      ["delete", `/${k}s/${NOPE}`, p], ["patch", `/${k}s/${NOPE}`, p, {}], ["post", `/${k}s/${NOPE}/decision`, p, { status: "approved" }], ["post", `/${k}s/${NOPE}/active`, p, { active: true }],
     ] as typeof routes;
   }),
   ["get", `/members/${NOPE}/card`, "members.manage"],
@@ -112,9 +113,21 @@ const routes: [method: "get" | "post" | "patch" | "delete", path: string, permis
   ["get", `/chapters/${NOPE}`, "chapters.manage"],
   ["post", "/chapters", "chapters.approve", {}],
   ["patch", `/chapters/${NOPE}`, "chapters.manage", {}],
+  ["delete", `/chapters/${NOPE}`, "chapters.approve"],
   ["get", "/donations", "donations.view"],
   ["get", `/donations/${NOPE}`, "donations.view"],
   ["patch", `/donations/${NOPE}`, "donations.verify", { status: "verified" }],
+  ["get", "/projects", "projects.manage"],
+  ["get", `/projects/${NOPE}`, "projects.manage"],
+  ["post", "/projects", "projects.manage", {}],
+  ["patch", `/projects/${NOPE}`, "projects.manage", {}],
+  ["delete", `/projects/${NOPE}`, "projects.manage"],
+  ["delete", `/chapter-requests/${NOPE}`, "chapters.approve"],
+  ["delete", `/donations/${NOPE}`, "donations.verify"],
+  ["delete", `/users/${NOPE}`, "admins.manage"],
+  ["patch", `/blood-donors/${NOPE}`, "volunteers.manage", {}],
+  ["delete", `/blood-donors/${NOPE}`, "volunteers.manage"],
+  ["delete", `/blood-requests/${NOPE}`, "volunteers.manage"],
   ["get", "/blood-donors", "volunteers.manage"],
   ["get", "/blood-requests", "volunteers.manage"],
   ["post", `/blood-requests/${NOPE}/handled`, "volunteers.manage"],
@@ -168,7 +181,7 @@ describe("admin API: authentication and permissions", () => {
   });
 
   test("invalid and unknown ids are 404, never 500", async () => {
-    for (const p of ["/messages/xyz", "/members/xyz", "/chapters/xyz", "/donations/xyz", "/chapter-requests/xyz", "/members/xyz/card"]) {
+    for (const p of ["/messages/xyz", "/members/xyz", "/chapters/xyz", "/projects/xyz", "/donations/xyz", "/chapter-requests/xyz", "/members/xyz/card"]) {
       assert.equal((await call("get", p, s.cookies.super_admin)).status, 404, p);
     }
   });
@@ -245,6 +258,21 @@ describe("admin API: business rules and audit", () => {
     assert.equal((await audits("bloodRequest.handled")).length, 1);
   });
 
+  test("blood donors: eligible again 3 months after the last donation; list filter and label agree", async (t) => {
+    t.mock.timers.enable({ apis: ["Date"], now: new Date("2027-02-28T12:00:00Z") });
+    const dates: Record<string, string | undefined> = { never: undefined, old: "2026-01-01", monthEnd: "2026-11-30", tooSoon: "2026-12-01", today: "2027-02-28" };
+    const base = { address: "House 5", city: "Lahore", age: 25, phone: "03001234567", bloodGroup: "O+", createdAt: new Date() };
+    const docs = Object.entries(dates).map(([name, d], i) => ({ ...base, name, cnic: `421011234567${i}`, ...(d && { lastDonated: new Date(d) }) }));
+    await db.collection("bloodDonors").insertMany(docs);
+    const names = async (status: string) => (await db.collection("bloodDonors").find(eligibilityFilter(status)).toArray()).map((r) => r.name).sort();
+    assert.deepEqual(await names("eligible"), ["monthEnd", "never", "old"]);
+    assert.deepEqual(await names("recent"), ["today", "tooSoon"]);
+    assert.equal((await names("junk")).length, 5);
+    assert.deepEqual(docs.filter((d) => isEligible(d.lastDonated)).map((d) => d.name).sort(), ["monthEnd", "never", "old"]);
+    t.mock.timers.reset();
+    assert.equal((await call("get", "/blood-donors?status=recent", s.cookies.project_manager)).status, 200);
+  });
+
   test("blood donation: the database model rejects a donor with a bad blood group or age", async () => {
     const donor = { name: "Ali Raza", address: "House 5", town: "Model Town", city: "Lahore", cnic: "4210112345679", age: 25, phone: "03001234567", bloodGroup: "O+", createdAt: now() };
     await assert.rejects(db.collection("bloodDonors").insertOne({ ...donor, bloodGroup: "C+" }));
@@ -282,17 +310,61 @@ describe("admin API: business rules and audit", () => {
     assert.equal(card.body.chapter, "HM Lahore");
   });
 
-  test("messages: opening marks read, notes append, only spam can be deleted", async () => {
+  test("messages: opening marks read, notes append, delete is audited", async () => {
     await call("get", `/messages/${s.message}`, s.cookies.content_manager);
     assert.equal((await db.collection("messages").findOne({ _id: s.message }))?.read, true);
     await call("patch", `/messages/${s.message}`, s.cookies.content_manager, { status: "in_progress", note: "Called back" });
     await call("patch", `/messages/${s.message}`, s.cookies.content_manager, { status: "resolved", note: "Done" });
     const m = await db.collection("messages").findOne({ _id: s.message });
     assert.deepEqual(m?.notes.map((x: { text: string }) => x.text), ["Called back", "Done"]);
-    assert.equal((await call("delete", `/messages/${s.message}`, s.cookies.content_manager)).status, 409);
-    assert.equal((await call("delete", `/messages/${s.spam}`, s.cookies.content_manager)).status, 204);
-    assert.equal((await audits("message.delete_spam")).length, 1);
+    assert.equal((await call("delete", `/messages/${s.spam}`, s.cookies.content_manager)).status, 200);
+    assert.equal((await call("delete", `/messages/${s.spam}`, s.cookies.content_manager)).status, 404);
+    assert.equal((await audits("message.delete")).length, 1);
     assert.equal((await call("patch", `/messages/${s.message}`, s.cookies.content_manager, { status: { $ne: "x" } })).status, 400);
+  });
+
+  test("deletes: scope and safety rules hold", async () => {
+    const gone = async (col: string, _id: ObjectId) => !(await db.collection(col).findOne({ _id }));
+    // Members: central admins only, and never another chapter's records.
+    assert.equal((await call("delete", `/members/${s.memberA}`, s.cookies.chapter_manager)).status, 403);
+    assert.equal((await call("delete", `/members/${s.memberB}`, s.cookies.chapter_manager)).status, 404);
+    assert.equal((await call("delete", `/volunteers/${s.memberA}`, s.cookies.admin)).status, 404, "wrong kind");
+    assert.equal((await call("delete", `/members/${s.memberA}`, s.cookies.admin)).status, 200);
+    assert.equal((await call("delete", `/volunteers/${s.volunteerA}`, s.cookies.chapter_manager)).status, 200);
+    assert.ok((await gone("applications", s.memberA)) && (await gone("applications", s.volunteerA)) && !(await gone("applications", s.memberB)));
+    // Donations: not while verified.
+    await call("patch", `/donations/${s.donation}`, s.cookies.finance_officer, { status: "verified" });
+    assert.equal((await call("delete", `/donations/${s.donation}`, s.cookies.finance_officer)).status, 409);
+    await call("patch", `/donations/${s.donation}`, s.cookies.finance_officer, { status: "rejected" });
+    assert.equal((await call("delete", `/donations/${s.donation}`, s.cookies.finance_officer)).status, 200);
+    // Admins: not yourself; the deleted admin is signed out.
+    assert.equal((await call("delete", `/users/${s.ids.super_admin}`, s.cookies.super_admin)).status, 403);
+    assert.equal((await call("patch", `/users/${s.ids.admin}`, s.cookies.super_admin, { name: "Renamed", role: "admin", active: "true" })).status, 200);
+    assert.equal((await db.collection("admins").findOne({ _id: s.ids.admin }))?.name, "Renamed");
+    assert.equal((await call("delete", `/users/${s.ids.admin}`, s.cookies.super_admin)).status, 200);
+    assert.equal((await call("get", "/dashboard", s.cookies.admin)).status, 401);
+    assert.equal((await call("delete", `/chapter-requests/${s.request}`, s.cookies.super_admin)).status, 200);
+    assert.ok(await gone("chapterRequests", s.request));
+  });
+
+  test("blood donors: edit validates and keeps CNICs unique; delete removes", async () => {
+    await db.collection("bloodDonors").createIndex({ cnic: 1 }, { unique: true });
+    const donor = { name: "Ali Raza", address: "House 5", city: "Lahore", cnic: "4210112345671", age: 25, phone: "03001234567", bloodGroup: "O+", createdAt: now() };
+    const { insertedId: id } = await db.collection("bloodDonors").insertOne({ ...donor });
+    await db.collection("bloodDonors").insertOne({ ...donor, cnic: "4210112345672" });
+    const pm = s.cookies.project_manager, form = { name: "Ali Raza", address: "House 5", city: "Karachi", cnic: "42101-1234567-1", age: "26", phone: "03001234567", bloodGroup: "A+" };
+    assert.equal((await call("patch", `/blood-donors/${id}`, pm, form)).status, 200);
+    const d = await db.collection("bloodDonors").findOne({ _id: id });
+    assert.deepEqual([d?.city, d?.age, d?.bloodGroup], ["Karachi", 26, "A+"]);
+    assert.equal((await call("patch", `/blood-donors/${id}`, pm, { ...form, city: "Lahore Cantt" })).status, 200, "an older typed-in city still saves");
+    await call("patch", `/blood-donors/${id}`, pm, { ...form, lastDonated: "2026-01-05" });
+    assert.deepEqual((await db.collection("bloodDonors").findOne({ _id: id }))?.lastDonated, new Date("2026-01-05"));
+    await call("patch", `/blood-donors/${id}`, pm, { ...form, lastDonated: "" });
+    assert.ok(!("lastDonated" in (await db.collection("bloodDonors").findOne({ _id: id }))!), "a cleared date is removed");
+    assert.equal((await call("patch", `/blood-donors/${id}`, pm, { ...form, age: "12" })).status, 400);
+    assert.equal((await call("patch", `/blood-donors/${id}`, pm, { ...form, cnic: "42101-1234567-2" })).status, 409);
+    assert.equal((await call("delete", `/blood-donors/${id}`, pm)).status, 200);
+    assert.equal(await db.collection("bloodDonors").countDocuments(), 1);
   });
 
   test("donations: verify sets who/when, reject clears it, notes append", async () => {
@@ -314,6 +386,29 @@ describe("admin API: business rules and audit", () => {
     assert.equal((await call("post", `/chapter-requests/${s.request}/decision`, s.cookies.admin, { status: "approved" })).status, 200);
     assert.equal((await call("post", `/chapter-requests/${s.request}/decision`, s.cookies.admin, { status: "rejected", reason: "Too late" })).status, 409);
     assert.equal((await call("get", `/chapters/prefill?from=${s.request}`, s.cookies.admin)).body.name, "Hope Mission Sukkur");
+    // Approval put the chapter on the website, once, linked to its request.
+    const live = await db.collection("chapters").find({ city: "Sukkur", published: true, status: "active" }).toArray();
+    assert.equal(live.length, 1);
+    assert.deepEqual(live[0].leadership, [{ position: "President", name: "Bilal Ahmed", phone: "03001234567" }]);
+    assert.ok((await db.collection("chapterRequests").findOne({ _id: s.request }))?.chapterId.equals(live[0]._id));
+  });
+
+  test("chapter requests: approving a city that already has a chapter creates no second one", async () => {
+    await db.collection("chapterRequests").updateOne({ _id: s.request }, { $set: { city: "Lahore", province: "Punjab" } });
+    const r = await call("post", `/chapter-requests/${s.request}/decision`, s.cookies.admin, { status: "approved" });
+    assert.match(r.body.ok, /no chapter was created: This city already has/);
+    assert.equal(await db.collection("chapters").countDocuments({ city: "Lahore" }), 1);
+  });
+
+  test("chapters: delete keeps the people but unlinks them, and leaves other chapters alone", async () => {
+    assert.equal((await call("delete", `/chapters/${s.chA}`, s.cookies.chapter_manager)).status, 403);
+    assert.equal((await call("delete", `/chapters/${s.chA}`, s.cookies.admin)).status, 200);
+    assert.equal(await db.collection("chapters").countDocuments({ _id: s.chA }), 0);
+    const [a, b, manager] = await Promise.all([db.collection("applications").findOne({ _id: s.memberA }), db.collection("applications").findOne({ _id: s.memberB }), db.collection("admins").findOne({ _id: s.ids.chapter_manager })]);
+    assert.ok(a && !a.chapterId);
+    assert.ok(b?.chapterId.equals(s.chB));
+    assert.equal(manager?.chapterId, undefined);
+    assert.equal((await call("delete", `/chapters/${s.chA}`, s.cookies.admin)).status, 404);
   });
 
   test("chapters: one active chapter per city unless a senior role allows it", async () => {

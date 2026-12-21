@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui";
-import { donationTypes, nav, org, socials } from "@/lib/content";
+import { nav, org, socials } from "@/lib/content";
 
 const involve = [
   { href: org.membershipForm, label: "Become a member" },
@@ -56,7 +56,8 @@ function IgGradient() {
   );
 }
 
-export default function SiteFooter() {
+// causes come in as a prop: the header (a client component) imports from this file, so it can't read the database.
+export default function SiteFooter({ causes }: { causes: { slug: string; title: string }[] }) {
   return (
     <footer className="bg-green-dark text-white/75 print:hidden">
       <IgGradient />
@@ -110,8 +111,8 @@ export default function SiteFooter() {
         <div>
           <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-lime">Donate</h2>
           <ul className="mt-5 space-y-1 text-sm">
-            {donationTypes.map((d) => (
-              <li key={d}><Link href={`/donate?cause=${encodeURIComponent(d)}#donate-form`} className="-mx-2 inline-block rounded-md px-2 py-1 transition hover:bg-white/10 hover:text-white">{d}</Link></li>
+            {causes.map((c) => (
+              <li key={c.slug}><Link href={`/donate?project=${c.slug}#donate-form`} className="-mx-2 inline-block rounded-md px-2 py-1 transition hover:bg-white/10 hover:text-white">{c.title}</Link></li>
             ))}
           </ul>
         </div>

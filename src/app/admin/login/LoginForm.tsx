@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import Icon from "@/components/Icon";
 import { keepForm } from "@/lib/keepForm";
 import { login } from "@/app/admin/actions";
 import { useApi } from "@/lib/api-flags";
@@ -28,16 +29,22 @@ const submit = useApi.auth ? postLogin : login;
 
 export default function LoginForm() {
   const [state, action, pending] = useActionState(submit, undefined);
+  const [show, setShow] = useState(false);
   return (
     <form onSubmit={keepForm(action)} className="mt-8 grid gap-5">
       <label className="grid gap-1.5 text-sm font-semibold">
         Email
         <input name="email" type="email" required autoComplete="username" className="rounded-lg border border-rule px-3 py-2.5 font-normal focus:border-green focus:outline-none focus:ring-2 focus:ring-green/20" />
       </label>
-      <label className="grid gap-1.5 text-sm font-semibold">
-        Password
-        <input name="password" type="password" required autoComplete="current-password" className="rounded-lg border border-rule px-3 py-2.5 font-normal focus:border-green focus:outline-none focus:ring-2 focus:ring-green/20" />
-      </label>
+      <div className="grid gap-1.5 text-sm font-semibold">
+        <label htmlFor="password">Password</label>
+        <div className="relative">
+          <input id="password" name="password" type={show ? "text" : "password"} required autoComplete="current-password" className="w-full rounded-lg border border-rule py-2.5 pl-3 pr-12 font-normal focus:border-green focus:outline-none focus:ring-2 focus:ring-green/20" />
+          <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-lg text-muted transition hover:text-green">
+            <Icon name={show ? "eyeOff" : "eye"} className="h-5 w-5" />
+          </button>
+        </div>
+      </div>
       {state?.mfaRequired && (
         <label className="grid gap-1.5 text-sm font-semibold">
           Authentication code

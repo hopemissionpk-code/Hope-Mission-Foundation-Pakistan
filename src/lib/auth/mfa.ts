@@ -8,7 +8,8 @@ import { verifyPassword } from "./password.ts";
 import { writeAudit } from "../admin/core.ts";
 
 export const MFA_REQUIRED_ROLES: readonly Role[] = ["super_admin", "admin"];
-export const mfaRequired = (role: Role) => MFA_REQUIRED_ROLES.includes(role);
+// Optional only under `next dev` (local testing); the live site and the API always require it.
+export const mfaRequired = (role: Role) => process.env.NODE_ENV !== "development" && MFA_REQUIRED_ROLES.includes(role);
 
 export type MfaRecord = { enabled: true; secret: string; recoveryHashes: string[]; lastStep: number; enabledAt: Date };
 

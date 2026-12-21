@@ -22,3 +22,11 @@ export async function updateAdmin(form: FormData) {
   await core.updateAdmin(await db(), me, formValues(form));
   revalidatePath("/admin/users");
 }
+
+export async function deleteAdmin(id: string): Promise<FormState> {
+  const me = await requireAdmin("admins.manage");
+  const r = await core.deleteAdmin(await db(), me, id);
+  if ("error" in r) return { error: r.error };
+  revalidatePath("/admin/users");
+  return { ok: r.ok };
+}

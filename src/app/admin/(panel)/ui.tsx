@@ -32,6 +32,7 @@ const tones: Record<string, string> = {
   verified: "bg-green text-white", rejected: "bg-red/10 text-red",
   "to do": "bg-paper text-navy", "in progress": "bg-mint text-green", "in review": "bg-navy text-white", done: "bg-green text-white",
   low: "bg-paper text-muted", medium: "bg-mint text-green", high: "bg-red/10 text-red", urgent: "bg-red text-white",
+  eligible: "bg-green text-white", "recently donated": "bg-red/10 text-red",
   active: "bg-mint text-green", inactive: "bg-rule text-muted", published: "bg-green text-white", draft: "bg-paper text-muted",
 };
 export function Badge({ value }: { value: string }) {

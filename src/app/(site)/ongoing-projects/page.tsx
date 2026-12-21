@@ -26,18 +26,14 @@ async function Hero() {
         cta: { href: `/donate?project=${t.slug}#donate-form`, label: "Support this project" },
         photo: t.title,
         src: t.photo,
-        cause: t.title,
-        options: ["One-time donation", "Monthly support"],
-      })).concat({
+      })).concat(bloodCard ? {
         eyebrow: `Ongoing project · ${pkr(bloodCard.raised)} of ${pkr(bloodCard.goal)} raised`,
         title: bloodCard.title,
         text: bloodCard.text,
         cta: { href: "/blood-donation", label: "Donate blood" },
         photo: bloodCard.title,
         src: bloodCard.photo,
-        cause: bloodCard.title,
-        options: ["One-time donation", "Monthly support"],
-      })}
+      } : [])}
     />
   );
 }
@@ -53,7 +49,7 @@ function Intro() {
 export default function OngoingProjects() {
   return (
     <>
-      <Suspense fallback={<div className="h-[36rem] bg-navy" />}>
+      <Suspense fallback={<div className="h-[36rem] bg-paper" />}>
         <Hero />
       </Suspense>
       <section className="bg-paper">

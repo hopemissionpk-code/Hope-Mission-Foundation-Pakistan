@@ -5,6 +5,8 @@ import { requireAdmin } from "@/lib/auth/session";
 import { can } from "@/lib/auth/roles";
 import { waNumber } from "@/lib/form-rules";
 import { Badge, History, PageHeader } from "../../ui";
+import DeleteButton from "../../DeleteButton";
+import { deleteDonation } from "../actions";
 import DonationForm from "./DonationForm";
 
 export const instant = false;
@@ -63,6 +65,9 @@ export default async function DonationPage({ params }: PageProps<"/admin/donatio
           {can(me.role, "donations.verify")
             ? <DonationForm id={id} status={r.status} />
             : <p className="rounded-2xl border border-rule bg-white shadow-sm p-5 text-sm text-muted">Only the finance team can confirm donations.</p>}
+          {can(me.role, "donations.verify") && (r.status === "verified"
+            ? <p className="text-sm text-muted">Verified donations can&rsquo;t be deleted. Change the status first.</p>
+            : <DeleteButton action={deleteDonation.bind(null, id)} what="donation" warning="The donor's receipt link will stop working." />)}
         </div>
       </div>
     </div>

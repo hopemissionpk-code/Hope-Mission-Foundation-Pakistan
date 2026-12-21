@@ -120,6 +120,19 @@ describe("donations and receipts", () => {
     assert.equal(new Set(rs.map((r) => r.body.token)).size, 20);
   });
 
+  test("donating to a managed project works while it is live, and stops when it is archived or unknown", async () => {
+    const db = await freshDb();
+    await db.collection("projects").insertOne({ title: "New well", slug: "new-well", summary: "A project summary.", status: "ongoing", published: true, createdAt: new Date() });
+    const ok = await post(db, "/donations", { ...donation, project: "new-well" });
+    assert.equal((await db.collection("donations").findOne({ token: ok.body.token }))?.projectTitle, "New well");
+    await db.collection("projects").updateOne({ slug: "new-well" }, { $set: { status: "archived" } });
+    for (const project of ["new-well", "no-such-project"]) {
+      const r = await post(db, "/donations", { ...donation, project });
+      assert.equal(r.status, 400);
+      assert.deepEqual(r.body.fieldErrors.project, ["Choose a project to support."]);
+    }
+  });
+
   test("donation links the admin project with the same slug and starts pending", async () => {
     const db = await freshDb();
     const { insertedId } = await db.collection("projects").insertOne({ title: "P", slug: donation.project, summary: "A project summary.", status: "ongoing", published: true, createdAt: new Date() });

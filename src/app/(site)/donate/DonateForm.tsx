@@ -16,7 +16,7 @@ const quickAmounts = [1000, 2500, 5000, 10000, 25000];
 // Slightly shorter fields than the other public forms, so the whole form fits on one screen.
 const box = field.replace("py-3", "py-2.5");
 
-// Reads ?project=<slug> (project pages) or ?cause=<title> (hero card, footer) plus ?amount= to preselect the form.
+// Reads ?project=<slug> (project pages) or ?cause=<title> plus ?amount= to preselect the form.
 // Keyed on the query so picking another cause on the page refills the form.
 type Props = { causes: { slug: string; title: string }[]; methods: readonly string[] };
 
@@ -84,7 +84,7 @@ function DonateForm({ causes, methods, project: presetProject, amount: presetAmo
         <input name="name" defaultValue={v.name} required pattern={rules.name.pattern} title={rules.name.message} maxLength={80} autoComplete="name" placeholder="Name for the receipt" className={box} />
       </L>
       <L label="WhatsApp number *" error={e.whatsapp}>
-        <input name="whatsapp" defaultValue={v.whatsapp} type="tel" required pattern={rules.phone.pattern} title={rules.phone.message} maxLength={13} autoComplete="tel" placeholder="03xx-xxxxxxx" className={box} />
+        <input name="whatsapp" defaultValue={v.whatsapp} type="tel" required pattern={rules.whatsapp.pattern} title={rules.whatsapp.message} maxLength={25} autoComplete="tel" placeholder="+44 7911 123456 or 0300-1234567" className={box} />
       </L>
 
       <fieldset className="grid gap-2 sm:col-span-2">

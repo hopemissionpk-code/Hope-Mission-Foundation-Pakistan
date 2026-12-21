@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/session";
-import { markBloodRequestHandled } from "@/lib/admin/blood";
+import { deleteBloodDonor, deleteBloodRequest, markBloodRequestHandled, updateBloodDonor } from "@/lib/admin/blood";
 import { writeAudit } from "@/lib/admin/core";
 import { addBloodDonor, formValues } from "@/lib/submissions";
 import type { PublicFormState } from "@/app/(site)/actions";
@@ -25,4 +25,29 @@ export async function addDonor(_prev: PublicFormState, form: FormData): Promise<
   revalidatePath("/admin/blood-donors");
   revalidatePath("/blood-donation/need-blood");
   return { ok: true };
+}
+
+export async function updateDonor(id: string, _prev: PublicFormState, form: FormData): Promise<PublicFormState> {
+  const me = await requireAdmin("volunteers.manage");
+  const values = formValues(form);
+  const r = await updateBloodDonor(await db(), me, id, values);
+  if ("error" in r) return { error: r.error, fieldErrors: r.field ? { [r.field]: [r.error] } : undefined, values };
+  revalidatePath("/admin/blood-donors");
+  revalidatePath("/blood-donation/need-blood");
+  return { ok: true };
+}
+
+export async function deleteDonor(id: string): Promise<{ error?: string } | undefined> {
+  const me = await requireAdmin("volunteers.manage");
+  const r = await deleteBloodDonor(await db(), me, id);
+  if ("error" in r) return { error: r.error };
+  revalidatePath("/admin/blood-donors");
+  revalidatePath("/blood-donation/need-blood");
+}
+
+export async function deleteRequest(id: string): Promise<{ error?: string } | undefined> {
+  const me = await requireAdmin("volunteers.manage");
+  const r = await deleteBloodRequest(await db(), me, id);
+  if ("error" in r) return { error: r.error };
+  revalidatePath("/admin/blood-donors");
 }

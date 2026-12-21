@@ -2,7 +2,7 @@
 // Who sees a task: its creator, its assignee, chapter admins for their chapter's tasks, and tasks.manage.
 // Who changes it: the creator and tasks.manage change anything; the assignee only moves it between
 // To Do, In Progress and In Review (never to or from Done).
-import { Binary, ObjectId, type Db, type Document, type Filter } from "mongodb";
+import { ObjectId, type Db, type Document, type Filter } from "mongodb";
 import { can } from "../auth/roles.ts";
 import type { Admin } from "../auth/scope.ts";
 import { escapeRegex } from "../filters.ts";
@@ -11,8 +11,7 @@ import { taskPriorities, taskStatuses, type TaskStatus } from "../../app/admin/(
 import { taskCommentSchema, taskSchema, taskStatusSchema } from "../schemas/admin.ts";
 import type { FormValues } from "../schemas/public.ts";
 import { fail, invalid, writeAudit, type Fail } from "./core.ts";
-import { compressToWebp } from "../images.ts";
-import { deleteImage, putImage, storageEnabled } from "../storage.ts";
+import { removePhoto, savePhoto } from "./photos.ts";
 
 export type Task = {
   _id: ObjectId; title: string; description?: string; status: TaskStatus; priority: (typeof taskPriorities)[number]; category?: string;
@@ -42,30 +41,6 @@ export const allowedMoves = (me: Admin, t: Pick<Task, "creatorId" | "assigneeId"
 // The due date is the end of that day in Pakistan.
 const dueAt = (d: string) => (d ? new Date(`${d}T23:59:59+05:00`) : undefined);
 const rupees = (n?: string) => (n ? Number(n) : undefined);
-// Saves an uploaded photo and returns its URL. Undefined: no new photo. A Fail: not a real JPEG.
-// Re-encoded to WebP (90-150 KB) by sharp, which also drops any non-image content. Stored in Supabase
-// Storage when configured, otherwise in MongoDB.
-async function savePhoto(db: Db, dataUrl?: string): Promise<Fail | string | undefined> {
-  if (!dataUrl) return undefined;
-  const bytes = Buffer.from(dataUrl.slice(dataUrl.indexOf(",") + 1), "base64");
-  if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return fail("Photo must be a JPEG image.");
-  let webp: Buffer;
-  try {
-    webp = await compressToWebp(bytes);
-  } catch {
-    return fail("That photo could not be read. Try another image.");
-  }
-  if (storageEnabled()) return putImage(webp, "tasks");
-  const { insertedId } = await db.collection("images").insertOne({ data: new Binary(webp), type: "image/webp", createdAt: new Date() });
-  return `/api/images/${insertedId}`;
-}
-const uploaded = (photo?: string) => photo?.match(/^\/api\/images\/([0-9a-f]{24})$/)?.[1];
-// Removes a photo this app stored, wherever it lives.
-async function removePhoto(db: Db, photo?: string) {
-  if (!photo) return;
-  if (uploaded(photo)) await db.collection("images").deleteOne({ _id: new ObjectId(uploaded(photo)) });
-  else await deleteImage(photo);
-}
 
 const taskDefaults = { description: "", assigneeId: "", dueDate: "", category: "", goal: "", raised: "", public: "" };
 
@@ -96,7 +71,7 @@ export async function createTask(db: Db, me: Admin, v: FormValues): Promise<Fail
   const assigneeId = await checkAssignee(db, me, p.data.assigneeId);
   if (assigneeId && !(assigneeId instanceof ObjectId)) return assigneeId;
   const { title, description, status, priority, category, dueDate, goal, raised } = p.data;
-  const photo = await savePhoto(db, p.data.photoData);
+  const photo = await savePhoto(db, "tasks", p.data.photoData);
   if (typeof photo === "object") return photo;
   const now = new Date();
   const doc = compact({ title, description, status, priority, category, photo, goal: rupees(goal), raised: rupees(raised), public: p.data.public === "on", assigneeId, dueAt: dueAt(dueDate), creatorId: me._id, chapterId: me.role === "chapter_manager" ? me.chapterId : undefined, createdAt: now, updatedAt: now });
@@ -117,7 +92,7 @@ export async function updateTask(db: Db, me: Admin, id: string, v: FormValues): 
   const assigneeId = p.data.assigneeId === String(t.assigneeId ?? "") ? t.assigneeId : await checkAssignee(db, me, p.data.assigneeId);
   if (assigneeId && !(assigneeId instanceof ObjectId)) return assigneeId;
   const { title, description, status, priority, category, dueDate, goal, raised } = p.data;
-  const newPhoto = await savePhoto(db, p.data.photoData);
+  const newPhoto = await savePhoto(db, "tasks", p.data.photoData);
   if (typeof newPhoto === "object") return newPhoto;
   const photo = newPhoto ?? (p.data.removePhoto === "on" ? undefined : t.photo);
   const res = await db.collection("tasks").updateOne({ _id: t._id, updatedAt: t.updatedAt }, changes({ title, description, status, priority, category, photo, goal: rupees(goal), raised: rupees(raised), public: p.data.public === "on", assigneeId, dueAt: dueAt(dueDate), updatedAt: new Date() }));

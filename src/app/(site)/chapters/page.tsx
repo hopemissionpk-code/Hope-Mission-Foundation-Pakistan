@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
-import { Eyebrow, PageIntro } from "@/components/ui";
+import { Button, Eyebrow, PageIntro } from "@/components/ui";
 import Icon from "@/components/Icon";
 import InView from "@/components/InView";
 import Link from "next/link";
@@ -256,7 +256,6 @@ async function OurChapters() {
   const rows = await (await db()).collection<{ name: string; city: string; province: string; leadership?: { position: string; name: string }[] }>("chapters")
     .find({ published: true, status: "active" }, { projection: { name: 1, city: 1, province: 1, "leadership.position": 1, "leadership.name": 1 } })
     .sort({ city: 1 }).toArray();
-  if (!rows.length) return null;
   return (
     <section className="bg-paper">
       <div className="wrap py-20 md:py-24">
@@ -264,7 +263,15 @@ async function OurChapters() {
           <Eyebrow>Our chapters</Eyebrow>
           <h2 className="mt-4 text-3xl font-extrabold md:text-5xl">Meet our city teams</h2>
         </div>
-        <ul className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {rows.length === 0 && (
+          <div className="reveal mx-auto mt-14 flex max-w-2xl flex-col items-center rounded-3xl border-2 border-dashed border-green/30 bg-white p-8 text-center md:p-12">
+            <span className="grid h-14 w-14 place-items-center rounded-2xl bg-mint text-green"><Icon name="flag" className="h-6 w-6" /></span>
+            <h3 className="mt-5 text-xl font-bold">Our first city chapters are coming soon</h3>
+            <p className="mb-6 mt-3 text-muted">Each chapter and its team will be listed here once it is approved. Yours could be the first.</p>
+            <Button href="#apply">Open a chapter in your city →</Button>
+          </div>
+        )}
+        <ul className="mt-14 grid gap-5 empty:hidden sm:grid-cols-2 lg:grid-cols-3">
           {rows.map((ch) => (
             <li key={String(ch._id)} className="reveal rounded-2xl border border-rule bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-green hover:shadow-lg">
               <div className="flex items-center gap-4">

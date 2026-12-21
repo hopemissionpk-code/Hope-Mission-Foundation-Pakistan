@@ -6,6 +6,8 @@ import { chapterScope, requireAdmin } from "@/lib/auth/session";
 import { can } from "@/lib/auth/roles";
 import { departments } from "@/lib/content";
 import { Badge, History, inputClass, last30Group, listParams, PageHeader, Pagination, Panel, StatCards, trendStat, type Stat } from "../ui";
+import DeleteButton from "../DeleteButton";
+import { deleteRecord } from "./actions";
 import { DecisionForm, EditForm, ActiveToggle, QuickApprove } from "./forms";
 import { BarList, Donut, num } from "../analytics/charts";
 import { buildFilter, statusLabels } from "./filters";
@@ -36,7 +38,7 @@ export async function ApplicationsList({ kind, searchParams }: { kind: Kind; sea
 
   return (
     <div className="grid gap-6">
-      <PageHeader title={m.title} intro={`${pending} application${pending === 1 ? "" : "s"} waiting for review. New applications arrive from the website form at /join/${kind}.`} />
+      <PageHeader title={m.title} intro={`${pending} application${pending === 1 ? "" : "s"} waiting for review. New applications arrive from the website form at /join/${kind}.`} action={{ href: `/join/${kind}`, label: `Add ${kind}` }} />
       {pending > 0 && status !== "waiting" && (
         <Link href={`${m.base}?status=waiting`} className="flex items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-3 text-sm font-bold text-amber-900 shadow-sm hover:bg-amber-100">
           <span>⏳ {pending} application{pending === 1 ? "" : "s"} waiting for your approval</span><span>Show them →</span>
@@ -138,9 +140,10 @@ export async function ApplicationDetail({ kind, params }: { kind: Kind; params: 
             kind={kind}
             id={id}
             chapters={chapters.map((c) => ({ id: String(c._id), name: c.name as string }))}
-            values={{ phone: a.phone, email: a.email, city: a.city, department: a.department, chapterId: a.chapterId ? String(a.chapterId) : "", expiresAt: a.expiresAt?.toISOString().slice(0, 10) ?? "" }}
+            values={{ name: a.name, phone: a.phone, email: a.email, city: a.city, department: a.department, chapterId: a.chapterId ? String(a.chapterId) : "", expiresAt: a.expiresAt?.toISOString().slice(0, 10) ?? "" }}
             departments={departments}
           />
+          {(kind === "volunteer" || can(me.role, "chapters.approve")) && <DeleteButton action={deleteRecord.bind(null, kind, id)} what={kind === "member" ? "member record" : "volunteer record"} />}
         </div>
       </div>
       <History rows={history as never} />

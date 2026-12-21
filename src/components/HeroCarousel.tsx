@@ -11,35 +11,14 @@ export type Slide = {
   cta: { href: string; label: string };
   photo: string;
   src?: string;
-  /** Project name shown on the donation card for this slide. */
-  cause: string;
-  /** Ways to give for this cause. */
-  options: string[];
 };
 
-const INTERVAL = 6000;
-// Quick-pick amounts (PKR) under the donation card's amount field.
-const AMOUNTS = [1000, 5000, 10000];
+const INTERVAL = 3000;
 
 export default function HeroCarousel({ slides }: { slides: Slide[] }) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [cause, setCause] = useState(slides[0].cause);
-  const [option, setOption] = useState(slides[0].options[0]);
-  const [amount, setAmount] = useState("");
-  // A new cause resets the way to give to that cause's first option.
-  const pick = (c: string) => {
-    if (c === cause) return;
-    setCause(c);
-    setOption(slides.find((s) => s.cause === c)!.options[0]);
-  };
-  // The card follows the slide on screen.
-  const show = (n: number) => {
-    const next = (n + slides.length) % slides.length;
-    setI(next);
-    pick(slides[next].cause);
-  };
-  const options = slides.find((s) => s.cause === cause)!.options;
+  const show = (n: number) => setI((n + slides.length) % slides.length);
   const advance = useEffectEvent(() => show(i + 1));
 
   useEffect(() => {
@@ -51,62 +30,36 @@ export default function HeroCarousel({ slides }: { slides: Slide[] }) {
 
   return (
     <section
-      className="relative isolate flex min-h-[calc(100svh-5rem)] flex-col overflow-hidden bg-navy text-white md:min-h-[calc(100svh-8.65rem)]"
+      className="flex flex-col bg-white lg:min-h-[min(calc(100svh-8.65rem),54rem)]"
       aria-roledescription="carousel"
       aria-label="Our work"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
+      // Keyboard focus pauses the slides; a mouse click on an arrow does not.
+      onFocus={(e) => setPaused(e.target.matches(":focus-visible"))}
       onBlur={() => setPaused(false)}
     >
-      {/* Photos cross-fade; the one on screen slowly zooms out for a little life. */}
-      <div className="absolute inset-0 -z-10">
-        {slides.map((s, n) => (
-          <div key={n} aria-hidden className={`absolute inset-0 transition-opacity duration-1000 ease-out motion-reduce:transition-none ${n === i ? "opacity-100" : "opacity-0"}`}>
-            {s.src && (
-              <Image
-                src={s.src}
-                alt=""
-                fill
-                preload={n === 0}
-                sizes="100vw"
-                className={`object-cover transition-transform ease-out motion-reduce:transition-none ${n === i ? "scale-100 duration-[7000ms]" : "scale-110 duration-0"}`}
-              />
-            )}
-          </div>
-        ))}
-        {/* Navy fades keep white text readable over any photo: bottom-up on phones, left-to-right on desktop. */}
-        <div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/80 to-navy/20 lg:bg-gradient-to-r lg:from-navy lg:via-navy/75 lg:to-navy/5" />
-        <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-navy to-transparent" />
-      </div>
-
-      <div className="wrap flex flex-1 flex-col justify-end gap-10 pb-6 pt-24 lg:flex-row lg:items-center lg:justify-between lg:pb-32 lg:pt-20">
-        {/* All slides share one grid cell, so the height never jumps between slides. */}
-        <div className="grid max-w-3xl">
+      <div className="flex flex-1 flex-col-reverse lg:grid lg:grid-cols-[5fr_6fr]">
+        {/* Left edge lines up with .wrap. All slides share one grid cell, so the height never jumps between slides. */}
+        <div className="grid px-5 py-10 md:px-10 md:py-14 lg:pr-12 xl:pl-[max(4rem,calc((100vw-96rem)/2+4rem))]">
           {slides.map((s, n) => (
             <div
               key={n}
-              className={`col-start-1 row-start-1 self-end transition duration-700 ease-out motion-reduce:transition-none lg:self-center ${n === i ? "translate-y-0 opacity-100 delay-300" : "pointer-events-none translate-y-6 opacity-0 duration-300"}`}
+              className={`col-start-1 row-start-1 min-w-0 transition-opacity duration-500 motion-reduce:transition-none lg:self-center ${n === i ? "opacity-100 delay-200" : "pointer-events-none opacity-0"}`}
               aria-hidden={n !== i}
               inert={n !== i}
               role="group"
               aria-roledescription="slide"
               aria-label={`${n + 1} of ${slides.length}`}
             >
-              <p className="inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-white/10 py-1.5 pl-2 pr-4 text-[11px] font-bold uppercase tracking-[0.18em] text-white/90 backdrop-blur-md sm:text-xs">
-                <span className="h-2 w-2 rounded-full bg-lime shadow-[0_0_12px] shadow-lime" aria-hidden />
-                {s.eyebrow}
-              </p>
-              <h2 className="mt-6 font-display text-[2.6rem] font-semibold leading-[1.02] tracking-tight sm:text-6xl md:text-7xl xl:text-[5.5rem] [&_span]:font-normal [&_span]:italic">
+              <p className="font-bold text-green">{s.eyebrow}</p>
+              <h2 className="mt-4 text-[2.6rem] font-semibold leading-[1.04] tracking-[-0.02em] text-navy sm:text-6xl lg:text-[3.4rem] xl:text-[4rem] 2xl:text-7xl">
                 {s.title}
               </h2>
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-white/80 md:mt-7 md:text-lg">{s.text}</p>
-              <div className="mt-8 flex flex-wrap gap-3 md:mt-10">
-                <Link href={s.cta.href} className="group inline-flex items-center gap-2 rounded-full bg-red px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-red/30 transition hover:bg-red-bright hover:shadow-red/50">
+              <p className="mt-6 max-w-md text-lg leading-relaxed text-muted">{s.text}</p>
+              <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4">
+                <Link href={s.cta.href} className="inline-flex items-center rounded-md bg-green px-7 py-3.5 font-bold text-white transition hover:bg-green-dark">
                   {s.cta.label}
-                  <span className="transition-transform group-hover:translate-x-1" aria-hidden>→</span>
                 </Link>
-                <Link href="/donate" className="inline-flex items-center rounded-full border border-white/25 bg-white/5 px-7 py-3.5 text-sm font-bold text-white backdrop-blur-md transition hover:border-white/60 hover:bg-white/15">
+                <Link href="/donate" className="font-bold text-navy underline decoration-navy/25 decoration-2 underline-offset-[6px] transition hover:decoration-navy">
                   Support our work
                 </Link>
               </div>
@@ -114,83 +67,26 @@ export default function HeroCarousel({ slides }: { slides: Slide[] }) {
           ))}
         </div>
 
-        {/* Dark frosted card so it sits in the photo rather than on top of it. */}
-        <form
-          action="/donate#donate-form"
-          className="relative hidden w-[21rem] shrink-0 overflow-hidden rounded-3xl border border-white/15 bg-navy/60 p-6 shadow-2xl shadow-black/50 backdrop-blur-2xl lg:block xl:w-[22rem]"
-          aria-label="Quick donation"
-        >
-          <span className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-lime via-green to-lime" aria-hidden />
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-lime">Make a difference</p>
-              <h3 className="mt-1 font-display text-2xl font-semibold">Donate today</h3>
-            </div>
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-lime/15 text-xl text-lime" aria-hidden>♥</span>
+        <div className="relative aspect-[4/3] overflow-hidden bg-mint sm:aspect-[16/9] lg:aspect-auto">
+          {slides.map((s, n) => s.src && (
+            <Image
+              key={n}
+              src={s.src}
+              alt={s.photo}
+              aria-hidden={n !== i}
+              fill
+              preload={n === 0}
+              sizes="(min-width: 1024px) 55vw, 100vw"
+              className={`object-cover transition-opacity duration-1000 motion-reduce:transition-none ${n === i ? "opacity-100" : "opacity-0"}`}
+            />
+          ))}
+          <div className="absolute bottom-0 left-0 flex items-center bg-white text-navy">
+            <button type="button" onClick={() => show(i - 1)} aria-label="Previous slide" className="flex h-12 w-12 items-center justify-center text-lg transition hover:bg-green hover:text-white">←</button>
+            <span className="min-w-12 text-center text-sm font-bold tabular-nums" aria-hidden>{i + 1} / {slides.length}</span>
+            <button type="button" onClick={() => show(i + 1)} aria-label="Next slide" className="flex h-12 w-12 items-center justify-center text-lg transition hover:bg-green hover:text-white">→</button>
           </div>
-
-          <label className="mt-5 block text-[11px] font-semibold uppercase tracking-wider text-white/60">
-            Project
-            <span className="relative mt-1.5 block">
-              <select
-                name="cause"
-                value={cause}
-                onChange={(e) => pick(e.target.value)}
-                className="w-full cursor-pointer appearance-none rounded-xl border border-white/15 bg-white/10 py-2.5 pl-3.5 pr-10 text-sm font-semibold normal-case tracking-normal text-white outline-none transition hover:border-white/30 focus:border-lime focus:ring-2 focus:ring-lime/30"
-              >
-                {[...new Set(slides.map((s) => s.cause))].map((c) => <option key={c} className="text-navy">{c}</option>)}
-              </select>
-              <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-white/60" aria-hidden>▼</span>
-            </span>
-          </label>
-
-          <fieldset className="mt-4">
-            <legend className="text-[11px] font-semibold uppercase tracking-wider text-white/60">Way to give</legend>
-            <div className="mt-1.5 flex gap-1 rounded-xl border border-white/10 bg-white/5 p-1">
-              {options.map((o) => (
-                <label key={o} className={`flex flex-1 cursor-pointer items-center justify-center rounded-lg px-2 py-2 text-center text-xs font-bold leading-tight transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-lime ${option === o ? "bg-lime text-navy shadow-md shadow-lime/20" : "text-white/75 hover:bg-white/10 hover:text-white"}`}>
-                  <input type="radio" name="option" value={o} checked={option === o} onChange={() => setOption(o)} className="sr-only" />
-                  {o}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
-          <label className="mt-4 block text-[11px] font-semibold uppercase tracking-wider text-white/60">
-            Amount
-            <span className="relative mt-1.5 block">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-white/50">PKR</span>
-              <input
-                type="number"
-                name="amount"
-                min={1}
-                required
-                placeholder="5,000"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-white/10 py-2.5 pl-14 pr-3.5 text-sm font-semibold text-white outline-none transition placeholder:text-white/35 hover:border-white/30 focus:border-lime focus:ring-2 focus:ring-lime/30"
-              />
-            </span>
-          </label>
-          <div className="mt-2 grid grid-cols-3 gap-1.5">
-            {AMOUNTS.map((a) => (
-              <button key={a} type="button" onClick={() => setAmount(String(a))} aria-pressed={amount === String(a)} className={`rounded-lg border py-1.5 text-xs font-bold tabular-nums transition ${amount === String(a) ? "border-lime bg-lime/15 text-lime" : "border-white/10 text-white/70 hover:border-white/30 hover:text-white"}`}>
-                {a.toLocaleString("en-PK")}
-              </button>
-            ))}
-          </div>
-
-          <button type="submit" className="group mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-red py-3 font-bold text-white shadow-lg shadow-red/30 transition hover:bg-red-bright">
-            Donate now
-            <span className="transition-transform group-hover:translate-x-1" aria-hidden>→</span>
-          </button>
-          <p className="mt-3 text-center text-xs text-white/55">Every rupee reaches a family in need.</p>
-        </form>
+        </div>
       </div>
-
-      {/* Prev/next arrows on the left and right edges. */}
-      <button type="button" onClick={() => show(i - 1)} aria-label="Previous slide" className="absolute left-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-white/5 text-2xl backdrop-blur-md transition hover:border-white hover:bg-white hover:text-navy md:left-4">‹</button>
-      <button type="button" onClick={() => show(i + 1)} aria-label="Next slide" className="absolute right-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-white/5 text-2xl backdrop-blur-md transition hover:border-white hover:bg-white hover:text-navy md:right-4">›</button>
     </section>
   );
 }

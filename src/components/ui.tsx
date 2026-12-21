@@ -73,7 +73,7 @@ export function Button({ href, children, variant = "primary" }: { href: string; 
     "outline-light": "border-2 border-white/50 text-white hover:border-white hover:bg-white/10",
   }[variant];
   return (
-    <Link href={href} {...ext} className={`inline-flex items-center rounded-full px-7 py-3.5 text-sm font-bold transition ${styles}`}>
+    <Link href={href} {...ext} className={`inline-flex items-center rounded-md px-7 py-3.5 text-sm font-bold transition ${styles}`}>
       {children}
     </Link>
   );

@@ -437,7 +437,7 @@ const adminPages = () => {
   return ["/admin", "/admin/analytics", "/admin/visitors", "/admin/audit", "/admin/users", "/admin/members", `/admin/members/${f.member}`, `/admin/members/${f.member}/card`,
     "/admin/volunteers", `/admin/volunteers/${f.volunteer}`, "/admin/donations", `/admin/donations/${f.donation}`, "/admin/messages", `/admin/messages/${f.message}`,
     "/admin/chapters", "/admin/chapters/new", `/admin/chapters/${f.chapter}`, "/admin/chapter-requests", `/admin/chapter-requests/${f.request}`,
-    "/admin/tasks", "/admin/tasks/new", `/admin/tasks/${f.task}`];
+    "/admin/projects", "/admin/projects/new", `/admin/projects/${f.project}`, "/admin/tasks", "/admin/tasks/new", `/admin/tasks/${f.task}`];
 };
 
 describe("admin pages at three widths", () => {

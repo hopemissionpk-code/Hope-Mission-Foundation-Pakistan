@@ -21,3 +21,13 @@ export async function updateDonation(db: Db, me: Admin, id: string, v: FormValue
   await writeAudit(db, me, "donation.update", `donation:${id}`, { status, note: Boolean(note) });
   return { ok: "Saved.", token: res.token };
 }
+
+// Verified money is part of the public totals and the donor's receipt, so it must be un-verified before it can go.
+export async function deleteDonation(db: Db, me: Admin, id: string): Promise<Fail | { ok: string }> {
+  if (!ObjectId.isValid(id)) return fail("Donation not found.", 404);
+  const _id = new ObjectId(id);
+  const d = await db.collection("donations").findOneAndDelete({ _id, status: { $ne: "verified" } });
+  if (!d) return (await db.collection("donations").countDocuments({ _id })) ? fail("Verified donations can't be deleted. Change the status first.", 409) : fail("Donation not found.", 404);
+  await writeAudit(db, me, "donation.delete", `donation:${id}`, { receiptNo: d.receiptNo, amount: d.amount, status: d.status });
+  return { ok: "Deleted." };
+}

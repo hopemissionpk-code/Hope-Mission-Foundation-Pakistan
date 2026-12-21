@@ -2,7 +2,9 @@
 // so both apply exactly the same rules. Relative .ts imports keep it loadable by plain Node.
 import { z } from "zod";
 import { provinces } from "../../app/admin/(panel)/chapters/options.ts";
-import { departments, donationCauses, donationMethods, MAX_DONATION, MIN_DONATION } from "../content.ts";
+import { cities } from "../cities.ts";
+import { departments, donationMethods, MAX_DONATION, MIN_DONATION } from "../content.ts";
+import { pakistanNow } from "../eligibility.ts";
 import { MAX_AGE, MIN_AGE, regex, rules, yearsAgo } from "../form-rules.ts";
 
 // Submitted string fields, without the "website" honeypot.
@@ -12,7 +14,7 @@ const text = (max: number) => z.string().trim().max(max, `Keep this under ${max}
 // Required free text with a minimum length.
 const req = (min: number, max: number, what: string) => text(max).min(min, `Enter ${what} (at least ${min} characters).`);
 const name = z.string().trim().regex(regex("name"), rules.name.message);
-const city = z.string().trim().regex(regex("city"), rules.city.message);
+const city = z.enum(cities, { message: "Select a city from the list." });
 const phone = z.string().trim().regex(regex("phone"), rules.phone.message);
 const email = z.string().trim().toLowerCase().email("Enter a valid email, e.g. name@gmail.com.").max(120);
 const province = z.enum(provinces, { message: "Select your province." });
@@ -62,10 +64,10 @@ const chapterRequestSchema = z.object({
 });
 
 const donationSchema = z.object({
-  // A fixed cause slug, or the id of an ongoing project (a public admin task), checked against the db on submit.
-  project: z.string({ message: "Choose a project to support." }).refine((v) => donationCauses.some((c) => c.slug === v) || /^[a-f\d]{24}$/.test(v), "Choose a project to support."),
+  // A cause or project slug, or the id of an ongoing project (a public admin task); checked against the db on submit.
+  project: z.string({ message: "Choose a project to support." }).regex(/^[a-z0-9-]{1,90}$/, "Choose a project to support."),
   name,
-  whatsapp: phone,
+  whatsapp: z.string().trim().regex(regex("whatsapp"), rules.whatsapp.message),
   amount: z.coerce.number({ message: "Enter the amount in rupees." }).int("Enter a whole number of rupees.")
     .min(MIN_DONATION, `The smallest amount is PKR ${MIN_DONATION}.`).max(MAX_DONATION, `For amounts over PKR ${MAX_DONATION.toLocaleString("en-PK")}, please contact us.`),
   method: z.enum(donationMethods, { message: "Choose how you sent the money." }),
@@ -82,6 +84,8 @@ const bloodDonorSchema = z.object({
   age: z.coerce.number({ message: "Enter your age." }).int("Enter a whole number.").min(18, "Donors must be at least 18.").max(65, "Donors must be 65 or younger."),
   phone,
   bloodGroup: z.enum(bloodGroups, { message: "Select your blood group." }),
+  // Optional: first-time donors leave it empty.
+  lastDonated: z.union([z.literal(""), z.coerce.date().refine((d) => d <= pakistanNow(), "The last donation date can't be in the future.")], { message: "Enter a valid date." }).optional(),
 });
 
 const bloodCampSchema = z.object({
@@ -112,5 +116,7 @@ export const parseApplication = (v: FormValues) =>
 export const parseChapterRequest = (v: FormValues) => chapterRequestSchema.safeParse({ ...v, consent: v.consent ?? undefined });
 export const parseDonation = (v: FormValues) => donationSchema.safeParse({ reference: "", ...v, amount: v.amount?.replace(/[,\s]/g, "") });
 export const parseBloodDonor = (v: FormValues) => bloodDonorSchema.safeParse(v);
+// Admin edits must still save older donors, whose city was typed in and may not be in the list.
+export const parseBloodDonorEdit = (v: FormValues) => bloodDonorSchema.extend({ city: z.string().trim().min(2).max(80) }).safeParse(v);
 export const parseBloodCamp = (v: FormValues) => bloodCampSchema.safeParse({ note: "", ...v });
 export const parseBloodRequest = (v: FormValues) => bloodRequestSchema.safeParse({ note: "", ...v });

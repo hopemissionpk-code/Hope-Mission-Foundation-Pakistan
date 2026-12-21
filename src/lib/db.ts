@@ -1,5 +1,6 @@
 import "server-only";
 import { MongoClient, type Db } from "mongodb";
+import { seedProjects } from "@/lib/admin/projects";
 import { applyModels } from "@/lib/models";
 
 const uri = process.env.DATABASE_URL;
@@ -63,4 +64,5 @@ async function ensureIndexes(d: Db) {
     d.collection("pageViews").createIndex({ at: 1 }, { expireAfterSeconds: 90 * 24 * 60 * 60 }),
     d.collection("pageViews").createIndex({ sessionId: 1, at: 1 }),
   ]);
+  await seedProjects(d); // after the unique slug index exists
 }

@@ -1,7 +1,8 @@
 import { db } from "@/lib/db";
 import { requireAdmin, type Admin } from "@/lib/auth/session";
 import { roleLabels, roles } from "@/lib/auth/roles";
-import { updateAdmin } from "./actions";
+import DeleteButton from "../DeleteButton";
+import { deleteAdmin, updateAdmin } from "./actions";
 import CreateAdminForm from "./CreateAdminForm";
 import { adminSecretsProjection } from "@/lib/auth/mfa";
 
@@ -45,8 +46,11 @@ export default async function UsersPage() {
                   {a._id.equals(me._id) ? (
                     <span className="text-muted">{roleLabels[a.role]} (you)</span>
                   ) : (
+                    <div className="flex flex-wrap items-start gap-2">
                     <form action={updateAdmin} className="flex flex-wrap items-center gap-2">
                       <input type="hidden" name="id" value={String(a._id)} />
+                      <label className="sr-only" htmlFor={`name-${a._id}`}>Name</label>
+                      <input id={`name-${a._id}`} name="name" required minLength={2} maxLength={80} defaultValue={a.name} className="w-40 rounded-lg border border-rule px-2 py-1.5" />
                       <label className="sr-only" htmlFor={`role-${a._id}`}>Role</label>
                       <select id={`role-${a._id}`} name="role" defaultValue={a.role} className="rounded-lg border border-rule px-2 py-1.5">
                         {roles.map((r) => <option key={r} value={r}>{roleLabels[r]}</option>)}
@@ -63,6 +67,8 @@ export default async function UsersPage() {
                       </select>
                       <button className="rounded-lg border border-green px-3 py-1.5 font-semibold text-green hover:bg-mint">Save</button>
                     </form>
+                    <DeleteButton small action={deleteAdmin.bind(null, String(a._id))} what="admin account" warning="They are signed out right away and can no longer sign in." />
+                    </div>
                   )}
                 </td>
               </tr>

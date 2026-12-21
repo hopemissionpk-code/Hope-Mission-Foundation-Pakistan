@@ -26,6 +26,8 @@ const nav: (Omit<NavItem, "count"> & { permission: Permission; pending?: { colle
   { href: "/admin/analytics", label: "Analytics", group: "Overview", permission: "dashboard.view", icon: "chart" },
   { href: "/admin/visitors", label: "Visitors", group: "Overview", permission: "dashboard.view", icon: "eye" },
   { href: "/admin/tasks", label: "Monthly Tasks", group: "Overview", permission: "tasks.use", icon: "checklist" },
+  { href: "/admin/projects", label: "Projects", group: "Manage", permission: "projects.manage", icon: "package" },
+  { href: "/admin/hero", label: "Home slides", group: "Manage", permission: "content.manage", icon: "image" },
   { href: "/admin/chapters", label: "City chapters", group: "Manage", permission: "chapters.manage", hideFor: "chapters.approve", icon: "pin" },
   { href: "/admin/chapter-requests", label: "City chapters", group: "Manage", permission: "chapters.approve", icon: "flag", pending: { collection: "chapterRequests", filter: { status: waiting }, href: "/admin/chapter-requests?status=waiting" } },
   { href: "/admin/members", label: "Membership", group: "Manage", permission: "members.manage", icon: "users", pending: { collection: "applications", filter: { kind: "member", status: waiting }, href: "/admin/members?status=waiting" } },

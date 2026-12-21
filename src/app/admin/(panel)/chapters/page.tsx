@@ -31,7 +31,7 @@ export default async function ChaptersPage({ searchParams }: PageProps<"/admin/c
 
   return (
     <div className="grid gap-6">
-      <PageHeader title="City chapters" intro="Chapters that are running. New applications from the website arrive under Chapter requests; approve one there, then create the chapter from it." action={can(me.role, "chapters.approve") ? { href: "/admin/chapters/new", label: "New chapter" } : undefined} />
+      <PageHeader title="City chapters" intro="Chapters that are running. New applications from the website arrive under Chapter requests; approve one there and its chapter goes live on the website." action={can(me.role, "chapters.approve") ? { href: "/admin/chapters/new", label: "New chapter" } : undefined} />
       <Form id="list" action="/admin/chapters" scroll={false} className="scroll-mt-24 flex flex-wrap gap-2">
         <label className="sr-only" htmlFor="q">Search</label>
         <input id="q" name="q" defaultValue={q} placeholder="Search name or city" className={`${inputClass} max-w-xs`} />

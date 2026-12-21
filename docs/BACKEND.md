@@ -96,16 +96,17 @@ A filled-in hidden `website` field (honeypot) gets `200 { ok: true }` and nothin
 | Area | Routes | Permission |
 |---|---|---|
 | Dashboard | `GET /admin/dashboard`, `GET /admin/visitors?days=1\|7\|30\|90&page=` | `dashboard.view` |
-| Messages | `GET /admin/messages?q=&status=&unread=1&page=`, `GET /admin/messages/:id` (marks read), `PATCH /admin/messages/:id`, `DELETE /admin/messages/:id` (spam only, else 409) | `messages.manage` |
-| Members | `GET /admin/members?q=&status=&department=&page=`, `GET /admin/members/export` (CSV), `GET /admin/members/:id`, `PATCH /admin/members/:id`, `POST /admin/members/:id/decision`, `POST /admin/members/:id/active` `{ active: boolean }`, `GET /admin/members/:id/card` | `members.manage` (approving also needs `chapters.approve`) |
+| Messages | `GET /admin/messages?q=&status=&unread=1&page=`, `GET /admin/messages/:id` (marks read), `PATCH /admin/messages/:id`, `DELETE /admin/messages/:id` (any message) | `messages.manage` |
+| Members | `GET /admin/members?q=&status=&department=&page=`, `GET /admin/members/export` (CSV), `GET /admin/members/:id`, `PATCH /admin/members/:id`, `DELETE /admin/members/:id`, `POST /admin/members/:id/decision`, `POST /admin/members/:id/active` `{ active: boolean }`, `GET /admin/members/:id/card` | `members.manage` (approving and deleting also need `chapters.approve`) |
 | Volunteers | same as members under `/admin/volunteers`, without the card | `volunteers.manage` |
-| Chapter requests | `GET /admin/chapter-requests`, `GET /admin/chapter-requests/:id`, `POST /admin/chapter-requests/:id/decision` | `chapters.approve` |
+| Chapter requests | `GET /admin/chapter-requests`, `GET /admin/chapter-requests/:id`, `POST /admin/chapter-requests/:id/decision` (approving also creates the published chapter), `DELETE /admin/chapter-requests/:id` | `chapters.approve` |
 | Chapters | `GET /admin/chapters`, `GET /admin/chapters/:id`, `PATCH /admin/chapters/:id` | `chapters.manage` (chapter admins: own chapter only) |
-| | `POST /admin/chapters`, `GET /admin/chapters/prefill?from=<requestId>` | `chapters.approve` |
-| Projects | `GET /admin/projects?q=&status=&sort=`, `GET /admin/projects/:id`, `POST /admin/projects`, `PATCH /admin/projects/:id`, `DELETE /admin/projects/:id` (unpublished and no donations, else 409) | `projects.manage` |
+| | `POST /admin/chapters`, `DELETE /admin/chapters/:id` (members, tasks and chapter admins are unlinked, not deleted), `GET /admin/chapters/prefill?from=<requestId>` | `chapters.approve` |
+| Projects | `GET /admin/projects?q=&status=`, `GET /admin/projects/:id`, `POST /admin/projects`, `PATCH /admin/projects/:id`, `DELETE /admin/projects/:id` (donations keep the project title). Photos: `photoData` (JPEG data URL), `removePhoto` `"on"` | `projects.manage` |
+| Blood donation | `GET /admin/blood-donors?q=&group=&status=eligible\|recent&page=` (eligible: no donation in the last 3 months), `PATCH`/`DELETE /admin/blood-donors/:id`, `GET /admin/blood-requests?type=&page=`, `POST /admin/blood-requests/:id/handled`, `DELETE /admin/blood-requests/:id` | `volunteers.manage` |
 | Donations | `GET /admin/donations?q=&status=&project=`, `GET /admin/donations/:id` | `donations.view` |
-| | `PATCH /admin/donations/:id` `{ status, note }` | `donations.verify` |
-| Admin users | `GET /admin/users`, `POST /admin/users`, `PATCH /admin/users/:id` `{ role, active: "true"\|"false", chapterId }` | `admins.manage` |
+| | `PATCH /admin/donations/:id` `{ status, note }`, `DELETE /admin/donations/:id` (verified ones answer 409) | `donations.verify` |
+| Admin users | `GET /admin/users`, `POST /admin/users`, `PATCH /admin/users/:id` `{ role, active: "true"\|"false", chapterId, name? }`, `DELETE /admin/users/:id` (not yourself) | `admins.manage` |
 | Audit | `GET /admin/audit?q=&page=` (read-only) | `audit.view` |
 
 Chapter admins only see records of their own chapter; anything else answers **404**. Decisions on
